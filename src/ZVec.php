@@ -2540,8 +2540,11 @@ class ZVec
     /**
      * @param float[] $queryVector
      * @param string[]|null $outputFields
-     * @return ZVecDoc[]
+     * @return ZVecDoc[]|ZVecRerankedDoc[] Result documents; when the
+     *        deprecated $reranker parameter is set, ZVecRerankedDoc[]
+     *        results from queryWithRerankerFp64()
      * @throws ZVecException On FFI error
+     * @deprecated Use queryWithReranker() when passing a $reranker. The $reranker parameter is deprecated.
      */
     public function queryFp64(
         string $fieldName,
@@ -2882,6 +2885,7 @@ class ZVec
         // Weighted fusion is positional upstream, and duplicate field names are
         // legal, so a field-keyed map cannot be mapped onto it unambiguously.
         $weighted = $reranker instanceof ZVecWeightedReRanker;
+        $weights = [];
         if ($weighted) {
             $configured = $reranker->getWeights();
             // Weighted fusion is positional upstream, so a field-keyed map has no

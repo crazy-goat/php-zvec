@@ -44,11 +44,17 @@ class ZVecRerankedDoc
         $this->sourceScores = $sourceScores;
     }
 
+    /**
+     * @throws ZVecException On FFI error
+     */
     public function getPk(): string
     {
         return $this->doc->getPk();
     }
 
+    /**
+     * @throws ZVecException On FFI error
+     */
     public function getOriginalScore(): float
     {
         return $this->doc->getScore();

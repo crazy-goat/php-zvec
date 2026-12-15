@@ -65,6 +65,7 @@ class ZVecRrfReRanker implements ZVecReRanker
      * @param array<string, ZVecDoc[]> $queryResults Results per vector field
      *        query, ordered by relevance
      * @return ZVecRerankedDoc[] Reranked results sorted by combined score
+     * @throws ZVecException On FFI error
      */
     public function rerank(array $queryResults): array
     {

@@ -138,6 +138,7 @@ class ZVecIndexParams
      * other platform ZVec::createIndex() fails with NOT_SUPPORTED. The vector
      * field must be FP32 with dimension 64–4095 and metric L2, IP or COSINE.
      *
+     * @param int $metricType One of the METRIC_* constants
      * @param int $nList       Number of IVF partitions
      * @param int $totalBits   RaBitQ bits per vector, 1–9 (upstream default 7)
      * @param int $sampleCount Clustering sample count, >= 0
@@ -196,6 +197,7 @@ class ZVecIndexParams
      * in-memory Vamana graph. Mirrors the official Go SDK signature
      * NewDiskANNIndexParams(metric, maxDegree, listSize, pqChunkNum).
      *
+     * @param int $metricType One of the METRIC_* constants
      * @param int $maxDegree    Maximum out-degree of the graph
      * @param int $listSize     Search list size used at build time
      * @param int $pqChunkNum   PQ chunks for on-disk compression, 0 disables PQ
@@ -261,6 +263,8 @@ class ZVecIndexParams
     /**
      * Create invert index params.
      *
+     * @param bool $enableRange Enable range optimization
+     * @param bool $enableWildcard Enable extended wildcard
      * @throws ZVecException On FFI error
      */
     public static function forInvert(bool $enableRange = true, bool $enableWildcard = false): self

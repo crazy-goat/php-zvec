@@ -72,6 +72,9 @@ class ZVecWeightedReRanker implements ZVecReRanker
         return $this;
     }
 
+    /**
+     * @return array<string, float> Field weights keyed by vector field name
+     */
     public function getWeights(): array
     {
         return $this->weights;
@@ -96,6 +99,7 @@ class ZVecWeightedReRanker implements ZVecReRanker
      * @param array<string, ZVecDoc[]> $queryResults Results per vector field
      *        query, ordered by relevance
      * @return ZVecRerankedDoc[] Reranked results sorted by combined score
+     * @throws ZVecException On FFI error
      */
     public function rerank(array $queryResults): array
     {

@@ -28,6 +28,7 @@ interface ZVecReRanker
      *        For single-vector queries, this will be [fieldName => ZVecDoc[]].
      *        For multi-vector queries, this will have multiple field entries.
      * @return ZVecRerankedDoc[] Reranked and merged results, sorted by combined score (highest first)
+     * @throws ZVecException On FFI error
      */
     public function rerank(array $queryResults): array;
 }

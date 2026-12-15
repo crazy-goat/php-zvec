@@ -270,7 +270,7 @@ class ZVecGroupByVectorQuery implements ZVecQueryInterface
 
     /**
      * @return self For method chaining
-     * @throws ZVecException
+     * @throws ZVecException Always: IVF-RaBitQ params are not directly supported for group-by queries.
      */
     public function setIvfRabitqParams(int $nprobe = 10): self
     {
