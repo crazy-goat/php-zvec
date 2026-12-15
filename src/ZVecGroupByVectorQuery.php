@@ -166,6 +166,20 @@ class ZVecGroupByVectorQuery implements ZVecQueryInterface
     }
 
     /**
+     * Set the range-search radius.
+     *
+     * Same semantics as {@see ZVecVectorQuery::setRadius()}: upstream
+     * compares the radius against an internal distance, so its meaning
+     * depends on the field's metric and index type. Group-by search
+     * supports Flat and HNSW fields only upstream, so in particular a
+     * large radius on an HNSW/METRIC_IP field (inner product
+     * >= $radius) can return no groups at all.
+     *
+     * A $radius <= 0 disables radius filtering.
+     *
+     * @param float $radius Radius in the metric/index space of
+     *                      ZVecVectorQuery::setRadius()
+     *
      * @return self For method chaining
      * @throws ZVecException
      */

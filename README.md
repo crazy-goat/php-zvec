@@ -685,6 +685,15 @@ $results = $collection->queryVector($query);
 $groups = $collection->groupByVectorQuery($query);
 ```
 
+> **Radius semantics depend on metric and index type.** Upstream compares
+> the radius against an internal distance, not against the `getScore()`
+> value: L2 (Flat/HNSW) keeps squared-L2 distance `<= radius`; COSINE
+> (Flat/HNSW) keeps `1 - cosine <= radius`; IP/MIPSL2 on Flat keeps inner
+> product `>= -radius`, so radius `1.0` or more keeps every unit-norm
+> document and no positive radius keeps only `>= 0.5`; IP/MIPSL2 on HNSW
+> keeps inner product `>= radius`, so radius `100.0` returns nothing.
+> `radius <= 0` disables filtering. See `ZVecVectorQuery::setRadius()`.
+
 ### ZVecGroupByVectorQuery
 
 ```php
@@ -719,6 +728,8 @@ $query->setVamanaPrefetch(int $prefetchOffset, int $prefetchLines): self  // Vam
 // Note: setTopk() throws ZVecException for group-by queries; use setGroupTopk() instead.
 // Upstream group-by search itself supports Flat and HNSW fields only: on an
 // IVF, Vamana or DiskANN field groupByVectorQuery() throws even without params.
+// setRadius() means the same per metric/index as on ZVecVectorQuery (see the
+// radius note above) — on HNSW/METRIC_IP a large radius returns no groups.
 
 // Usage:
 $groups = $collection->groupByVectorQuery($query);
