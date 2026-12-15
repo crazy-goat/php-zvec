@@ -266,12 +266,14 @@ hadolint on Dockerfiles (none today). A missing tool is a failure. Needs
 `hadolint`. Rector skips are documented in `rector.php`; do not "fix" them (for example
 `ZVecDocIterator::$collection` is never read on purpose).
 
-PHPStan and Rector are run with the machine's `php.ini` replaced by an empty one, for the
-same reason the test suite needs `-n` (#188): this repository also builds a PHP extension
-(`php-ext/`, the legacy `zvec`), and a copy of it can be installed locally and enabled in
-`php.ini`. Both tools work inside a PHP process, so whatever that process has loaded is
-what they see — without the isolation the lint result depends on the machine instead of on
-the working tree, which is how a Rector finding in #246 showed up in CI but not locally.
+PHP-CS-Fixer, PHPStan and Rector are run with the machine's `php.ini` replaced by an
+empty one, for the same reason the test suite needs `-n` (#188): this repository also
+builds a PHP extension (`php-ext/`, the legacy `zvec`), and a copy of it can be installed
+locally and enabled in `php.ini`. All three tools work inside a PHP process, so whatever
+that process has loaded is what they see — without the isolation the lint result depends
+on the machine instead of on the working tree, which is how a Rector finding in #246
+showed up in CI but not locally. PHP-CS-Fixer tokenizes files and never resolves the
+project's classes, but it still runs in a PHP process, so it uses the same generated ini.
 
 `php -n` is **not** how this is done, for two reasons:
 
@@ -299,6 +301,7 @@ What `bin/lint.sh` does, and how to repeat it by hand:
 # The ini PHP is told to load instead of the machine's php.ini.
 i="$(mktemp)"; printf 'extension_dir="%s"\n' "$(php -r 'echo ini_get("extension_dir");')" > "$i"
 
+env PHPRC="$i" php -d memory_limit=-1 vendor/bin/php-cs-fixer fix --dry-run --diff
 env PHPRC="$i" php -d memory_limit=-1 vendor/bin/phpstan analyse --no-progress
 env PHPRC="$i" php -d memory_limit=-1 vendor/bin/rector process --dry-run
 ```

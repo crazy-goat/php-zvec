@@ -162,6 +162,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Lint no longer depends on the machine `php.ini`** (#188)
+  - `bin/lint.sh` now runs PHP-CS-Fixer through the same generated `PHPRC` ini as PHPStan and Rector (PR #259 isolated those two). PHP-CS-Fixer tokenizes files and never resolves the project's classes, so a legacy `zvec` extension in `php.ini` does not change what it reports — but it still runs in a PHP process, so every PHP lint step now gets the same machine-independent ini (no `php.ini` extensions, `memory_limit=-1`, FFI only where the isolated environment would otherwise have none).
+  - Test: `tests/test_php_ini_isolation.phpt` pins one isolated call per tool invocation (check and `--fix`) with no bare `vendor/bin/<tool>` call left in `bin/lint.sh`, and pins `.github/scripts/run-tests.sh` keeping `-n` plus the `extension=ffi` fallback.
+  - The `src/` early return when the legacy extension is loaded is unchanged: it is the documented no-op that lets existing code run against the native extension, and removing it would collide with the global class aliases the extension already defines. The test suite and lint stay deterministic through `-n` / the generated ini instead.
+
 - **Sparse query vectors: radius filtering was a silent no-op** (#210)
   - `ZVecVectorQuery::setSparseVector(array $indices, array $values)` puts a real sparse clause on the native query handle. Previously there was no way to do so: a query for a sparse field carried a dense payload, upstream converted it into a single 0-index entry, and **every** document scored `0.0` — above any `-radius` threshold, so `setRadius()` could never exclude anything and said nothing.
   - Sparse similarity is not normalised the way dense scores are, so a sparse score can be negative; `setRadius()` compares against it directly. `setSparseVector()` clears any dense vector on the handle, because leaving one set is what produced the all-zero scores.
