@@ -590,6 +590,42 @@ If you see `pread` on Linux, neither io_uring nor libaio could be loaded, so
 DiskANN reads are synchronous. Installing libaio (`libaio1t64` on Ubuntu
 24.04+) enables async I/O.
 
+## New: index-specific query params on `ZVecGroupByVectorQuery`
+
+`ZVecGroupByVectorQuery` now accepts the same index-specific query
+parameters as `ZVecVectorQuery`: `setHnswParams(ef)`,
+`setHnswRabitqParams(ef)`, `setIvfParams(nprobe)`,
+`setIvfRabitqParams(nprobe)`, `setFlatParams()`, `setVamanaParams(efSearch)`
+and `setDiskAnnParams(listSize)`, plus `setHnswPrefetch()` /
+`setVamanaPrefetch()`. Before this change every one of those setters threw
+`ZVecException` ("not directly supported"), and the DiskANN and prefetch
+setters did not exist on this class at all. Upstream supports them: the C++
+`GroupByVectorQuery` carries its parameters in `QueryTarget::query_params_`
+and the C API exposes matching `zvec_group_by_vector_query_set_*_params`
+setters. Code that caught the old exception and fell back to defaults can
+drop the fallback; code that relied on the exception to detect group-by
+queries will now continue past the setter.
+
+```php
+$query = (new ZVecGroupByVectorQuery('v', $vector, 'category'))
+    ->setHnswParams(ef: 200)
+    ->setRadius(0.5);
+$groups = $collection->groupByVectorQuery($query);
+```
+
+As with `ZVecVectorQuery`, the call order does not matter: `setRadius()`,
+`setLinear()` and `setUsingRefiner()` values set before a `set*Params()`
+call are merged into the new params object, and HNSW/Vamana prefetch values
+survive a later `set*Params()` call.
+
+One upstream limitation to know: group-by search itself is supported only
+for Flat and HNSW fields. On an IVF, Vamana or DiskANN field,
+`groupByVectorQuery()` throws upstream ("group_by search is not supported
+for this index type") with or without query params — the setters above are
+still accepted and recorded, matching the upstream C API, so they start
+working if upstream adds those index types. `setTopk()` still throws; use
+`setGroupTopk()` to control results per group.
+
 ## Changed: the test suite must be run with FFI enabled
 
 This is the one change that can break someone's workflow.

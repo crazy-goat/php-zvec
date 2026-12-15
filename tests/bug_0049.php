@@ -24,7 +24,7 @@ echo "setIncludeVector OK\n";
 $q->setOutputFields(['name', 'price']);
 echo "setOutputFields OK\n";
 
-// Test 2: Unsupported setters throw ZVecException
+// Test 2: setTopk still throws; index-specific param setters now work (#199)
 try {
     $q->setTopk(20);
     echo "FAIL: setTopk should throw\n";
@@ -32,40 +32,20 @@ try {
     echo "setTopk throws: OK\n";
 }
 
-try {
-    $q->setHnswParams(200);
-    echo "FAIL: setHnswParams should throw\n";
-} catch (ZVecException $e) {
-    echo "setHnswParams throws: OK\n";
-}
+$q->setHnswParams(200);
+echo "setHnswParams OK\n";
 
-try {
-    $q->setHnswRabitqParams(200);
-    echo "FAIL: setHnswRabitqParams should throw\n";
-} catch (ZVecException $e) {
-    echo "setHnswRabitqParams throws: OK\n";
-}
+$q->setHnswRabitqParams(200);
+echo "setHnswRabitqParams OK\n";
 
-try {
-    $q->setIvfParams(10);
-    echo "FAIL: setIvfParams should throw\n";
-} catch (ZVecException $e) {
-    echo "setIvfParams throws: OK\n";
-}
+$q->setIvfParams(10);
+echo "setIvfParams OK\n";
 
-try {
-    $q->setFlatParams();
-    echo "FAIL: setFlatParams should throw\n";
-} catch (ZVecException $e) {
-    echo "setFlatParams throws: OK\n";
-}
+$q->setFlatParams();
+echo "setFlatParams OK\n";
 
-try {
-    $q->setVamanaParams(100);
-    echo "FAIL: setVamanaParams should throw\n";
-} catch (ZVecException $e) {
-    echo "setVamanaParams throws: OK\n";
-}
+$q->setVamanaParams(100);
+echo "setVamanaParams OK\n";
 
 // Test 3: Regular ZVecVectorQuery setters still work correctly
 $vq = new ZVecVectorQuery('embedding', [1.0, 2.0, 3.0, 4.0]);

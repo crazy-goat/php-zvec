@@ -478,6 +478,18 @@ void zvec_group_by_vector_query_set_output_fields(zvec_group_by_vector_query_t q
 void zvec_group_by_vector_query_set_radius(zvec_group_by_vector_query_t q, float radius);
 void zvec_group_by_vector_query_set_is_linear(zvec_group_by_vector_query_t q, int is_linear);
 void zvec_group_by_vector_query_set_using_refiner(zvec_group_by_vector_query_t q, int refiner);
+void zvec_group_by_vector_query_set_hnsw_ef(zvec_group_by_vector_query_t q, int ef);
+void zvec_group_by_vector_query_set_hnsw_prefetch(zvec_group_by_vector_query_t q,
+                                                  int prefetch_offset, int prefetch_lines);
+void zvec_group_by_vector_query_set_vamana_prefetch(zvec_group_by_vector_query_t q,
+                                                    int prefetch_offset, int prefetch_lines);
+void zvec_group_by_vector_query_set_hnsw_rabitq_ef(zvec_group_by_vector_query_t q, int ef);
+void zvec_group_by_vector_query_set_vamana_ef_search(zvec_group_by_vector_query_t q, int ef_search);
+void zvec_group_by_vector_query_set_diskann_list_size(zvec_group_by_vector_query_t q,
+                                                      int list_size);
+void zvec_group_by_vector_query_set_ivf_nprobe(zvec_group_by_vector_query_t q, int nprobe);
+void zvec_group_by_vector_query_set_ivf_rabitq_nprobe(zvec_group_by_vector_query_t q, int nprobe);
+void zvec_group_by_vector_query_set_flat_mode(zvec_group_by_vector_query_t q);
 
 // Fetch
 zvec_status_t zvec_collection_fetch(zvec_collection_t coll, const char **pks, int count,
