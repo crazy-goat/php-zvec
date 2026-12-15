@@ -685,14 +685,19 @@ $results = $collection->queryVector($query);
 $groups = $collection->groupByVectorQuery($query);
 ```
 
-> **Radius semantics depend on metric and index type.** Upstream compares
-> the radius against an internal distance, not against the `getScore()`
-> value: L2 (Flat/HNSW) keeps squared-L2 distance `<= radius`; COSINE
-> (Flat/HNSW) keeps `1 - cosine <= radius`; IP/MIPSL2 on Flat keeps inner
-> product `>= -radius`, so radius `1.0` or more keeps every unit-norm
-> document and no positive radius keeps only `>= 0.5`; IP/MIPSL2 on HNSW
-> keeps inner product `>= radius`, so radius `100.0` returns nothing.
-> `radius <= 0` disables filtering. See `ZVecVectorQuery::setRadius()`.
+> **Radius semantics depend on metric and index type (Flat and HNSW
+> fields).** Upstream denormalizes the radius threshold per metric and
+> index type before comparing: for L2/COSINE the radius compares against
+> the `getScore()` value itself (squared L2 distance `<= radius`;
+> `1 - cosine <= radius`), while for IP/MIPSL2 the sign handling differs
+> per index type (Flat keeps inner product `>= -radius`, so no positive
+> radius keeps only `>= 0.5`; HNSW keeps inner product `>= radius`).
+> With a unit-norm query vector and unit-norm documents, Flat radius
+> `1.0` or more keeps every document and HNSW radius `100.0` keeps
+> none. `radius <= 0` disables filtering. Upstream pools the HNSW
+> context per process and denormalizes the radius with the first HNSW
+> metric seen, so mixing HNSW distance metrics in one process can filter
+> with a wrong threshold. See `ZVecVectorQuery::setRadius()`.
 
 ### ZVecGroupByVectorQuery
 
@@ -729,7 +734,8 @@ $query->setVamanaPrefetch(int $prefetchOffset, int $prefetchLines): self  // Vam
 // Upstream group-by search itself supports Flat and HNSW fields only: on an
 // IVF, Vamana or DiskANN field groupByVectorQuery() throws even without params.
 // setRadius() means the same per metric/index as on ZVecVectorQuery (see the
-// radius note above) — on HNSW/METRIC_IP a large radius returns no groups.
+// radius note above) — on HNSW/METRIC_IP radius 100.0 keeps only inner
+// products >= 100.0.
 
 // Usage:
 $groups = $collection->groupByVectorQuery($query);
