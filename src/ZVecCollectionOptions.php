@@ -46,6 +46,9 @@ class ZVecCollectionOptions
         return new self();
     }
 
+    /**
+     * @return self For method chaining
+     */
     public function setReadOnly(bool $readOnly): self
     {
         $this->readOnly = $readOnly;
@@ -57,6 +60,9 @@ class ZVecCollectionOptions
         return $this->readOnly;
     }
 
+    /**
+     * @return self For method chaining
+     */
     public function setEnableMmap(bool $enableMmap): self
     {
         $this->enableMmap = $enableMmap;
@@ -68,6 +74,9 @@ class ZVecCollectionOptions
         return $this->enableMmap;
     }
 
+    /**
+     * @return self For method chaining
+     */
     public function setMaxBufferSize(int $maxBufferSize): self
     {
         $this->maxBufferSize = $maxBufferSize;

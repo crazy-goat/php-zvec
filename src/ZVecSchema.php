@@ -53,6 +53,7 @@ class ZVecSchema
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function setMaxDocCountPerSegment(int $count): self
@@ -62,6 +63,7 @@ class ZVecSchema
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addInt64(string $name, bool $nullable = false, bool $withInvertIndex = false): self
@@ -83,6 +85,7 @@ class ZVecSchema
      * ZVec::create() time, so passing vector params fails there with a message
      * naming the field.
      *
+     * @return self For method chaining
      * @throws ZVecException On FFI error, duplicate field, or when both
      *                       $withInvertIndex and $indexParams are given
      */
@@ -109,6 +112,7 @@ class ZVecSchema
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addFloat(string $name, bool $nullable = true): self
@@ -118,6 +122,7 @@ class ZVecSchema
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addDouble(string $name, bool $nullable = true): self
@@ -127,6 +132,7 @@ class ZVecSchema
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addBool(string $name, bool $nullable = false, bool $withInvertIndex = false): self
@@ -136,6 +142,7 @@ class ZVecSchema
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addInt32(string $name, bool $nullable = false, bool $withInvertIndex = false): self
@@ -145,6 +152,7 @@ class ZVecSchema
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addUint32(string $name, bool $nullable = false, bool $withInvertIndex = false): self
@@ -154,6 +162,7 @@ class ZVecSchema
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addUint64(string $name, bool $nullable = false, bool $withInvertIndex = false): self
@@ -218,6 +227,7 @@ class ZVecSchema
     public const METRIC_MIPSL2 = 4;
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addVectorFp32(string $name, int $dimension, int $metricType = self::METRIC_IP): self
@@ -230,6 +240,7 @@ class ZVecSchema
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addVectorFp64(string $name, int $dimension, int $metricType = self::METRIC_IP): self
@@ -242,6 +253,7 @@ class ZVecSchema
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addSparseVectorFp32(string $name, int $metricType = self::METRIC_IP): self
@@ -251,6 +263,7 @@ class ZVecSchema
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addVectorInt8(string $name, int $dimension, int $metricType = self::METRIC_IP): self
@@ -263,6 +276,7 @@ class ZVecSchema
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addVectorFp16(string $name, int $dimension, int $metricType = self::METRIC_IP): self
@@ -275,6 +289,7 @@ class ZVecSchema
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addVectorInt4(string $name, int $dimension, int $metricType = self::METRIC_IP): self
@@ -287,6 +302,7 @@ class ZVecSchema
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addVectorInt16(string $name, int $dimension, int $metricType = self::METRIC_IP): self
@@ -299,6 +315,7 @@ class ZVecSchema
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addVectorBinary32(string $name, int $dimension, int $metricType = self::METRIC_IP): self
@@ -311,6 +328,7 @@ class ZVecSchema
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addVectorBinary64(string $name, int $dimension, int $metricType = self::METRIC_IP): self
@@ -323,6 +341,7 @@ class ZVecSchema
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addSparseVectorFp16(string $name, int $metricType = self::METRIC_IP): self
@@ -334,6 +353,7 @@ class ZVecSchema
     /**
      * @deprecated Use addBinary() instead
      *
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addFieldBinary(string $name, bool $nullable = true): self
@@ -343,6 +363,7 @@ class ZVecSchema
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addBinary(string $name, bool $nullable = true): self
@@ -354,6 +375,7 @@ class ZVecSchema
     /**
      * @deprecated Use addArrayString() instead
      *
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addFieldArrayString(string $name, bool $nullable = true): self
@@ -363,6 +385,7 @@ class ZVecSchema
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addArrayString(string $name, bool $nullable = true): self
@@ -374,6 +397,7 @@ class ZVecSchema
     /**
      * @deprecated Use addArrayBool() instead
      *
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addFieldArrayBool(string $name, bool $nullable = true): self
@@ -383,6 +407,7 @@ class ZVecSchema
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addArrayBool(string $name, bool $nullable = true): self
@@ -394,6 +419,7 @@ class ZVecSchema
     /**
      * @deprecated Use addArrayInt32() instead
      *
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addFieldArrayInt32(string $name, bool $nullable = true): self
@@ -403,6 +429,7 @@ class ZVecSchema
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addArrayInt32(string $name, bool $nullable = true): self
@@ -414,6 +441,7 @@ class ZVecSchema
     /**
      * @deprecated Use addArrayInt64() instead
      *
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addFieldArrayInt64(string $name, bool $nullable = true): self
@@ -423,6 +451,7 @@ class ZVecSchema
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addArrayInt64(string $name, bool $nullable = true): self
@@ -434,6 +463,7 @@ class ZVecSchema
     /**
      * @deprecated Use addArrayUint32() instead
      *
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addFieldArrayUint32(string $name, bool $nullable = true): self
@@ -443,6 +473,7 @@ class ZVecSchema
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addArrayUint32(string $name, bool $nullable = true): self
@@ -454,6 +485,7 @@ class ZVecSchema
     /**
      * @deprecated Use addArrayUint64() instead
      *
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addFieldArrayUint64(string $name, bool $nullable = true): self
@@ -463,6 +495,7 @@ class ZVecSchema
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addArrayUint64(string $name, bool $nullable = true): self
@@ -474,6 +507,7 @@ class ZVecSchema
     /**
      * @deprecated Use addArrayFloat() instead
      *
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addFieldArrayFloat(string $name, bool $nullable = true): self
@@ -483,6 +517,7 @@ class ZVecSchema
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addArrayFloat(string $name, bool $nullable = true): self
@@ -494,6 +529,7 @@ class ZVecSchema
     /**
      * @deprecated Use addArrayDouble() instead
      *
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addFieldArrayDouble(string $name, bool $nullable = true): self
@@ -503,6 +539,7 @@ class ZVecSchema
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function addArrayDouble(string $name, bool $nullable = true): self

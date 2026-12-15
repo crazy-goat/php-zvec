@@ -48,7 +48,12 @@ class ZVecIndexParams
     /**
      * Create HNSW index params
      *
-     * @throws ZVecException On FFI error
+     * @param int $metricType One of the METRIC_* constants
+     * @param int $m Maximum connections per node; must be positive
+     * @param int $efConstruction Dynamic list size during index construction;
+     *        must be positive
+     * @param int $quantizeType One of the QUANTIZE_* constants
+     * @throws ZVecException On FFI error or on non-positive $m/$efConstruction
      */
     public static function forHnsw(int $metricType, int $m = ZVec::DEFAULT_HNSW_M, int $efConstruction = ZVec::DEFAULT_HNSW_EF_CONSTRUCTION, int $quantizeType = ZVec::QUANTIZE_UNDEFINED, bool $useContiguousMemory = false): self
     {
@@ -67,7 +72,11 @@ class ZVecIndexParams
     /**
      * Create HNSW with RaBitQ index params
      *
-     * @throws ZVecException On FFI error
+     * @param int $metricType One of the METRIC_* constants
+     * @param int $m Maximum connections per node; must be positive
+     * @param int $efConstruction Dynamic list size during index construction;
+     *        must be positive
+     * @throws ZVecException On FFI error or on non-positive $m/$efConstruction
      */
     public static function forHnswRabitq(int $metricType, int $totalBits = 7, int $numClusters = 16, int $m = ZVec::DEFAULT_HNSW_M, int $efConstruction = ZVec::DEFAULT_HNSW_EF_CONSTRUCTION, int $sampleCount = 0): self
     {
@@ -86,6 +95,8 @@ class ZVecIndexParams
     /**
      * Create Flat index params
      *
+     * @param int $metricType One of the METRIC_* constants
+     * @param int $quantizeType One of the QUANTIZE_* constants
      * @throws ZVecException On FFI error
      */
     public static function forFlat(int $metricType, int $quantizeType = ZVec::QUANTIZE_UNDEFINED): self
@@ -99,7 +110,11 @@ class ZVecIndexParams
     /**
      * Create IVF index params
      *
-     * @throws ZVecException On FFI error
+     * @param int $metricType One of the METRIC_* constants
+     * @param int $nList Number of IVF partitions; must be positive
+     * @param int $nIters Must be positive
+     * @param int $quantizeType One of the QUANTIZE_* constants
+     * @throws ZVecException On FFI error or on non-positive $nList/$nIters
      */
     public static function forIvf(int $metricType, int $nList = 1024, int $nIters = 10, bool $useSoar = false, int $quantizeType = ZVec::QUANTIZE_UNDEFINED): self
     {
@@ -123,6 +138,7 @@ class ZVecIndexParams
      * other platform ZVec::createIndex() fails with NOT_SUPPORTED. The vector
      * field must be FP32 with dimension 64–4095 and metric L2, IP or COSINE.
      *
+     * @param int $metricType One of the METRIC_* constants
      * @param int $nList       Number of IVF partitions
      * @param int $totalBits   RaBitQ bits per vector, 1–9 (upstream default 7)
      * @param int $sampleCount Clustering sample count, >= 0
@@ -151,6 +167,10 @@ class ZVecIndexParams
     /**
      * Create Vamana index params
      *
+     * @param int $metricType One of the METRIC_* constants
+     * @param int $quantizeType One of the QUANTIZE_* constants
+     * @param bool $twoPassBuild Run a second full-graph Vamana construction
+     *        pass for better graph quality at the cost of build time
      * @throws ZVecException On FFI error
      */
     public static function forVamana(int $metricType, int $maxDegree = 64, int $searchListSize = 100, float $alpha = 1.2, bool $saturateGraph = false, bool $useContiguousMemory = false, bool $useIdMap = false, int $quantizeType = ZVec::QUANTIZE_UNDEFINED, bool $twoPassBuild = false): self
@@ -177,6 +197,7 @@ class ZVecIndexParams
      * in-memory Vamana graph. Mirrors the official Go SDK signature
      * NewDiskANNIndexParams(metric, maxDegree, listSize, pqChunkNum).
      *
+     * @param int $metricType One of the METRIC_* constants
      * @param int $maxDegree    Maximum out-degree of the graph
      * @param int $listSize     Search list size used at build time
      * @param int $pqChunkNum   PQ chunks for on-disk compression, 0 disables PQ
@@ -239,6 +260,13 @@ class ZVecIndexParams
         return new self($handle);
     }
 
+    /**
+     * Create invert index params.
+     *
+     * @param bool $enableRange Enable range optimization
+     * @param bool $enableWildcard Enable extended wildcard
+     * @throws ZVecException On FFI error
+     */
     public static function forInvert(bool $enableRange = true, bool $enableWildcard = false): self
     {
         $ffi = self::ffi();
@@ -254,6 +282,7 @@ class ZVecIndexParams
      * When enabled, vectors are randomly rotated before quantization to
      * reduce quantization error (improves recall for quantized indexes).
      *
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function setQuantizerEnableRotate(bool $enableRotate): self

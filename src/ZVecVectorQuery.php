@@ -127,6 +127,11 @@ class ZVecVectorQuery implements ZVecQueryInterface
         }
     }
 
+    /**
+     * Treat the query vector as float64 instead of float32.
+     *
+     * @return self For method chaining
+     */
     public function setFp64(bool $fp64 = true): self
     {
         $this->useFp64 = $fp64;
@@ -148,6 +153,7 @@ class ZVecVectorQuery implements ZVecQueryInterface
      * @param int[] $indices Zero-based dimension index per entry
      * @param float[] $values One weight per index, same order
      *
+     * @return self For method chaining
      * @throws ZVecException On mismatched or otherwise invalid input
      */
     public function setSparseVector(array $indices, array $values): self
@@ -230,7 +236,10 @@ class ZVecVectorQuery implements ZVecQueryInterface
         return $query;
     }
 
-    /** @throws ZVecException */
+    /**
+     * @return self For method chaining
+     * @throws ZVecException
+     */
     public function setHnswParams(int $ef): self
     {
         $this->queryParamType = ZVec::QUERY_PARAM_HNSW;
@@ -246,6 +255,7 @@ class ZVecVectorQuery implements ZVecQueryInterface
      * Only populated on documents returned by a query that enabled this flag;
      * read it back with {@see ZVecDoc::getDocId()}.
      *
+     * @return self For method chaining
      * @throws ZVecException
      */
     public function setIncludeDocId(bool $include): self
@@ -261,6 +271,7 @@ class ZVecVectorQuery implements ZVecQueryInterface
      * Only meaningful for HNSW indexes. Both values are remembered by the query,
      * so the call order relative to {@see setHnswParams()} does not matter.
      *
+     * @return self For method chaining
      * @throws ZVecException
      */
     public function setHnswPrefetch(int $prefetchOffset, int $prefetchLines): self
@@ -284,6 +295,7 @@ class ZVecVectorQuery implements ZVecQueryInterface
      *
      * @param int $listSize Search frontier size — larger trades latency for recall
      *
+     * @return self For method chaining
      * @throws ZVecException
      */
     public function setDiskAnnParams(int $listSize): self
@@ -294,7 +306,10 @@ class ZVecVectorQuery implements ZVecQueryInterface
         return $this;
     }
 
-    /** @throws ZVecException */
+    /**
+     * @return self For method chaining
+     * @throws ZVecException
+     */
     public function setHnswRabitqParams(int $ef): self
     {
         $this->queryParamType = ZVec::QUERY_PARAM_HNSW_RABITQ;
@@ -303,7 +318,10 @@ class ZVecVectorQuery implements ZVecQueryInterface
         return $this;
     }
 
-    /** @throws ZVecException */
+    /**
+     * @return self For method chaining
+     * @throws ZVecException
+     */
     public function setIvfParams(int $nprobe): self
     {
         $this->queryParamType = ZVec::QUERY_PARAM_IVF;
@@ -320,6 +338,7 @@ class ZVecVectorQuery implements ZVecQueryInterface
      * @param int $nprobe Number of IVF partitions to visit — larger trades
      *                    latency for recall
      *
+     * @return self For method chaining
      * @throws ZVecException
      */
     public function setIvfRabitqParams(int $nprobe = 10): self
@@ -333,7 +352,10 @@ class ZVecVectorQuery implements ZVecQueryInterface
         return $this;
     }
 
-    /** @throws ZVecException */
+    /**
+     * @return self For method chaining
+     * @throws ZVecException
+     */
     public function setFlatParams(): self
     {
         $this->queryParamType = ZVec::QUERY_PARAM_FLAT;
@@ -343,11 +365,9 @@ class ZVecVectorQuery implements ZVecQueryInterface
 
     /**
      * Run a full-text search against a FTS-indexed STRING field.
-     * Set DiskANN query params.
      *
      * Replaces the vector clause of this query, so it must not be combined with
      * a dense query vector.
-     * Only valid on a DISKANN index (see {@see ZVecIndexParams::forDiskAnn()}).
      *
      * Upstream accepts exactly one of the two sides, so pass either
      * $queryString or $matchString, not both. $defaultOperator controls how
@@ -358,6 +378,7 @@ class ZVecVectorQuery implements ZVecQueryInterface
      * @param string $matchString     Alternative natural-language terms
      * @param string $defaultOperator ZVec::FTS_OPERATOR_OR (default) or FTS_OPERATOR_AND
      *
+     * @return self For method chaining
      * @throws ZVecException
      */
     public function setFts(string $fieldName, string $queryString = '', string $matchString = '', string $defaultOperator = ZVec::FTS_OPERATOR_OR): self
@@ -381,7 +402,10 @@ class ZVecVectorQuery implements ZVecQueryInterface
         return $this;
     }
 
-    /** @throws ZVecException */
+    /**
+     * @return self For method chaining
+     * @throws ZVecException
+     */
     public function setVamanaParams(int $efSearch): self
     {
         $this->queryParamType = ZVec::QUERY_PARAM_VAMANA;
@@ -397,6 +421,7 @@ class ZVecVectorQuery implements ZVecQueryInterface
      * prefetch, and prefetchLines of 0 derives the line count from the vector
      * size. The call order relative to {@see setVamanaParams()} does not matter.
      *
+     * @return self For method chaining
      * @throws ZVecException
      */
     public function setVamanaPrefetch(int $prefetchOffset, int $prefetchLines): self
@@ -413,7 +438,10 @@ class ZVecVectorQuery implements ZVecQueryInterface
         return $this;
     }
 
-    /** @throws ZVecException */
+    /**
+     * @return self For method chaining
+     * @throws ZVecException
+     */
     public function setRadius(float $radius): self
     {
         $this->radius = $radius;
@@ -421,7 +449,10 @@ class ZVecVectorQuery implements ZVecQueryInterface
         return $this;
     }
 
-    /** @throws ZVecException */
+    /**
+     * @return self For method chaining
+     * @throws ZVecException
+     */
     public function setLinear(bool $linear): self
     {
         $this->isLinear = $linear;
@@ -429,7 +460,10 @@ class ZVecVectorQuery implements ZVecQueryInterface
         return $this;
     }
 
-    /** @throws ZVecException */
+    /**
+     * @return self For method chaining
+     * @throws ZVecException
+     */
     public function setUsingRefiner(bool $refiner): self
     {
         $this->isUsingRefiner = $refiner;
@@ -437,7 +471,10 @@ class ZVecVectorQuery implements ZVecQueryInterface
         return $this;
     }
 
-    /** @throws ZVecException */
+    /**
+     * @return self For method chaining
+     * @throws ZVecException
+     */
     public function setTopk(int $topk): self
     {
         $this->topk = $topk;
@@ -445,7 +482,10 @@ class ZVecVectorQuery implements ZVecQueryInterface
         return $this;
     }
 
-    /** @throws ZVecException */
+    /**
+     * @return self For method chaining
+     * @throws ZVecException
+     */
     public function setIncludeVector(bool $include): self
     {
         $this->includeVector = $include;
@@ -453,7 +493,10 @@ class ZVecVectorQuery implements ZVecQueryInterface
         return $this;
     }
 
-    /** @throws ZVecException */
+    /**
+     * @return self For method chaining
+     * @throws ZVecException
+     */
     public function setFilter(string $filter): self
     {
         $this->filter = $filter;
@@ -464,6 +507,7 @@ class ZVecVectorQuery implements ZVecQueryInterface
     /**
      * @param string[] $fields
 
+     * @return self For method chaining
      * @throws ZVecException
      */
     public function setOutputFields(array $fields): self
