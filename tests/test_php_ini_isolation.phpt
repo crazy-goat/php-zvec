@@ -13,8 +13,8 @@ $root = __DIR__ . '/..';
 $failures = 0;
 
 // Active shell lines only: full-line comments are dropped and a trailing
-// ' #' comment is cut, so commented-out text can neither satisfy a count
-// nor break one.
+// comment is cut at a '#' following a space, tab, or one of ;|&(), so
+// commented-out text can neither satisfy a count nor break one.
 function activeShellLines(string $path): array
 {
     $lines = [];
@@ -23,9 +23,8 @@ function activeShellLines(string $path): array
         if ($trimmed === '' || str_starts_with($trimmed, '#')) {
             continue;
         }
-        $hash = strpos($line, ' #');
-        if ($hash !== false) {
-            $line = substr($line, 0, $hash);
+        if (preg_match('/[ \t;|&()]#/', $line, $m, PREG_OFFSET_CAPTURE) === 1) {
+            $line = substr($line, 0, $m[0][1]);
         }
         $lines[] = $line;
     }
@@ -71,6 +70,8 @@ if (preg_match('/php_analysis\(\)\s*\{(.*?)\n\}/s', $lintActive, $m) === 1) {
     $helperOk = str_contains($m[1], 'PHPRC="$ANALYSIS_INI"')
         && str_contains($m[1], 'php ')
         && str_contains($m[1], '"$@"')
+        && !str_contains($m[1], '|| true')
+        && !str_contains($m[1], 'php -n')
         && str_contains($lintActive, 'ANALYSIS_INI="$(mktemp');
 }
 echo 'php_analysis helper runs command under PHPRC ini: ' . ($helperOk ? 'yes' : 'NO') . "\n";
@@ -91,6 +92,17 @@ if (!$noIni || !$ffiFallback) {
     $failures++;
 }
 
+// Presence alone is not propagation: ARGS must be exported to
+// TEST_PHP_ARGS for run-tests.php child processes, and the runner must
+// actually invoke run-tests.php with ARGS. Deleting either must fail.
+$exportsArgs = str_contains($runnerActive, 'export TEST_PHP_ARGS="${ARGS[*]}"');
+$invokesRunner = str_contains($runnerActive, 'php "${ARGS[@]}" run-tests.php');
+echo 'run-tests.sh exports TEST_PHP_ARGS from ARGS: ' . ($exportsArgs ? 'yes' : 'NO') . "\n";
+echo 'run-tests.sh runs run-tests.php with ARGS: ' . ($invokesRunner ? 'yes' : 'NO') . "\n";
+if (!$exportsArgs || !$invokesRunner) {
+    $failures++;
+}
+
 echo $failures === 0 ? "PASS\n" : "FAIL ($failures)\n";
 ?>
 --EXPECT--
@@ -101,4 +113,6 @@ bare PHP tool calls in bin/lint.sh: 0
 php_analysis helper runs command under PHPRC ini: yes
 run-tests.sh disables php.ini: yes
 run-tests.sh restores FFI if missing under -n: yes
+run-tests.sh exports TEST_PHP_ARGS from ARGS: yes
+run-tests.sh runs run-tests.php with ARGS: yes
 PASS

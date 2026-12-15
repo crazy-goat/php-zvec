@@ -39,7 +39,9 @@ shell_scripts() {
 # enabled in php.ini. The lint result would then depend on the machine instead of on the
 # working tree, which is what happened in #246. PHP-CS-Fixer tokenizes files and never
 # resolves the project's classes, but it still runs in a PHP process, so it goes through
-# the same generated ini (#188).
+# the same generated ini (#188). conf.d is still scanned, so a `zvec` extension
+# enabled from conf.d still reaches all three tools — this is main-`php.ini`
+# independence only.
 #
 # `-n` is not usable here. PHPStan needs the Phar class and Rector needs `PhpToken` from
 # the tokenizer extension, and on the CI image those come from conf.d inis, which `-n`
