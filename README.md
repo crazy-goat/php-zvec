@@ -706,9 +706,19 @@ $query->setUsingRefiner(bool $refiner): self
 $query->setIncludeVector(bool $include): self
 $query->setFilter(string $filter): self
 $query->setOutputFields(array $fields): self
+$query->setHnswParams(int $ef): self                 // HNSW ef_search
+$query->setHnswRabitqParams(int $ef): self           // HNSW-RaBitQ ef_search
+$query->setIvfParams(int $nprobe): self              // IVF nprobe
+$query->setIvfRabitqParams(int $nprobe = 10): self  // IVF-RaBitQ nprobe
+$query->setFlatParams(): self                        // Brute force mode
+$query->setVamanaParams(int $efSearch): self         // Vamana ef_search
+$query->setDiskAnnParams(int $listSize): self        // DiskANN search list size
+$query->setHnswPrefetch(int $prefetchOffset, int $prefetchLines): self  // HNSW prefetch, 0 disables
+$query->setVamanaPrefetch(int $prefetchOffset, int $prefetchLines): self  // Vamana prefetch, 0 disables
 
-// Note: setTopk(), setHnswParams(), setHnswRabitqParams(), setIvfParams(),
-// setFlatParams(), and setVamanaParams() throw ZVecException for group-by queries.
+// Note: setTopk() throws ZVecException for group-by queries; use setGroupTopk() instead.
+// Upstream group-by search itself supports Flat and HNSW fields only: on an
+// IVF, Vamana or DiskANN field groupByVectorQuery() throws even without params.
 
 // Usage:
 $groups = $collection->groupByVectorQuery($query);
@@ -1071,7 +1081,7 @@ For production deployments, build the FFI adapter yourself with `./build_zvec.sh
 - **GroupByQuery**: The C++ API has this method but it returns all documents in a single group with empty group value. This is a known issue in upstream zvec (marked as "Coming Soon" in zvec docs).
 - **Platform**: Pre-built for Linux x86_64/aarch64 (glibc and musl) and macOS arm64 (macOS 15 or newer — the upstream SDK is built for 15.0). No macOS x86_64 build (upstream ships no SDK for it).
 - **alterColumn()**: Requires `nullable` to be explicitly specified when changing data type. Cannot rename AND change type in one call. Only scalar numeric types (INT32, INT64, UINT32, UINT64, FLOAT, DOUBLE) are supported for type changes.
-- **GroupByVectorQuery**: Does not support HNSW, IVF, Flat, or Vamana query parameters (`setTopk()`, `setHnswParams()`, etc. throw ZVecException).
+- **GroupByVectorQuery**: `setTopk()` throws ZVecException (use `setGroupTopk()`); the index-specific setters (`setHnswParams()`, `setIvfParams()`, etc.) mirror `ZVecVectorQuery`. Upstream group-by search supports Flat and HNSW fields only — on IVF, Vamana or DiskANN fields `groupByVectorQuery()` throws even without query params.
 - **queryById()** and **`ZVecVectorQuery::fromId()`**: both fetch the source document's vector client-side and then run a normal query, because upstream has no native "query by document id" — the Python SDK does the same. So neither is a single round-trip to the C++ layer. The source document is normally the first result but is not removed from it. `fromId()` works with `query()`, `queryVector()`, `queryWithReranker()`, `queryMulti()` and `groupByQuery()`; FP16 fields need `queryById()`, which has a dedicated half-precision path.
 
 ### Known Security Limitations

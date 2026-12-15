@@ -14,10 +14,11 @@ if (extension_loaded('zvec')) {
  * Group-by query builder for vector search.
  *
  * Groups results by a field value. Supports setting group count,
- * group top-k, radius, linear mode, and filter expressions.
+ * group top-k, radius, linear mode, filter expressions, and the
+ * index-specific query parameters (HNSW ef, IVF nprobe, Flat,
+ * Vamana, DiskANN, the RaBitQ variants, and search-time prefetch)
+ * with the same semantics as ZVecVectorQuery.
  * Currently limited to single-group queries (no multi-group support).
- * Some query parameter setters (HNSW, IVF, Vamana, Flat) throw
- * ZVecException as they are not supported for group-by queries.
  *
  * @see ZVecVectorQuery
  * @see ZVec::groupByQuery()
@@ -40,6 +41,9 @@ class ZVecGroupByVectorQuery implements ZVecQueryInterface
     public float $radius;
     public bool $isLinear;
     public bool $isUsingRefiner;
+    public ?int $prefetchOffset = null;
+    public ?int $prefetchLines = null;
+    public ?int $diskAnnListSize = null;
     public ?int $topk = null;
     public ?bool $includeVector = null;
     public ?string $filter = null;
@@ -237,68 +241,148 @@ class ZVecGroupByVectorQuery implements ZVecQueryInterface
 
     /**
      * @return self For method chaining
-     * @throws ZVecException Always: HNSW params are not directly supported for group-by queries.
+     * @throws ZVecException
      */
     public function setHnswParams(int $ef): self
     {
-        throw new ZVecException(
-            'HNSW params are not directly supported for group-by queries.'
-        );
+        $this->queryParamType = ZVec::QUERY_PARAM_HNSW;
+        $this->hnswEf = $ef;
+        self::ffi()->zvec_group_by_vector_query_set_hnsw_ef($this->handle, $ef);
+        return $this;
+    }
+
+    /**
+     * Tune HNSW search-time software prefetch.
+     *
+     * Only meaningful for HNSW indexes. Both values are remembered by the query,
+     * so the call order relative to {@see setHnswParams()} does not matter.
+     *
+     * @return self For method chaining
+     * @throws ZVecException
+     */
+    public function setHnswPrefetch(int $prefetchOffset, int $prefetchLines): self
+    {
+        if ($prefetchOffset < 0) {
+            throw new ZVecException('prefetchOffset must be >= 0');
+        }
+        if ($prefetchLines < 0) {
+            throw new ZVecException('prefetchLines must be >= 0');
+        }
+        $this->prefetchOffset = $prefetchOffset;
+        $this->prefetchLines = $prefetchLines;
+        self::ffi()->zvec_group_by_vector_query_set_hnsw_prefetch($this->handle, $prefetchOffset, $prefetchLines);
+        return $this;
     }
 
     /**
      * @return self For method chaining
-     * @throws ZVecException Always: HNSW RaBitQ params are not directly supported for group-by queries.
+     * @throws ZVecException
      */
     public function setHnswRabitqParams(int $ef): self
     {
-        throw new ZVecException(
-            'HNSW RaBitQ params are not directly supported for group-by queries.'
-        );
+        $this->queryParamType = ZVec::QUERY_PARAM_HNSW_RABITQ;
+        $this->hnswEf = $ef;
+        self::ffi()->zvec_group_by_vector_query_set_hnsw_rabitq_ef($this->handle, $ef);
+        return $this;
     }
 
     /**
      * @return self For method chaining
-     * @throws ZVecException Always: IVF params are not directly supported for group-by queries.
+     * @throws ZVecException
      */
     public function setIvfParams(int $nprobe): self
     {
-        throw new ZVecException(
-            'IVF params are not directly supported for group-by queries.'
-        );
+        $this->queryParamType = ZVec::QUERY_PARAM_IVF;
+        $this->ivfNprobe = $nprobe;
+        self::ffi()->zvec_group_by_vector_query_set_ivf_nprobe($this->handle, $nprobe);
+        return $this;
     }
 
     /**
+     * Set IVF-RaBitQ query params.
+     *
+     * Only valid on an IVF_RABITQ index (see {@see ZVecIndexParams::forIvfRabitq()}).
+     *
+     * @param int $nprobe Number of IVF partitions to visit — larger trades
+     *                    latency for recall
+     *
      * @return self For method chaining
-     * @throws ZVecException Always: IVF-RaBitQ params are not directly supported for group-by queries.
+     * @throws ZVecException
      */
     public function setIvfRabitqParams(int $nprobe = 10): self
     {
-        throw new ZVecException(
-            'IVF-RaBitQ params are not directly supported for group-by queries.'
-        );
+        if ($nprobe <= 0) {
+            throw new ZVecException("nprobe must be a positive integer, got: {$nprobe}");
+        }
+        $this->queryParamType = ZVec::QUERY_PARAM_IVF_RABITQ;
+        $this->ivfNprobe = $nprobe;
+        self::ffi()->zvec_group_by_vector_query_set_ivf_rabitq_nprobe($this->handle, $nprobe);
+        return $this;
     }
 
     /**
      * @return self For method chaining
-     * @throws ZVecException Always: Flat mode is not directly supported for group-by queries.
+     * @throws ZVecException
      */
     public function setFlatParams(): self
     {
-        throw new ZVecException(
-            'Flat mode is not directly supported for group-by queries.'
-        );
+        $this->queryParamType = ZVec::QUERY_PARAM_FLAT;
+        self::ffi()->zvec_group_by_vector_query_set_flat_mode($this->handle);
+        return $this;
     }
 
     /**
      * @return self For method chaining
-     * @throws ZVecException Always: Vamana params are not directly supported for group-by queries.
+     * @throws ZVecException
      */
     public function setVamanaParams(int $efSearch): self
     {
-        throw new ZVecException(
-            'Vamana params are not directly supported for group-by queries.'
-        );
+        $this->queryParamType = ZVec::QUERY_PARAM_VAMANA;
+        $this->hnswEf = $efSearch;
+        self::ffi()->zvec_group_by_vector_query_set_vamana_ef_search($this->handle, $efSearch);
+        return $this;
+    }
+
+    /**
+     * Tune Vamana search-time software prefetch.
+     *
+     * Only meaningful for a Vamana index. A prefetchOffset of 0 disables
+     * prefetch, and prefetchLines of 0 derives the line count from the vector
+     * size. The call order relative to {@see setVamanaParams()} does not matter.
+     *
+     * @return self For method chaining
+     * @throws ZVecException
+     */
+    public function setVamanaPrefetch(int $prefetchOffset, int $prefetchLines): self
+    {
+        if ($prefetchOffset < 0) {
+            throw new ZVecException('prefetchOffset must be >= 0');
+        }
+        if ($prefetchLines < 0) {
+            throw new ZVecException('prefetchLines must be >= 0');
+        }
+        $this->prefetchOffset = $prefetchOffset;
+        $this->prefetchLines = $prefetchLines;
+        self::ffi()->zvec_group_by_vector_query_set_vamana_prefetch($this->handle, $prefetchOffset, $prefetchLines);
+        return $this;
+    }
+
+    /**
+     * Set DiskANN query params.
+     *
+     * Only valid on a DISKANN index (see {@see ZVecIndexParams::forDiskAnn()}).
+     *
+     * @param int $listSize Search frontier size — larger trades latency for recall
+     *
+     * @return self For method chaining
+     * @throws ZVecException
+     */
+    public function setDiskAnnParams(int $listSize): self
+    {
+        $this->queryParamType = ZVec::QUERY_PARAM_DISKANN;
+        $this->diskAnnListSize = $listSize;
+        self::ffi()->zvec_group_by_vector_query_set_diskann_list_size($this->handle, $listSize);
+        return $this;
     }
 
     private static function ffi(): FFI

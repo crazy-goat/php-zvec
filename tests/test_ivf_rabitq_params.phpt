@@ -41,11 +41,14 @@ try {
     echo "nprobe=0: rejected\n";
 }
 
+$groupByQuery = (new ZVecGroupByVectorQuery('v', array_fill(0, 64, 0.1), 'g'))->setIvfRabitqParams(nprobe: 12);
+echo "group-by paramType={$groupByQuery->queryParamType} nprobe={$groupByQuery->ivfNprobe}\n";
+
 try {
-    (new ZVecGroupByVectorQuery('v', array_fill(0, 64, 0.1), 'g'))->setIvfRabitqParams();
-    echo "group-by: NOT REJECTED\n";
+    (new ZVecGroupByVectorQuery('v', array_fill(0, 64, 0.1), 'g'))->setIvfRabitqParams(0);
+    echo "group-by nprobe=0: NOT REJECTED\n";
 } catch (ZVecException $e) {
-    echo "group-by: rejected\n";
+    echo "group-by nprobe=0: rejected\n";
 }
 ?>
 --EXPECT--
@@ -58,4 +61,5 @@ totalBits=10: rejected
 sampleCount=-1: rejected
 paramType=7 nprobe=16
 nprobe=0: rejected
-group-by: rejected
+group-by paramType=7 nprobe=12
+group-by nprobe=0: rejected

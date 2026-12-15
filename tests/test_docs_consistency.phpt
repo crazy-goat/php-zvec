@@ -122,21 +122,23 @@ foreach ($m[1] as $block) {
         $sigBlocks[] = implode("\n", $lines);
     }
 }
+// Expected count is 2 where both query classes document the setter:
+// ZVecVectorQuery and ZVecGroupByVectorQuery (#199) — exactly once each.
 $api = [
-    'ZVecIndexParams::forDiskAnn',
-    'ZVecIndexParams::forFts',
-    'setDiskAnnParams',
-    'setFts',
-    'setHnswPrefetch',
-    'setIncludeDocId',
+    'ZVecIndexParams::forDiskAnn' => 1,
+    'ZVecIndexParams::forFts' => 1,
+    'setDiskAnnParams' => 2,
+    'setFts' => 1,
+    'setHnswPrefetch' => 2,
+    'setIncludeDocId' => 1,
 ];
-foreach ($api as $name) {
+foreach ($api as $name => $expected) {
     $n = 0;
     foreach ($sigBlocks as $b) {
         $n += substr_count($b, $name);
     }
     echo pad($name, 29) . " $n\n";
-    if ($n !== 1) {
+    if ($n !== $expected) {
         $failures++;
     }
 }
@@ -213,9 +215,9 @@ newest section link spans: v0.5.0...v0.6.0
 conflict markers: none
 ZVecIndexParams::forDiskAnn   1
 ZVecIndexParams::forFts       1
-setDiskAnnParams              1
+setDiskAnnParams              2
 setFts                        1
-setHnswPrefetch               1
+setHnswPrefetch               2
 setIncludeDocId               1
 migration section: present
 states BC: yes

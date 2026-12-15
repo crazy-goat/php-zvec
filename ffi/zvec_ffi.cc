@@ -2667,13 +2667,17 @@ struct GroupByVectorQueryHolder {
     float radius_ = 0.0f;
     bool is_linear_ = false;
     bool is_using_refiner_ = false;
+    // HNSW/Vamana prefetch, stored so it survives the query_params_ replacement
+    // that every set*Params() call performs, as in VectorQueryHolder.
+    uint32_t prefetch_offset_ = core_interface::kDefaultPrefetchOffset;
+    uint32_t prefetch_lines_ = core_interface::kDefaultPrefetchLines;
 };
 
 // Merge radius/is_linear/is_using_refiner set before a set*Params() call into
 // the newly created params so setter ordering does not matter (#197).
 // Constructor defaults for these fields are 0.0f/false/false, so an
 // unconditional merge is a no-op when they were never set.
-static void merge_stored_query_settings(const VectorQueryHolder *holder) {
+template <typename Holder> static void merge_stored_query_settings(const Holder *holder) {
     auto &params = holder->query.target_.query_params_;
     if (!params)
         return;
@@ -3012,6 +3016,93 @@ void zvec_group_by_vector_query_set_using_refiner(zvec_group_by_vector_query_t q
     if (holder->query.target_.query_params_) {
         holder->query.target_.query_params_->set_is_using_refiner((bool)refiner);
     }
+}
+
+void zvec_group_by_vector_query_set_hnsw_ef(zvec_group_by_vector_query_t q, int ef) {
+    if (!q)
+        return;
+    auto *holder = static_cast<GroupByVectorQueryHolder *>(q);
+    holder->query.target_.query_params_ = std::make_shared<HnswQueryParams>(ef);
+    merge_stored_query_settings(holder);
+}
+
+void zvec_group_by_vector_query_set_hnsw_prefetch(zvec_group_by_vector_query_t q,
+                                                  int prefetch_offset, int prefetch_lines) {
+    if (!q)
+        return;
+    auto *holder = static_cast<GroupByVectorQueryHolder *>(q);
+    holder->prefetch_offset_ = prefetch_offset < 0 ? 0 : static_cast<uint32_t>(prefetch_offset);
+    holder->prefetch_lines_ = prefetch_lines < 0 ? 0 : static_cast<uint32_t>(prefetch_lines);
+    if (!holder->query.target_.query_params_) {
+        holder->query.target_.query_params_ = std::make_shared<HnswQueryParams>();
+    }
+    merge_stored_query_settings(holder);
+}
+
+void zvec_group_by_vector_query_set_vamana_prefetch(zvec_group_by_vector_query_t q,
+                                                    int prefetch_offset, int prefetch_lines) {
+    if (!q)
+        return;
+    auto *holder = static_cast<GroupByVectorQueryHolder *>(q);
+    holder->prefetch_offset_ = prefetch_offset < 0 ? 0 : static_cast<uint32_t>(prefetch_offset);
+    holder->prefetch_lines_ = prefetch_lines < 0 ? 0 : static_cast<uint32_t>(prefetch_lines);
+    // Create Vamana params if none exist yet, so the values are actually used.
+    // Creating HnswQueryParams here would be wrong: upstream rejects params whose
+    // type does not match the field's index type.
+    if (!holder->query.target_.query_params_) {
+        holder->query.target_.query_params_ = std::make_shared<VamanaQueryParams>();
+    }
+    merge_stored_query_settings(holder);
+}
+
+void zvec_group_by_vector_query_set_hnsw_rabitq_ef(zvec_group_by_vector_query_t q, int ef) {
+    if (!q)
+        return;
+    auto *holder = static_cast<GroupByVectorQueryHolder *>(q);
+    holder->query.target_.query_params_ = std::make_shared<HnswRabitqQueryParams>(ef);
+    merge_stored_query_settings(holder);
+}
+
+void zvec_group_by_vector_query_set_vamana_ef_search(zvec_group_by_vector_query_t q,
+                                                     int ef_search) {
+    if (!q)
+        return;
+    auto *holder = static_cast<GroupByVectorQueryHolder *>(q);
+    holder->query.target_.query_params_ = std::make_shared<VamanaQueryParams>(ef_search);
+    merge_stored_query_settings(holder);
+}
+
+void zvec_group_by_vector_query_set_diskann_list_size(zvec_group_by_vector_query_t q,
+                                                      int list_size) {
+    if (!q)
+        return;
+    auto *holder = static_cast<GroupByVectorQueryHolder *>(q);
+    holder->query.target_.query_params_ = std::make_shared<DiskAnnQueryParams>(list_size);
+    merge_stored_query_settings(holder);
+}
+
+void zvec_group_by_vector_query_set_ivf_nprobe(zvec_group_by_vector_query_t q, int nprobe) {
+    if (!q)
+        return;
+    auto *holder = static_cast<GroupByVectorQueryHolder *>(q);
+    holder->query.target_.query_params_ = std::make_shared<IVFQueryParams>(nprobe);
+    merge_stored_query_settings(holder);
+}
+
+void zvec_group_by_vector_query_set_ivf_rabitq_nprobe(zvec_group_by_vector_query_t q, int nprobe) {
+    if (!q)
+        return;
+    auto *holder = static_cast<GroupByVectorQueryHolder *>(q);
+    holder->query.target_.query_params_ = std::make_shared<IvfRabitqQueryParams>(nprobe);
+    merge_stored_query_settings(holder);
+}
+
+void zvec_group_by_vector_query_set_flat_mode(zvec_group_by_vector_query_t q) {
+    if (!q)
+        return;
+    auto *holder = static_cast<GroupByVectorQueryHolder *>(q);
+    holder->query.target_.query_params_ = std::make_shared<FlatQueryParams>();
+    merge_stored_query_settings(holder);
 }
 
 // New query entry points
