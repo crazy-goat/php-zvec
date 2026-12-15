@@ -1,5 +1,5 @@
 --TEST--
-PHP ini isolation: lint tools and the CI test runner ignore the machine's main php.ini (#188)
+PHP ini isolation: lint tools and the CI test runner ignore the machine's main php.ini except the copied extension_dir (#188)
 --SKIPIF--
 <?php
 $root = __DIR__ . '/..';
@@ -12,9 +12,12 @@ if (!is_readable("$root/bin/lint.sh") || !is_readable("$root/.github/scripts/run
 $root = __DIR__ . '/..';
 $failures = 0;
 
-// Active shell lines only: full-line comments are dropped and a trailing
-// comment is cut at a '#' following a space, tab, or one of ;|&(), so
-// commented-out text can neither satisfy a count nor break one.
+// Active shell lines only. Guarantee: a '#' starts a comment only
+// outside single and double quotes, and only at start of line or after
+// whitespace or one of ;|&(). Quoted text (including ";#") never starts
+// a comment here, and ${#failed[@]} stays intact because its '#' follows
+// '{'. Backslash escapes the next byte inside double quotes. Commented-
+// out text can therefore neither satisfy a count nor hide real code.
 function activeShellLines(string $path): array
 {
     $lines = [];
@@ -23,10 +26,41 @@ function activeShellLines(string $path): array
         if ($trimmed === '' || str_starts_with($trimmed, '#')) {
             continue;
         }
-        if (preg_match('/[ \t;|&()]#/', $line, $m, PREG_OFFSET_CAPTURE) === 1) {
-            $line = substr($line, 0, $m[0][1]);
+        $inSingle = false;
+        $inDouble = false;
+        $cut = strlen($line);
+        for ($i = 0; $i < strlen($line); $i++) {
+            $ch = $line[$i];
+            if ($inSingle) {
+                if ($ch === "'") {
+                    $inSingle = false;
+                }
+                continue;
+            }
+            if ($inDouble) {
+                if ($ch === '\\') {
+                    $i++;
+                    continue;
+                }
+                if ($ch === '"') {
+                    $inDouble = false;
+                }
+                continue;
+            }
+            if ($ch === "'") {
+                $inSingle = true;
+                continue;
+            }
+            if ($ch === '"') {
+                $inDouble = true;
+                continue;
+            }
+            if ($ch === '#' && ($i === 0 || $line[$i - 1] === ' ' || $line[$i - 1] === "\t" || str_contains(';|&()', $line[$i - 1]))) {
+                $cut = $i;
+                break;
+            }
         }
-        $lines[] = $line;
+        $lines[] = substr($line, 0, $cut);
     }
     return $lines;
 }
@@ -41,8 +75,12 @@ $lintActive = implode("\n", $lintLines);
 // (for example a pre-installed legacy zvec extension, #188). Count
 // occurrences, not lines: a prefixed command on a line must not exempt a
 // second, bare command on the same line.
+// Both counters use the same trailing boundary (?![\w-]): a name like
+// phpstanfoo is neither an isolated nor a bare call and cannot cancel
+// a real call out of the bare total.
 foreach ($tools as $tool => $expected) {
-    $n = substr_count($lintActive, "php_analysis vendor/bin/$tool");
+    preg_match_all('/php_analysis\s+vendor\/bin\/' . preg_quote($tool, '/') . '(?![\w-])/', $lintActive, $m);
+    $n = count($m[0]);
     echo "$tool isolated calls: $n\n";
     if ($n !== $expected) {
         $failures++;
@@ -51,30 +89,40 @@ foreach ($tools as $tool => $expected) {
 
 $bare = 0;
 foreach ($lintLines as $line) {
-    preg_match_all('/vendor\/bin\/(?:php-cs-fixer|phpstan|rector)\b/', $line, $m);
-    $isolated = 0;
     foreach (array_keys($tools) as $tool) {
-        $isolated += substr_count($line, "php_analysis vendor/bin/$tool");
+        preg_match_all('/vendor\/bin\/' . preg_quote($tool, '/') . '(?![\w-])/', $line, $m, PREG_OFFSET_CAPTURE);
+        foreach ($m[0] as [$matched, $offset]) {
+            if (preg_match('/php_analysis\s+$/', substr($line, 0, $offset)) !== 1) {
+                $bare++;
+            }
+        }
     }
-    $bare += count($m[0]) - $isolated;
 }
 echo "bare PHP tool calls in bin/lint.sh: $bare\n";
 if ($bare !== 0) {
     $failures++;
 }
 
-// The helper itself must execute the given command under the generated
-// PHPRC ini; a no-op body would pass the call counts above.
+// The helper body is pinned by exact normalized content (trimmed lines,
+// blanks dropped): any extra, missing, reordered or decoy line fails,
+// so a decoy command cannot mask the real one. Suppression and -n are
+// also forbidden by regex (||true included).
 $helperOk = false;
 if (preg_match('/php_analysis\(\)\s*\{(.*?)\n\}/s', $lintActive, $m) === 1) {
-    $helperOk = str_contains($m[1], 'PHPRC="$ANALYSIS_INI"')
-        && str_contains($m[1], 'php ')
-        && str_contains($m[1], '"$@"')
-        && !str_contains($m[1], '|| true')
-        && !str_contains($m[1], 'php -n')
+    $bodyLines = [];
+    foreach (explode("\n", $m[1]) as $bodyLine) {
+        $bodyLine = trim($bodyLine);
+        if ($bodyLine !== '') {
+            $bodyLines[] = $bodyLine;
+        }
+    }
+    $expectedBody = ['env PHPRC="$ANALYSIS_INI" php "${PHP_ANALYSIS_FLAGS[@]}" "$@"'];
+    $helperOk = $bodyLines === $expectedBody
+        && preg_match('/\|\|\s*true/', $m[1]) !== 1
+        && preg_match('/\bphp\s+-n\b/', $m[1]) !== 1
         && str_contains($lintActive, 'ANALYSIS_INI="$(mktemp');
 }
-echo 'php_analysis helper runs command under PHPRC ini: ' . ($helperOk ? 'yes' : 'NO') . "\n";
+echo 'php_analysis helper body is the exact PHPRC command: ' . ($helperOk ? 'yes' : 'NO') . "\n";
 if (!$helperOk) {
     $failures++;
 }
@@ -103,6 +151,19 @@ if (!$exportsArgs || !$invokesRunner) {
     $failures++;
 }
 
+// Order is part of propagation: the FFI append must land in ARGS before
+// the export snapshots it, and the invocation must run after the export.
+$posDecl = strpos($runnerActive, 'ARGS=(-n)');
+$posFfi = strpos($runnerActive, '-d extension=ffi');
+$posExport = strpos($runnerActive, 'export TEST_PHP_ARGS="${ARGS[*]}"');
+$posInvoke = strpos($runnerActive, 'php "${ARGS[@]}" run-tests.php');
+$ordered = $posDecl !== false && $posFfi !== false && $posExport !== false && $posInvoke !== false
+    && $posDecl < $posFfi && $posFfi < $posExport && $posExport < $posInvoke;
+echo 'run-tests.sh ARGS order (-n < FFI append < export < invocation): ' . ($ordered ? 'yes' : 'NO') . "\n";
+if (!$ordered) {
+    $failures++;
+}
+
 echo $failures === 0 ? "PASS\n" : "FAIL ($failures)\n";
 ?>
 --EXPECT--
@@ -110,9 +171,10 @@ php-cs-fixer isolated calls: 2
 phpstan isolated calls: 1
 rector isolated calls: 2
 bare PHP tool calls in bin/lint.sh: 0
-php_analysis helper runs command under PHPRC ini: yes
+php_analysis helper body is the exact PHPRC command: yes
 run-tests.sh disables php.ini: yes
 run-tests.sh restores FFI if missing under -n: yes
 run-tests.sh exports TEST_PHP_ARGS from ARGS: yes
 run-tests.sh runs run-tests.php with ARGS: yes
+run-tests.sh ARGS order (-n < FFI append < export < invocation): yes
 PASS
