@@ -166,6 +166,25 @@ class ZVecGroupByVectorQuery implements ZVecQueryInterface
     }
 
     /**
+     * Set the range-search radius.
+     *
+     * Same semantics as {@see ZVecVectorQuery::setRadius()}: upstream
+     * compares the radius against an internal distance, so its meaning
+     * depends on the field's metric and index type (Flat and HNSW
+     * fields; group-by supports only those upstream). On an
+     * HNSW/METRIC_IP field a radius of 100.0 keeps only documents with
+     * inner product >= 100.0 — for a unit-norm query vector and
+     * unit-norm documents no document qualifies, so no groups are
+     * returned. This is the case found in
+     * #199 / PR #263, where the grouped HNSW/IP probe with
+     * setRadius(100.0) returned zero documents. The per-process HNSW
+     * pooling caveat in ZVecVectorQuery::setRadius() applies here too.
+     *
+     * A $radius <= 0 disables radius filtering.
+     *
+     * @param float $radius Radius in the metric/index space of
+     *                      ZVecVectorQuery::setRadius()
+     *
      * @return self For method chaining
      * @throws ZVecException
      */

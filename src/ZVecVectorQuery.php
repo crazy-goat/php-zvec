@@ -439,6 +439,37 @@ class ZVecVectorQuery implements ZVecQueryInterface
     }
 
     /**
+     * Set the range-search radius.
+     *
+     * Upstream compares the radius against an internal distance, so its
+     * meaning depends on the field's metric and index type. The table
+     * below covers Flat and HNSW fields; other index types are not
+     * described here:
+     *
+     * - METRIC_L2, Flat or HNSW: keep documents whose squared L2
+     *   distance to the query vector is <= $radius (the getScore()
+     *   value; squared, not Euclidean).
+     * - METRIC_COSINE, Flat or HNSW: keep documents whose 1 - cosine
+     *   distance is <= $radius (the getScore() value, range 0 to 2).
+     * - METRIC_IP or METRIC_MIPSL2 on a Flat index: keep documents
+     *   whose inner product is >= -$radius. No positive radius keeps
+     *   only documents with inner product >= 0.5; with a unit-norm
+     *   query vector and unit-norm documents, a radius of 1.0 or more
+     *   keeps every document.
+     * - METRIC_IP or METRIC_MIPSL2 on an HNSW index: keep documents
+     *   whose inner product is >= $radius; with a unit-norm query
+     *   vector and unit-norm documents, a radius such as 100.0 keeps
+     *   no document.
+     *
+     * A $radius <= 0 disables radius filtering.
+     *
+     * Upstream pools the HNSW search context per process and
+     * denormalizes the radius with the first HNSW metric seen, so
+     * mixing HNSW distance metrics in one process can filter with a
+     * wrong threshold.
+     *
+     * @param float $radius Radius in the metric/index space above
+     *
      * @return self For method chaining
      * @throws ZVecException
      */
