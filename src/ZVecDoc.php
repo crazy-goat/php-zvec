@@ -59,6 +59,7 @@ class ZVecDoc
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function setInt64(string $field, int $value): self
@@ -68,6 +69,7 @@ class ZVecDoc
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function setString(string $field, string $value): self
@@ -77,6 +79,7 @@ class ZVecDoc
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function setFloat(string $field, float $value): self
@@ -86,6 +89,7 @@ class ZVecDoc
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function setDouble(string $field, float $value): self
@@ -96,6 +100,7 @@ class ZVecDoc
 
     /**
      * @param float[] $vector
+      * @return self For method chaining
       * @throws ZVecException On FFI error
      */
     public function setVectorFp32(string $field, array $vector): self
@@ -112,6 +117,7 @@ class ZVecDoc
 
     /**
      * @param float[] $vector
+      * @return self For method chaining
       * @throws ZVecException On FFI error
      */
     public function setVectorFp64(string $field, array $vector): self
@@ -127,6 +133,7 @@ class ZVecDoc
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function setBool(string $field, bool $value): self
@@ -136,6 +143,7 @@ class ZVecDoc
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function setInt32(string $field, int $value): self
@@ -145,6 +153,7 @@ class ZVecDoc
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function setUint32(string $field, int $value): self
@@ -154,6 +163,7 @@ class ZVecDoc
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function setUint64(string $field, int $value): self
@@ -164,6 +174,7 @@ class ZVecDoc
 
     /**
      * @param int[] $vector
+      * @return self For method chaining
       * @throws ZVecException On FFI error
      */
     public function setVectorInt8(string $field, array $vector): self
@@ -180,6 +191,7 @@ class ZVecDoc
 
     /**
      * @param int[] $vector
+      * @return self For method chaining
       * @throws ZVecException On FFI error
      */
     public function setVectorFp16(string $field, array $vector): self
@@ -197,6 +209,7 @@ class ZVecDoc
     /**
      * @param int[] $indices
      * @param float[] $values
+      * @return self For method chaining
       * @throws ZVecException On FFI error
      */
     public function setSparseVectorFp32(string $field, array $indices, array $values): self
@@ -227,6 +240,7 @@ class ZVecDoc
 
     /**
      * @param int[] $vector
+      * @return self For method chaining
       * @throws ZVecException On FFI error
      */
     public function setVectorInt4(string $field, array $vector): self
@@ -243,6 +257,7 @@ class ZVecDoc
 
     /**
      * @param int[] $vector
+      * @return self For method chaining
       * @throws ZVecException On FFI error
      */
     public function setVectorInt16(string $field, array $vector): self
@@ -259,6 +274,7 @@ class ZVecDoc
 
     /**
      * @param int[] $data
+      * @return self For method chaining
       * @throws ZVecException On FFI error
      */
     public function setVectorBinary32(string $field, array $data): self
@@ -275,6 +291,7 @@ class ZVecDoc
 
     /**
      * @param int[] $data
+      * @return self For method chaining
       * @throws ZVecException On FFI error
      */
     public function setVectorBinary64(string $field, array $data): self
@@ -292,6 +309,7 @@ class ZVecDoc
     /**
      * @param int[] $indices
      * @param int[] $values (FP16 raw uint16 values)
+      * @return self For method chaining
       * @throws ZVecException On FFI error
      */
     public function setSparseVectorFp16(string $field, array $indices, array $values): self
@@ -321,6 +339,7 @@ class ZVecDoc
 
     /**
      * @param string $data Raw binary data
+      * @return self For method chaining
       * @throws ZVecException On FFI error
      */
     public function setBinary(string $field, string $data): self
@@ -340,6 +359,7 @@ class ZVecDoc
 
     /**
      * @param int[] $data
+      * @return self For method chaining
       * @throws ZVecException On FFI error
      */
     public function setArrayInt32(string $field, array $data): self
@@ -360,6 +380,7 @@ class ZVecDoc
 
     /**
      * @param int[] $data
+      * @return self For method chaining
       * @throws ZVecException On FFI error
      */
     public function setArrayInt64(string $field, array $data): self
@@ -380,6 +401,7 @@ class ZVecDoc
 
     /**
      * @param int[] $data
+      * @return self For method chaining
       * @throws ZVecException On FFI error
      */
     public function setArrayUint32(string $field, array $data): self
@@ -400,6 +422,7 @@ class ZVecDoc
 
     /**
      * @param int[] $data
+      * @return self For method chaining
       * @throws ZVecException On FFI error
      */
     public function setArrayUint64(string $field, array $data): self
@@ -420,6 +443,7 @@ class ZVecDoc
 
     /**
      * @param float[] $data
+      * @return self For method chaining
       * @throws ZVecException On FFI error
      */
     public function setArrayFloat(string $field, array $data): self
@@ -440,6 +464,7 @@ class ZVecDoc
 
     /**
      * @param float[] $data
+      * @return self For method chaining
       * @throws ZVecException On FFI error
      */
     public function setArrayDouble(string $field, array $data): self
@@ -460,6 +485,7 @@ class ZVecDoc
 
     /**
      * @param string[] $strings
+      * @return self For method chaining
       * @throws ZVecException On FFI error
      */
     public function setArrayString(string $field, array $strings): self
@@ -481,6 +507,7 @@ class ZVecDoc
 
     /**
      * @param bool[] $data
+      * @return self For method chaining
       * @throws ZVecException On FFI error
      */
     public function setArrayBool(string $field, array $data): self
@@ -511,9 +538,6 @@ class ZVecDoc
         return FFI::string($result);
     }
 
-    /**
-     * @throws ZVecException On FFI error
-     */
     /**
      * Internal numeric document id assigned by the collection.
      *
@@ -1105,6 +1129,7 @@ class ZVecDoc
     // --- Enhanced Doc API ---
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function setFieldNull(string $field): self
@@ -1122,6 +1147,7 @@ class ZVecDoc
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function removeField(string $field): self
@@ -1131,6 +1157,7 @@ class ZVecDoc
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function merge(ZVecDoc $other): self
@@ -1193,6 +1220,7 @@ class ZVecDoc
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function clear(): self
@@ -1210,6 +1238,7 @@ class ZVecDoc
     }
 
     /**
+     * @return self For method chaining
      * @throws ZVecException On FFI error
      */
     public function setOperator(int $op): self

@@ -282,6 +282,9 @@ class ZVec
     }
 
     /**
+     * Create a new collection at $path from $schema.
+     *
+     * @param int $maxBufferSize Maximum buffer size in bytes
      * @throws ZVecException On FFI error
      */
     public static function create(string $path, ZVecSchema $schema, bool $readOnly = false, bool $enableMmap = true, int $maxBufferSize = self::DEFAULT_MAX_BUFFER_SIZE): self
@@ -295,6 +298,9 @@ class ZVec
     }
 
     /**
+     * Open the existing collection at $path.
+     *
+     * @param int $maxBufferSize Maximum buffer size in bytes
      * @throws ZVecException On FFI error
      */
     public static function open(string $path, bool $readOnly = false, bool $enableMmap = true, int $maxBufferSize = self::DEFAULT_MAX_BUFFER_SIZE): self
@@ -307,16 +313,25 @@ class ZVec
         return new self($out, $path);
     }
 
+    /**
+     * @throws ZVecException On FFI error
+     */
     public static function createWith(string $path, ZVecSchema $schema, ZVecCollectionOptions $options): self
     {
         return self::create($path, $schema, $options->readOnly, $options->enableMmap, $options->maxBufferSize);
     }
 
+    /**
+     * @throws ZVecException On FFI error
+     */
     public static function openWith(string $path, ZVecCollectionOptions $options): self
     {
         return self::open($path, $options->readOnly, $options->enableMmap, $options->maxBufferSize);
     }
 
+    /**
+     * @throws ZVecException On FFI error
+     */
     public function getOptions(): ZVecCollectionOptions
     {
         $arr = $this->options();
@@ -404,6 +419,12 @@ class ZVec
     }
 
     /**
+     * Remove the collection directory and all of its data.
+     *
+     * After a successful call the object is invalid and no further method
+     * may be called on it. A failed call throws and leaves the object open
+     * and usable.
+     *
      * @throws ZVecException On FFI error
      */
     public function destroy(): void
@@ -502,6 +523,7 @@ class ZVec
     }
 
     /**
+     * @param string $defaultExpr Default value expression for existing documents
      * @throws ZVecException On FFI error
      */
     public function addColumnInt64(string $name, bool $nullable = true, string $defaultExpr = '0', int $concurrency = 0): void
@@ -511,6 +533,7 @@ class ZVec
     }
 
     /**
+     * @param string $defaultExpr Default value expression for existing documents
      * @throws ZVecException On FFI error
      */
     public function addColumnFloat(string $name, bool $nullable = true, string $defaultExpr = '0', int $concurrency = 0): void
@@ -520,6 +543,7 @@ class ZVec
     }
 
     /**
+     * @param string $defaultExpr Default value expression for existing documents
      * @throws ZVecException On FFI error
      */
     public function addColumnDouble(string $name, bool $nullable = true, string $defaultExpr = '0', int $concurrency = 0): void
@@ -529,6 +553,7 @@ class ZVec
     }
 
     /**
+     * @param string $defaultExpr Default value expression for existing documents
      * @throws ZVecException On FFI error
      */
     public function addColumnString(string $name, bool $nullable = true, string $defaultExpr = '', int $concurrency = 0): void
@@ -538,6 +563,7 @@ class ZVec
     }
 
     /**
+     * @param string $defaultExpr Default value expression for existing documents
      * @throws ZVecException On FFI error
      */
     public function addColumnBool(string $name, bool $nullable = true, string $defaultExpr = 'false', int $concurrency = 0): void
@@ -547,6 +573,7 @@ class ZVec
     }
 
     /**
+     * @param string $defaultExpr Default value expression for existing documents
      * @throws ZVecException On FFI error
      */
     public function addColumnInt32(string $name, bool $nullable = true, string $defaultExpr = '0', int $concurrency = 0): void
@@ -556,6 +583,7 @@ class ZVec
     }
 
     /**
+     * @param string $defaultExpr Default value expression for existing documents
      * @throws ZVecException On FFI error
      */
     public function addColumnUint32(string $name, bool $nullable = true, string $defaultExpr = '0', int $concurrency = 0): void
@@ -565,6 +593,7 @@ class ZVec
     }
 
     /**
+     * @param string $defaultExpr Default value expression for existing documents
      * @throws ZVecException On FFI error
      */
     public function addColumnUint64(string $name, bool $nullable = true, string $defaultExpr = '0', int $concurrency = 0): void
@@ -592,7 +621,16 @@ class ZVec
     }
 
     /**
-     * @throws ZVecException On FFI error
+     * Rename a column and/or change its data type. Rename and type change
+     * in one call is not supported upstream; use two calls.
+     *
+     * @param string|null $newName New column name, or null to keep the current name
+     * @param int|null $newDataType New data type (one of the scalar numeric
+     *        TYPE_* constants), or null to keep the current type
+     * @param bool|null $nullable New nullability; must be given explicitly
+     *        when $newDataType is set
+     * @throws ZVecException On FFI error, or when $newDataType is given
+     *        without $nullable
      */
     public function alterColumn(string $columnName, ?string $newName = null, ?int $newDataType = null, ?bool $nullable = null, int $concurrency = 0): void
     {
@@ -1987,6 +2025,9 @@ class ZVec
     /**
      * Query using a native ZVecVectorQuery object.
      *
+     * A query built with ZVecVectorQuery::fromId() carries no vector in its
+     * native handle, so its vector is resolved here on every call.
+     *
      * @return ZVecDoc[]
      * @throws ZVecException On FFI error
      */
@@ -2334,9 +2375,17 @@ class ZVec
     }
 
     /**
-     * @param float[] $queryVector
-     * @param string[]|null $outputFields
-     * @return ZVecDoc[]
+     * @param string|ZVecVectorQuery $fieldName Vector field name, or a
+     *        pre-built query object whose vector and settings are used
+     *        instead of $queryVector and the matching parameters
+     * @param float[] $queryVector Query vector; ignored when $fieldName is
+     *        a ZVecVectorQuery object
+     * @param int $topk Number of results to return; must be positive
+     * @param string|null $filter Optional filter expression
+     * @param string[]|null $outputFields Fields to include in results
+     * @return ZVecDoc[]|ZVecRerankedDoc[] Result documents; when the
+     *        deprecated $reranker parameter is set, ZVecRerankedDoc[]
+     *        results from queryWithReranker()
      * @throws ZVecException On FFI error
      * @deprecated Use queryWithReranker() when passing a $reranker. The $reranker parameter is deprecated.
      */
@@ -2493,7 +2542,6 @@ class ZVec
      * @param string[]|null $outputFields
      * @return ZVecDoc[]
      * @throws ZVecException On FFI error
-     * @deprecated Use queryWithReranker() when passing a $reranker. The $reranker parameter is deprecated.
      */
     public function queryFp64(
         string $fieldName,
@@ -2912,7 +2960,9 @@ class ZVec
     }
 
     /**
-     * @param string[]|null $outputFields
+     * @param string $filter Filter expression
+     * @param int $topk Number of results to return; must be positive
+     * @param string[]|null $outputFields Fields to include in results
      * @return ZVecDoc[]
      * @throws ZVecException On FFI error
      */
@@ -2950,24 +3000,6 @@ class ZVec
     }
 
     /**
-     * Query by document ID - find similar documents using an existing document's embedding.
-     *
-     * @param string $fieldName Vector field name to use for similarity
-     * @param string $docId Document ID to use as the query source
-     * @param int $topk Number of results to return
-     * @param bool $includeVector Whether to include vector data in results
-     * @param string|null $filter Optional filter expression
-     * @param string[]|null $outputFields Fields to include in results
-     * @param int $queryParamType Query parameter type (QUERY_PARAM_NONE, QUERY_PARAM_HNSW, etc.)
-     * @param int $hnswEf HNSW ef parameter
-     * @param int $ivfNprobe IVF nprobe parameter
-     * @param float $radius Search radius for range queries
-     * @param bool $isLinear Use linear search
-     * @param bool $isUsingRefiner Use refiner
-     * @return ZVecDoc[]
-     * @throws ZVecException On FFI error
-     */
-    /**
      * Fetch $docId and return its vector for $fieldName.
      *
      * Upstream has no native "query by document id", so this is the client-side
@@ -3000,6 +3032,24 @@ class ZVec
         throw new ZVecException("Vector field '$fieldName' not found in document: $docId");
     }
 
+    /**
+     * Query by document ID - find similar documents using an existing document's embedding.
+     *
+     * @param string $fieldName Vector field name to use for similarity
+     * @param string $docId Document ID to use as the query source
+     * @param int $topk Number of results to return
+     * @param bool $includeVector Whether to include vector data in results
+     * @param string|null $filter Optional filter expression
+     * @param string[]|null $outputFields Fields to include in results
+     * @param int $queryParamType Query parameter type (QUERY_PARAM_NONE, QUERY_PARAM_HNSW, etc.)
+     * @param int $hnswEf HNSW ef parameter
+     * @param int $ivfNprobe IVF nprobe parameter
+     * @param float $radius Search radius for range queries
+     * @param bool $isLinear Use linear search
+     * @param bool $isUsingRefiner Use refiner
+     * @return ZVecDoc[]
+     * @throws ZVecException On FFI error
+     */
     public function queryById(
         string $fieldName,
         string $docId,
@@ -3070,8 +3120,16 @@ class ZVec
     }
 
     /**
-     * @param float[] $queryVector
-     * @param string[]|null $outputFields
+     * @param string|ZVecVectorQuery $fieldName Vector field name, or a
+     *        pre-built query object whose vector is used instead of
+     *        $queryVector
+     * @param float[] $queryVector Query vector; ignored when $fieldName is
+     *        a ZVecVectorQuery object
+     * @param string $groupByField Field to group results by
+     * @param int $groupCount Number of groups to return; must be positive
+     * @param int $groupTopk Results per group; must be positive
+     * @param string|null $filter Optional filter expression
+     * @param string[]|null $outputFields Fields to include in results
      * @return array<array{group_value: string, docs: ZVecDoc[]}>
      * @throws ZVecException On FFI error
      */

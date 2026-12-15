@@ -27,6 +27,11 @@ class ZVecRerankedDoc
     private array $sourceRanks;
     private array $sourceScores;
 
+    /**
+     * @param array<string, int> $sourceRanks Per-field rank of the document
+     * @param array<string, float> $sourceScores Per-field original score of
+     *        the document
+     */
     public function __construct(
         ZVecDoc $doc,
         float $combinedScore,
@@ -59,11 +64,17 @@ class ZVecRerankedDoc
         return $this->combinedScore;
     }
 
+    /**
+     * @return array<string, int> Per-field rank of the document
+     */
     public function getSourceRanks(): array
     {
         return $this->sourceRanks;
     }
 
+    /**
+     * @return array<string, float> Per-field original score of the document
+     */
     public function getSourceScores(): array
     {
         return $this->sourceScores;

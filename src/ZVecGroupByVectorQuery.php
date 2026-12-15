@@ -118,21 +118,30 @@ class ZVecGroupByVectorQuery implements ZVecQueryInterface
         }
     }
 
-    /** @throws ZVecException */
+    /**
+     * @return self For method chaining
+     * @throws ZVecException
+     */
     public function setGroupByField(string $field): self
     {
         self::ffi()->zvec_group_by_vector_query_set_group_by_field($this->handle, $field);
         return $this;
     }
 
-    /** @throws ZVecException */
+    /**
+     * @return self For method chaining
+     * @throws ZVecException
+     */
     public function setGroupCount(int $count): self
     {
         self::ffi()->zvec_group_by_vector_query_set_group_count($this->handle, $count);
         return $this;
     }
 
-    /** @throws ZVecException */
+    /**
+     * @return self For method chaining
+     * @throws ZVecException
+     */
     public function setGroupTopk(int $topk): self
     {
         self::ffi()->zvec_group_by_vector_query_set_group_topk($this->handle, $topk);
@@ -142,6 +151,7 @@ class ZVecGroupByVectorQuery implements ZVecQueryInterface
     /**
      * GroupByVectorQuery does not support general topk; use setGroupTopk() instead.
 
+     * @return self For method chaining
      * @throws ZVecException
      */
     public function setTopk(int $topk): self
@@ -151,7 +161,10 @@ class ZVecGroupByVectorQuery implements ZVecQueryInterface
         );
     }
 
-    /** @throws ZVecException */
+    /**
+     * @return self For method chaining
+     * @throws ZVecException
+     */
     public function setRadius(float $radius): self
     {
         $this->radius = $radius;
@@ -159,7 +172,10 @@ class ZVecGroupByVectorQuery implements ZVecQueryInterface
         return $this;
     }
 
-    /** @throws ZVecException */
+    /**
+     * @return self For method chaining
+     * @throws ZVecException
+     */
     public function setLinear(bool $linear): self
     {
         $this->isLinear = $linear;
@@ -167,7 +183,10 @@ class ZVecGroupByVectorQuery implements ZVecQueryInterface
         return $this;
     }
 
-    /** @throws ZVecException */
+    /**
+     * @return self For method chaining
+     * @throws ZVecException
+     */
     public function setUsingRefiner(bool $refiner): self
     {
         $this->isUsingRefiner = $refiner;
@@ -175,14 +194,20 @@ class ZVecGroupByVectorQuery implements ZVecQueryInterface
         return $this;
     }
 
-    /** @throws ZVecException */
+    /**
+     * @return self For method chaining
+     * @throws ZVecException
+     */
     public function setIncludeVector(bool $include): self
     {
         self::ffi()->zvec_group_by_vector_query_set_include_vector($this->handle, $include ? 1 : 0);
         return $this;
     }
 
-    /** @throws ZVecException */
+    /**
+     * @return self For method chaining
+     * @throws ZVecException
+     */
     public function setFilter(string $filter): self
     {
         self::ffi()->zvec_group_by_vector_query_set_filter($this->handle, $filter);
@@ -192,6 +217,7 @@ class ZVecGroupByVectorQuery implements ZVecQueryInterface
     /**
      * @param string[] $fields
 
+     * @return self For method chaining
      * @throws ZVecException
      */
     public function setOutputFields(array $fields): self
@@ -209,6 +235,10 @@ class ZVecGroupByVectorQuery implements ZVecQueryInterface
         return $this;
     }
 
+    /**
+     * @return self For method chaining
+     * @throws ZVecException Always: HNSW params are not directly supported for group-by queries.
+     */
     public function setHnswParams(int $ef): self
     {
         throw new ZVecException(
@@ -216,6 +246,10 @@ class ZVecGroupByVectorQuery implements ZVecQueryInterface
         );
     }
 
+    /**
+     * @return self For method chaining
+     * @throws ZVecException Always: HNSW RaBitQ params are not directly supported for group-by queries.
+     */
     public function setHnswRabitqParams(int $ef): self
     {
         throw new ZVecException(
@@ -223,6 +257,10 @@ class ZVecGroupByVectorQuery implements ZVecQueryInterface
         );
     }
 
+    /**
+     * @return self For method chaining
+     * @throws ZVecException Always: IVF params are not directly supported for group-by queries.
+     */
     public function setIvfParams(int $nprobe): self
     {
         throw new ZVecException(
@@ -230,7 +268,10 @@ class ZVecGroupByVectorQuery implements ZVecQueryInterface
         );
     }
 
-    /** @throws ZVecException */
+    /**
+     * @return self For method chaining
+     * @throws ZVecException
+     */
     public function setIvfRabitqParams(int $nprobe = 10): self
     {
         throw new ZVecException(
@@ -238,6 +279,10 @@ class ZVecGroupByVectorQuery implements ZVecQueryInterface
         );
     }
 
+    /**
+     * @return self For method chaining
+     * @throws ZVecException Always: Flat mode is not directly supported for group-by queries.
+     */
     public function setFlatParams(): self
     {
         throw new ZVecException(
@@ -245,6 +290,10 @@ class ZVecGroupByVectorQuery implements ZVecQueryInterface
         );
     }
 
+    /**
+     * @return self For method chaining
+     * @throws ZVecException Always: Vamana params are not directly supported for group-by queries.
+     */
     public function setVamanaParams(int $efSearch): self
     {
         throw new ZVecException(

@@ -113,6 +113,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Mirrors upstream zvec C API `zvec_collection_fetch` (`bool include_vector = true`, v0.6.0+).
   - FFI: `zvec_collection_fetch` extended with an `include_vector` parameter.
 
+- **PHPDoc annotations on public API methods** (#61)
+  - Adds `@return self` to the fluent setters in `ZVecSchema`, `ZVecDoc`, `ZVecVectorQuery`, `ZVecGroupByVectorQuery`, `ZVecCollectionOptions` and the rerankers, and `@throws ZVecException` where a method calls FFI (or delegates to one that does) and did not document it yet — `createWith()`, `openWith()`, `getOptions()`, the group-by query setters that always throw, `ZVecIndexParams::forInvert()` and the weighted reranker's empty-weights rejection.
+  - Documents the array shapes PHP cannot express: `query()` now returns `ZVecDoc[]|ZVecRerankedDoc[]` (the deprecated $reranker path returns reranked documents), rerankers take and return `array<string, ZVecDoc[]>` / `ZVecRerankedDoc[]`, and `ZVecRerankedDoc` sources are `array<string, int>` / `array<string, float>`.
+  - Adds parameter descriptions only where they add information beyond the typed signature and were verified against the code: positive `topk`/`groupCount`/`groupTopk`/`$m`/`efConstruction`/`nList`/`nIters`, `$maxBufferSize` in bytes, `alterColumn()`'s `$nullable` requirement when `$newDataType` is set, `addColumn*()` `$defaultExpr`, and the `METRIC_*`/`QUANTIZE_*` constant sets for index factories. No redundant tags that merely repeat a typed signature, and no behaviour change.
+  - Fixes three misplaced or copied docblocks found on the way: `queryById()`'s docblock sat above the private `fetchQueryVector()`, `ZVecDoc::getDocId()` had a duplicated orphan block above it, and `queryFp64()` carried `query()`'s `@deprecated` line although it has no `$reranker` parameter. `ZVec::init()` stays untouched — it is DOC-005.
+
 ### Changed
 
 - **PHPStan and Rector no longer see the machine's `php.ini`** (#258)

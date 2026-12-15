@@ -29,6 +29,11 @@ class ZVecWeightedReRanker implements ZVecReRanker
     private int $metricType;
     private array $weights;
 
+    /**
+     * @param array<string, float> $weights Field weights keyed by vector
+     *        field name; must not be empty
+     * @throws ZVecException When $weights is empty
+     */
     public function __construct(array $weights, int $topn = 10, int $metricType = ZVecSchema::METRIC_IP)
     {
         if (empty($weights)) {
@@ -44,6 +49,9 @@ class ZVecWeightedReRanker implements ZVecReRanker
         return $this->topn;
     }
 
+    /**
+     * @return self For method chaining
+     */
     public function setTopn(int $topn): self
     {
         $this->topn = $topn;
@@ -55,6 +63,9 @@ class ZVecWeightedReRanker implements ZVecReRanker
         return $this->metricType;
     }
 
+    /**
+     * @return self For method chaining
+     */
     public function setMetricType(int $metricType): self
     {
         $this->metricType = $metricType;
@@ -66,6 +77,12 @@ class ZVecWeightedReRanker implements ZVecReRanker
         return $this->weights;
     }
 
+    /**
+     * @param array<string, float> $weights Field weights keyed by vector
+     *        field name; must not be empty
+     * @return self For method chaining
+     * @throws ZVecException When $weights is empty
+     */
     public function setWeights(array $weights): self
     {
         if (empty($weights)) {
@@ -75,6 +92,11 @@ class ZVecWeightedReRanker implements ZVecReRanker
         return $this;
     }
 
+    /**
+     * @param array<string, ZVecDoc[]> $queryResults Results per vector field
+     *        query, ordered by relevance
+     * @return ZVecRerankedDoc[] Reranked results sorted by combined score
+     */
     public function rerank(array $queryResults): array
     {
         if (empty($queryResults)) {

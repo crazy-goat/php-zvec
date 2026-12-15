@@ -38,6 +38,9 @@ class ZVecRrfReRanker implements ZVecReRanker
         return $this->topn;
     }
 
+    /**
+     * @return self For method chaining
+     */
     public function setTopn(int $topn): self
     {
         $this->topn = $topn;
@@ -49,12 +52,20 @@ class ZVecRrfReRanker implements ZVecReRanker
         return $this->rankConstant;
     }
 
+    /**
+     * @return self For method chaining
+     */
     public function setRankConstant(int $rankConstant): self
     {
         $this->rankConstant = $rankConstant;
         return $this;
     }
 
+    /**
+     * @param array<string, ZVecDoc[]> $queryResults Results per vector field
+     *        query, ordered by relevance
+     * @return ZVecRerankedDoc[] Reranked results sorted by combined score
+     */
     public function rerank(array $queryResults): array
     {
         if (empty($queryResults)) {
