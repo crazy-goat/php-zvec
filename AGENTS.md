@@ -266,14 +266,16 @@ hadolint on Dockerfiles (none today). A missing tool is a failure. Needs
 `hadolint`. Rector skips are documented in `rector.php`; do not "fix" them (for example
 `ZVecDocIterator::$collection` is never read on purpose).
 
-PHP-CS-Fixer, PHPStan and Rector are run with the machine's `php.ini` replaced by an
-empty one, for the same reason the test suite needs `-n` (#188): this repository also
+PHP-CS-Fixer, PHPStan and Rector are run with the machine's **main** `php.ini` replaced
+by a generated one, for the same reason the test suite needs `-n` (#188): this repository also
 builds a PHP extension (`php-ext/`, the legacy `zvec`), and a copy of it can be installed
 locally and enabled in `php.ini`. All three tools work inside a PHP process, so whatever
 that process has loaded is what they see — without the isolation the lint result depends
 on the machine instead of on the working tree, which is how a Rector finding in #246
 showed up in CI but not locally. PHP-CS-Fixer tokenizes files and never resolves the
 project's classes, but it still runs in a PHP process, so it uses the same generated ini.
+This is main-`php.ini` independence only: conf.d is still scanned (see below), so a
+`zvec` extension enabled from conf.d still reaches all three tools.
 
 `php -n` is **not** how this is done, for two reasons:
 
@@ -293,12 +295,12 @@ extension without a path and on a Homebrew/pecl setup `extension_dir` is set in
 shared `ffi.so`.
 
 An `extension=zvec.so` line in `php.ini` — the #188 case of a `make install` plus a manual
-line — no longer reaches the tools; one in conf.d still would.
+line — no longer reaches the tools; one enabled from conf.d still reaches the tools.
 
 What `bin/lint.sh` does, and how to repeat it by hand:
 
 ```bash
-# The ini PHP is told to load instead of the machine's php.ini.
+# The ini PHP is told to load instead of the machine's main php.ini.
 i="$(mktemp)"; printf 'extension_dir="%s"\n' "$(php -r 'echo ini_get("extension_dir");')" > "$i"
 
 env PHPRC="$i" php -d memory_limit=-1 vendor/bin/php-cs-fixer fix --dry-run --diff
