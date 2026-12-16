@@ -35,7 +35,9 @@ static zvec_status_t ok_status() {
     return st;
 }
 
-// Thread-local error details storage for enhanced error reporting
+// Thread-local error details storage for enhanced error reporting.
+// Overwritten by the next failing adapter call in this thread; copy the
+// values out (ZVec::checkStatus() does) right after the failed call.
 static thread_local struct {
     int code;
     const char *file;
@@ -768,6 +770,12 @@ void zvec_schema_add_field_array_double(zvec_schema_t schema, const char *name, 
 // all that is needed anyway.
 static std::mutex g_collections_mutex;
 
+// Protected by g_collections_mutex. Keys are the raw Collection*
+// handles handed to PHP; values keep each collection alive until
+// zvec_collection_free() or a successful zvec_collection_destroy()
+// erases the entry. Iterators hold their own shared_ptr, so erasing
+// here does not destroy a collection that is still being iterated.
+// (There is no int64 handle-id map: the raw pointer itself is the handle.)
 static std::unordered_map<Collection *, std::shared_ptr<Collection>> &collections_registry() {
     static std::unordered_map<Collection *, std::shared_ptr<Collection>> registry;
     return registry;
@@ -1882,6 +1890,12 @@ int zvec_doc_get_operator(zvec_doc_t doc) {
     return static_cast<int>(static_cast<Doc *>(doc)->get_operator());
 }
 
+// Doc-getter buffers (contract in zvec_ffi.h): zvec_doc_get_pk()
+// returns g_pk_buf directly; the pointer-out getters below use one
+// thread_local buffer per type, overwritten by the next successful
+// call to the same getter (missing-field and NULL-doc calls assign
+// nothing) — with shared exceptions (int4/int8, string/array-string,
+// sparse-FP16 values). PHP copies immediately.
 static thread_local std::string g_pk_buf;
 
 const char *zvec_doc_get_pk(zvec_doc_t doc) {
@@ -1914,6 +1928,7 @@ int zvec_doc_get_int64(zvec_doc_t doc, const char *field, int64_t *out) {
     return 0;
 }
 
+// Shared with the zvec_doc_get_array_string() scratch buffer (zvec_ffi.h).
 static thread_local std::string g_string_buf;
 
 int zvec_doc_get_string(zvec_doc_t doc, const char *field, const char **out) {
@@ -2146,7 +2161,8 @@ int zvec_doc_get_vector_int4(zvec_doc_t doc, const char *field, const int8_t **o
     return 0;
 }
 
-// Sparse FP16 - circular buffer
+// Sparse FP16: indices rotate through these 256 slots; values use the
+// single non-rotating g_tmp_fp16_vals buffer in the getter below.
 static thread_local std::array<std::pair<std::vector<uint32_t>, std::vector<ailego::Float16>>, 256>
     g_sparse_fp16_buffers;
 static thread_local size_t g_sparse_fp16_buffer_idx = 0;

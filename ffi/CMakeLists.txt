@@ -1,8 +1,11 @@
 cmake_minimum_required(VERSION 3.14)
 project(zvec_ffi CXX)
 
+# C++17: required by the SDK headers (std::optional etc. in zvec/db/*.h).
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+# PIC: the adapter is dlopen'ed into the PHP process as a shared library.
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 # Official prebuilt zvec SDK, fetched by ../fetch_zvec_sdk.sh.
 set(ZVEC_SDK_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../sdk" CACHE PATH "zvec SDK root")
@@ -15,6 +18,7 @@ endif()
 add_library(zvec_ffi SHARED zvec_ffi.cc)
 
 target_include_directories(zvec_ffi PRIVATE "${ZVEC_SDK_DIR}/include")
+# ${CMAKE_DL_LIBS} provides dlsym(), used by global_config_ptr() (#215).
 target_link_libraries(zvec_ffi PRIVATE "${ZVEC_SDK_LIB}" ${CMAKE_DL_LIBS})
 
 # Release builds on Linux: embed libstdc++/libgcc like the SDK itself does, so the
