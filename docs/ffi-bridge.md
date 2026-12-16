@@ -68,7 +68,7 @@ A missing library or header raises `ZVecException` before any FFI call.
 | Query result docs | `zvec_collection_query*` | `zvec_query_result_free`, or per-doc `zvec_doc_free` plus `zvec_query_result_free_array` | PHP takes ownership of each doc, then frees only the array. |
 | Batch result | `zvec_collection_*_batch` | `zvec_batch_result_free` | Adapter-allocated arrays; free as a whole. |
 | Group-by results | `zvec_collection_group_by_query_vector` | `zvec_group_results_free` | Caller-owned: PHP wraps each doc (owns it) and copies `group_by_value`, then frees the group result with `zvec_group_results_free`. |
-| Serialized doc | `zvec_doc_serialize` | `zvec_free_serialized` | `malloc`'ed buffer. |
+| Serialized doc | `zvec_doc_serialize` | `zvec_free_serialized` | `malloc`'ed buffer. Input to `zvec_doc_deserialize` must be trusted `zvec_doc_serialize` output; untrusted data may crash upstream despite the status return. |
 | Strings | getters | copied out by the caller (holder/result strings: see the holder and result rows above) | There is no `zvec_free_string`. Five storage classes: caller buffers; thread-local buffers (below); holder-owned strings (`zvec_collection_stats_get_index_name()` until `zvec_collection_stats_free()`, `zvec_field_schema_get_name()` until `zvec_field_schema_free()`); static literals (`zvec_get_version()`, `zvec_error_code_to_string()`, `zvec_get_io_backend_type_name()` — never freed, no expiry); adapter-owned strings inside batch/group results (freed by `zvec_batch_result_free()`/`zvec_group_results_free()`). |
 
 A failed `close()` with code 5 (`FAILED_PRECONDITION`, iterators open)

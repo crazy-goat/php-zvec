@@ -1892,8 +1892,9 @@ int zvec_doc_get_operator(zvec_doc_t doc) {
 
 // Doc-getter buffers (contract in zvec_ffi.h): zvec_doc_get_pk()
 // returns g_pk_buf directly; the pointer-out getters below use one
-// thread_local buffer per type, overwritten by the next call to the
-// same getter — with shared exceptions (int4/int8, string/array-string,
+// thread_local buffer per type, overwritten by the next successful
+// call to the same getter (missing-field and NULL-doc calls assign
+// nothing) — with shared exceptions (int4/int8, string/array-string,
 // sparse-FP16 values). PHP copies immediately.
 static thread_local std::string g_pk_buf;
 

@@ -103,8 +103,11 @@ extern "C" {
  *   repeat-safe on the same struct: zvec_batch_result_free(),
  *   zvec_query_result_free(), zvec_query_result_free_array() and
  *   zvec_group_results_free() null the pointers after freeing, so a
- *   second call finds nothing. zvec_collection_free() only erases a
- *   registry entry, so a repeated erase finds nothing.
+ *   second call finds nothing. zvec_collection_free() only erases
+ *   the registry entry for the exact handle value once: clear your
+ *   copy after the first free and never reuse a stale handle value
+ *   (address reuse could make a second free erase a new live
+ *   collection's entry).
  *
  * Thread-local buffer rules (inventory of zvec_ffi.cc):
  * - Most pointer-out doc getters have their own thread-local buffer;
@@ -257,6 +260,8 @@ typedef void *zvec_config_data_t;
  * @param count (thread-count setters) Thread count.
  * @param ratio (ratio setters) Ratio value.
  * @param dir (zvec_config_data_set_jieba_dict_dir) Jieba dictionary dir.
+ * @return (the *_create functions) a caller-owned handle; the
+ *   setters and frees return void.
  */
 zvec_log_config_t zvec_log_config_create_console(int level);
 zvec_log_config_t zvec_log_config_create_file(int level, const char *dir, const char *basename,
@@ -438,9 +443,11 @@ zvec_status_t zvec_collection_close(zvec_collection_t coll);
  *
  * Only erases the registry entry; it does not call
  * Collection::close(). The C++ object is destroyed once its last
- * reference (e.g. an open iterator) is gone. NULL is a no-op, and
- * erasing an absent entry finds nothing. The handle value must not
- * be used after this call. This is NOT zvec_collection_destroy(),
+ * reference (e.g. an open iterator) is gone. NULL is a no-op.
+ * Clear your copy of the handle after the first free and never
+ * reuse a stale handle value: address reuse could make a second
+ * free erase a new live collection's registry entry. This is NOT
+ * zvec_collection_destroy(),
  * which deletes the on-disk data.
  *
  * @param coll Collection handle, or NULL.
@@ -646,8 +653,10 @@ void zvec_doc_set_array_bool(zvec_doc_t doc, const char *field, const uint8_t *d
  * @brief Get the primary key string of a document.
  *
  * @note The result points into the thread_local g_pk_buf buffer in
- *   zvec_ffi.cc, overwritten by the next zvec_doc_get_pk() call in
- *   the same thread; copy it immediately (PHP FFI::string() does).
+ *   zvec_ffi.cc, overwritten by the next successful
+ *   zvec_doc_get_pk() call in the same thread (a NULL doc returns
+ *   NULL and assigns nothing); copy it immediately (PHP
+ *   FFI::string() does).
  *
  * @param doc Document handle; NULL returns NULL.
  * @return Primary key string, or NULL for a NULL doc.
@@ -795,11 +804,19 @@ void zvec_free_serialized(uint8_t *data);
 /**
  * @brief Build a caller-owned doc from zvec_doc_serialize() output.
  *
+ * @security Input must be zvec_doc_serialize() output from a trusted
+ *   source. The format has no integrity checking; malformed or
+ *   untrusted data may cause undefined behaviour or a crash in the
+ *   C++ layer despite the status return below (mirrors the warning
+ *   on ZVecDoc::deserialize() in src/ZVecDoc.php).
+ *
  * @param data Serialized bytes; must be valid for size bytes.
  * @param size Serialized size in bytes.
  * @param[out] out receives a doc owned by the caller (free with
  *   zvec_doc_free()); must be non-NULL (written unchecked on success).
- * @return zvec_status_t; code 0 on success, non-zero when data does not deserialize.
+ * @return zvec_status_t; code 0 on success. Data that upstream
+ *   rejects returns non-zero, but bad data is not guaranteed to be
+ *   rejected cleanly (see @security).
  */
 zvec_status_t zvec_doc_deserialize(const uint8_t *data, size_t size, zvec_doc_t *out);
 int zvec_doc_is_empty(zvec_doc_t doc);
