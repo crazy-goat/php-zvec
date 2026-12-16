@@ -63,6 +63,7 @@ A missing library or header raises `ZVecException` before any FFI call.
 | Schema, doc, query, index-params, config | matching `*_create` | matching `*_free` | Caller-owned. Upstream copies values at the consuming call, so free right after (PHP destructors do). |
 | Query result docs | `zvec_collection_query*` | `zvec_query_result_free`, or per-doc `zvec_doc_free` plus `zvec_query_result_free_array` | PHP takes ownership of each doc, then frees only the array. |
 | Batch result | `zvec_collection_*_batch` | `zvec_batch_result_free` | Adapter-allocated arrays; free as a whole. |
+| Group-by results | `zvec_collection_group_by_query_vector` | `zvec_group_results_free` | Caller-owned: PHP wraps each doc (owns it) and copies `group_by_value`, then frees the group result with `zvec_group_results_free`. |
 | Serialized doc | `zvec_doc_serialize` | `zvec_free_serialized` | `malloc`'ed buffer. |
 | Strings | getters | nobody (copied out) | There is no `zvec_free_string`. Three storage classes: caller buffers, thread-local buffers (below), and holder-owned strings. Holder-owned: `zvec_collection_stats_get_index_name()` and `zvec_field_schema_get_name()` return holder-owned strings valid until the matching holder free. |
 
@@ -76,18 +77,22 @@ further call is a bug.
 ## Status and errors
 
 Status-returning adapter functions return `zvec_status_t` by value:
-`code 0` means success, any other code is an upstream status code and
-`message` holds a short text. PHP checks every status with
+`code 0` means success. Other codes are upstream zvec status enum
+values, except adapter-generated 1 (null/invalid arguments and
+handle-state checks, e.g. "null handle") and 8 ("internal: libzvec
+GlobalConfig::Instance symbol not found"). `message` holds a short text. PHP checks every status with
 `ZVec::checkStatus()`, which throws `ZVecException` with the status
 code. It reads the thread-local error details first, so call it right
 after the failed call, before any other failing FFI call can
-overwrite them (only failing calls overwrite). The plain `message`
+overwrite them (only failing calls overwrite; `zvec_clear_error()`
+clears them outright on success). The plain `message`
 field is the fallback.
 
 There is no exception barrier: the adapter has no `try`/`catch`.
 Plain C++ exceptions are NOT contained by the bridge.
-`make_status()` (`ffi/zvec_ffi.cc:23-28`) converts only returned
-upstream `Status` values.
+`make_status()` (`ffi/zvec_ffi.cc:23-28`) converts returned upstream
+`Status` values (and the rare `Status` the adapter constructs
+itself, e.g. the allocation failure in `zvec_doc_serialize()`).
 
 ## Marshalling
 
@@ -121,7 +126,9 @@ contracts. The header groups state which one applies.
   `Collection*` handles handed to PHP. Iterators hold their own
   `shared_ptr`, so freeing a collection under a live iterator is safe.
 - Pointer-out doc getters point into per-type `thread_local` buffers;
-  the next call to the same getter in the same thread overwrites them.
+  the next successful call to the same getter in the same thread
+  overwrites them (a missing-field call returns 0, assigns nothing,
+  and leaves the previous content intact).
   Named exceptions share a buffer: `zvec_doc_get_vector_int4` shares
   `g_vector_int8_buf` with `zvec_doc_get_vector_int8`, and
   `zvec_doc_get_string` shares `g_string_buf` with the
@@ -132,7 +139,8 @@ contracts. The header groups state which one applies.
   overwrites). Copy data before the next getter call. Scalar getters
   have no buffer: they return 1 (found) or 0 (not found).
 - Error details are thread-local and overwritten by the next failing
-  call in the same thread (see "Status and errors" above).
+  call in the same thread (or cleared by a successful
+  `zvec_clear_error()`); see "Status and errors" above.
 
 ## The zvec singleton rule (#215)
 
@@ -160,7 +168,8 @@ entry points only. The full list is `ffi/zvec_ffi.h`.
 | `insert()` / `upsert()` / `update()` / `delete()` | `zvec_collection_insert/upsert/update/delete` (and `*_batch`) | `Collection::insert/upsert/update/delete_()` |
 | `fetch()` | `zvec_collection_fetch` | `Collection::fetch()` |
 | `queryVector()` | `zvec_collection_query_vector` | `Collection::query()` |
-| `query()` | `zvec_collection_query_ex` when output fields or query params are set, else `zvec_collection_query` | `Collection::query()` |
+| `query()` (scalar FP32 path) | `zvec_collection_query_ex` when output fields or query params are set, else `zvec_collection_query` | `Collection::query()` |
+| `query()` exceptions | FP64: `zvec_collection_query_fp64_ex`/`zvec_collection_query_fp64`; sparse `ZVecVectorQuery`: delegates to `queryVector()` (`zvec_collection_query_vector`) | `Collection::query()` |
 | `multiQuery()` | `zvec_ffi_multi_query_*`, `zvec_collection_query_multi` | `Collection::query()` on a `MultiQuery` (native fusion) |
 | `iterDocs()` | `zvec_collection_create_iterator`, `zvec_doc_iterator_next/free` | `Collection::create_iterator()` |
 | `ZVecDoc` setters/getters | `zvec_doc_set_*` / `zvec_doc_get_*` | `Doc::set` / `Doc::get_field<T>()` |

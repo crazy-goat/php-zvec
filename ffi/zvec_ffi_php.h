@@ -10,7 +10,9 @@
  *
  * To regenerate after C++ header changes:
  *   cp ffi/zvec_ffi.h ffi/zvec_ffi_php.h
- *   # Then remove #ifdef __cplusplus, the extern "C" wrapper, and comments
+ *   # Then remove the #ifdef __cplusplus guard.
+ *   # Then remove the extern "C" wrapper.
+ *   # Then remove all comments.
  *   # (ZVec::ffi() strips only # lines and comments at runtime)
  *
  * The bridge contract (lifecycle, ownership, thread safety, buffer

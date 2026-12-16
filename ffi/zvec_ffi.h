@@ -86,14 +86,20 @@ extern "C" {
  *   serialize, and out-pointers in the getters. They are caller
  *   preconditions and must be non-NULL.
  * - Repeating a free of the same non-NULL handle is unsafe for the
- *   delete-based *_free() functions (double delete); NULL alone is
- *   the no-op case. zvec_collection_free() only erases a registry
- *   entry, so a repeated erase finds nothing.
+ *   delete-based handle frees (doc/schema/config/query holders delete
+ *   the object; NULL alone is the no-op case). The result frees are
+ *   repeat-safe on the same struct: zvec_batch_result_free(),
+ *   zvec_query_result_free(), zvec_query_result_free_array() and
+ *   zvec_group_results_free() null the pointers after freeing, so a
+ *   second call finds nothing. zvec_collection_free() only erases a
+ *   registry entry, so a repeated erase finds nothing.
  *
  * Thread-local buffer rules (inventory of zvec_ffi.cc):
  * - Most pointer-out doc getters have their own thread-local buffer;
- *   the out-pointer stays valid until the next call to the same
- *   getter in the same thread. Exceptions share a buffer:
+ *   the out-pointer stays valid until the next successful call to
+ *   the same getter in the same thread (a missing-field call returns
+ *   0, assigns nothing, and leaves the previous content intact).
+ *   Exceptions share a buffer:
  *   zvec_doc_get_vector_int4 shares g_vector_int8_buf with
  *   zvec_doc_get_vector_int8 (valid until the next int8 or int4 call),
  *   and zvec_doc_get_string shares g_string_buf with the internal
@@ -108,7 +114,8 @@ extern "C" {
  *   thread-local strings overwritten by the next call to the same
  *   function; the zvec_get_last_error_details() message points into
  *   the thread-local error string, overwritten by the next failing
- *   call. The names getters and the array-string scratch copy into
+ *   call (zvec_clear_error() clears them outright on success). The
+ *   names getters and the array-string scratch copy into
  *   caller buffers, so nothing borrowed escapes through them. One
  *   further thread_local (g_elem_data_type_name_buf) is declared but
  *   no getter returns it.
@@ -218,6 +225,18 @@ typedef void *zvec_config_data_t;
  * config (and log config) handles right after it returns.
  * zvec_config_data_set_log_config() copies the log config, hence the
  * log config may be freed before the config data.
+ *
+ * @param level (zvec_log_config_create_console) Log level enum.
+ * @param dir (zvec_log_config_create_file) Log directory; NULL = default.
+ * @param basename (zvec_log_config_create_file) Log file prefix; NULL = default.
+ * @param file_size (zvec_log_config_create_file) Max log file size; 0 = default.
+ * @param overdue_days (zvec_log_config_create_file) Auto-delete days; 0 = default.
+ * @param config (setters) Config handle; NULL config makes setters no-ops.
+ * @param log_config (zvec_config_data_set_log_config) Copied into config.
+ * @param bytes (zvec_config_data_set_memory_limit) Memory limit in bytes.
+ * @param count (thread-count setters) Thread count.
+ * @param ratio (ratio setters) Ratio value.
+ * @param dir (zvec_config_data_set_jieba_dict_dir) Jieba dictionary dir.
  */
 zvec_log_config_t zvec_log_config_create_console(int level);
 zvec_log_config_t zvec_log_config_create_file(int level, const char *dir, const char *basename,
@@ -629,9 +648,12 @@ float zvec_doc_get_score(zvec_doc_t doc);
  * when it does not (the out-param is then untouched); a NULL doc
  * returns 0. Pointer out-params (string, vector, numeric-array and
  * sparse getters) point into per-type thread_local buffers in
- * zvec_ffi.cc: the next call to the same getter in the same thread
- * overwrites them, so copy the data immediately (PHP FFI::string() /
- * FFI::memcpy() do). Shared-buffer exceptions:
+ * zvec_ffi.cc: the next successful call to the same getter in the
+ * same thread overwrites them (a missing-field call returns 0 and
+ * assigns nothing, leaving the previous content intact), so copy
+ * the data immediately — PHP copies strings with FFI::string() and
+ * numeric/vector values element by element in PHP loops. Shared-
+ * buffer exceptions:
  * zvec_doc_get_vector_int4 shares g_vector_int8_buf with
  * zvec_doc_get_vector_int8, and zvec_doc_get_string shares
  * g_string_buf with the zvec_doc_get_array_string() scratch buffer.
