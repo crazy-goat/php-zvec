@@ -107,7 +107,10 @@ extern "C" {
  *   the registry entry for the exact handle value once: clear your
  *   copy after the first free and never reuse a stale handle value
  *   (address reuse could make a second free erase a new live
- *   collection's entry).
+ *   collection's entry). zvec_collection_destroy() needs the same
+ *   rule: it acts on the handle before any registry lookup, so a
+ *   repeat destroy with a stale value could delete a new live
+ *   collection after address reuse.
  *
  * Thread-local buffer rules (inventory of zvec_ffi.cc):
  * - Most pointer-out doc getters have their own thread-local buffer;
@@ -478,7 +481,11 @@ zvec_status_t zvec_collection_optimize(zvec_collection_t coll, uint32_t concurre
  * registry entry and leaves the on-disk data in place (it does not
  * call Collection::close()). On failure (e.g. code 5 while iterators
  * are open) the registry entry is kept and the handle stays valid.
- * A NULL handle returns code 1.
+ * A NULL handle returns code 1. After a successful destroy, clear
+ * your copy of the handle and never reuse a stale handle value:
+ * destroy acts on the handle before any registry lookup, so after
+ * address reuse a repeat destroy could delete a new live collection
+ * and erase its registry entry.
  *
  * @param coll Collection handle.
  * @return zvec_status_t; code 0 on success.

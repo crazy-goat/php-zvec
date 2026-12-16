@@ -49,7 +49,12 @@ A missing library or header raises `ZVecException` before any FFI call.
    code 5 (`FAILED_PRECONDITION`, iterators open), when it throws and
    the collection stays open. `zvec_collection_free()` alone only
    erases the registry entry; it does not call `Collection::close()`.
-   `destroy()` deletes the on-disk data instead. The `ZVec`
+   `destroy()` deletes the on-disk data instead. Clear your copy of
+   the handle after the first free or destroy and never reuse a
+   stale handle value: after address reuse, a repeat free could
+   erase a new live collection's registry entry, and a repeat
+   destroy could delete that collection itself (destroy acts before
+   any registry lookup). The `ZVec`
    destructor closes the collection and never throws — except that
    on code 5 it catches the `close()` throw, erases the registry
    entry and marks the object closed without upstream
@@ -63,7 +68,7 @@ A missing library or header raises `ZVecException` before any FFI call.
 
 | Handle / value | Created by | Released by | Rule |
 |---|---|---|---|
-| Collection | `zvec_collection_create/open` | `zvec_collection_free` (erases the registry entry only), or `zvec_collection_destroy` on success | The adapter registry keeps the owning `shared_ptr`; the PHP object owns the handle value. PHP `close()` = FFI close then free (except code 5). |
+| Collection | `zvec_collection_create/open` | `zvec_collection_free` (erases the registry entry only), or `zvec_collection_destroy` on success | The adapter registry keeps the owning `shared_ptr`; the PHP object owns the handle value. PHP `close()` = FFI close then free (except code 5). Clear your copy after the first free/destroy; never reuse a stale handle value. |
 | Schema, doc, query, index-params, config | matching `*_create` | matching `*_free` | Caller-owned. Upstream copies values at the consuming call, so free right after (PHP destructors do). |
 | Query result docs | `zvec_collection_query*` | `zvec_query_result_free`, or per-doc `zvec_doc_free` plus `zvec_query_result_free_array` | PHP takes ownership of each doc, then frees only the array. |
 | Batch result | `zvec_collection_*_batch` | `zvec_batch_result_free` | Adapter-allocated arrays; free as a whole. |
