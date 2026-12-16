@@ -33,11 +33,15 @@ shell_scripts() {
     done < <(git ls-files -z)
 }
 
-# Isolation for PHPStan and Rector. Both run inside a PHP process, so they see whatever
-# that process has loaded — and this repository also builds a PHP extension (php-ext/,
-# the legacy `zvec`), which a contributor can have installed and enabled in php.ini. The
-# lint result would then depend on the machine instead of on the working tree, which is
-# what happened in #246.
+# Isolation for PHP-CS-Fixer, PHPStan and Rector. All three run inside a PHP process,
+# so they see whatever that process has loaded — and this repository also builds a PHP
+# extension (php-ext/, the legacy `zvec`), which a contributor can have installed and
+# enabled in php.ini. The lint result would then depend on the machine instead of on the
+# working tree, which is what happened in #246. PHP-CS-Fixer tokenizes files and never
+# resolves the project's classes, but it still runs in a PHP process, so it goes through
+# the same generated ini (#188). conf.d is still scanned, so a `zvec` extension
+# enabled from conf.d still reaches all three tools — this is main-`php.ini`
+# independence only.
 #
 # `-n` is not usable here. PHPStan needs the Phar class and Rector needs `PhpToken` from
 # the tokenizer extension, and on the CI image those come from conf.d inis, which `-n`
@@ -81,11 +85,11 @@ php_analysis() {
 
 if [ "$FIX" = 1 ]; then
     php_analysis vendor/bin/rector process --no-progress-bar || true
-    vendor/bin/php-cs-fixer fix || true # exits non-zero when it changed files
+    php_analysis vendor/bin/php-cs-fixer fix || true # exits non-zero when it changed files
     cpp_sources | xargs -0 -r clang-format -i || true
 fi
 
-step "php-cs-fixer" vendor/bin/php-cs-fixer fix --dry-run --diff
+step "php-cs-fixer" php_analysis vendor/bin/php-cs-fixer fix --dry-run --diff
 step "phpstan" php_analysis vendor/bin/phpstan analyse --no-progress
 step "rector" php_analysis vendor/bin/rector process --dry-run --no-progress-bar
 step "clang-format" bash -c "$(declare -f cpp_sources); cpp_sources | xargs -0 -r clang-format --dry-run --Werror"
