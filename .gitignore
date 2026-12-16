@@ -10,16 +10,24 @@ zvec/
 cmake-3.28.3-macos-universal/
 ffi/build/
 
-# PHP test runner artifacts (php run-tests.php generates these)
+# PHP test runner artifacts (php run-tests.php generates these next to each
+# .phpt; a failed or expected-fail test keeps them for debugging, a passing
+# test removes most of them). The extracted test body uses the
+# .php.tmp-extract suffix since #187, so hand-written tests/<name>.php files
+# are never touched and must stay un-ignored: they are tracked legacy tests.
 tests/*.diff
 tests/*.exp
 tests/*.log
 tests/*.out
 tests/*.sh
-# Scratch written while running the suite. The runner extracts each .phpt body
-# to tests/<name>.php.tmp-extract and keeps it, so it is never deleted (that
-# was the bug in issue 187) and must never be committed.
+tests/*.stdin
+tests/*.post
+tests/*.mem
 tests/*.php.tmp-extract
+tests/*.skip.php
+tests/*.clean.php
+tests/*.preload.php
+tests/*.phps
 zvec.bak-*/
 *.phar
 /.idea/

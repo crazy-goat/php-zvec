@@ -166,6 +166,17 @@ for f in tests/*.php; do php -n -d extension=ffi.so "$f"; done
 > `tests/<name>.php.tmp-extract`, so running the suite never touches the
 > hand-written `tests/<name>.php` files (#187).
 
+> **Note:** A failed or expected-fail test keeps its debug artifacts next to
+> the `.phpt` (`.diff`, `.exp`, `.log`, `.out`, `.sh`, `.stdin`,
+> `.post`, `.mem`, `.php.tmp-extract`, `.skip.php`, `.clean.php`,
+> `.preload.php`, `.phps`). All of them are git-ignored, so
+> `git status` stays clean, but they accumulate on disk. Remove them when
+> you no longer need them with `git clean -ndX tests/` (dry run) and then
+> `git clean -fdX tests/`. Never use `git add -A` to clean up `tests/`: it
+> commits any new untracked file, and hand-written `tests/*.php` files are
+> deliberately not git-ignored. `tests/test_runner_artifacts_gitignore.phpt`
+> pins the suffix list (#194).
+
 ### Run all tests (both formats)
 
 ```bash
@@ -216,6 +227,14 @@ Before marking any task as DONE:
    ls test_dbs/
    # Should be empty (except .gitignore)
    ```
+
+5. **Verify no runner artifacts show as untracked:**
+   ```bash
+   git status --porcelain
+   ```
+   Should show only your intended changes. Files a failed run leaves in
+   `tests/` are git-ignored; delete them with `git clean -fdX tests/` when
+   you no longer need the debug output (#194).
 
 ### Test Requirements for New Features
 
