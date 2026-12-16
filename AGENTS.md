@@ -412,10 +412,9 @@ The deprecated `addField*()` methods (`addFieldBinary()`, `addFieldArrayString()
 
 ### FFI-Specific Rules
 
-- Inline C declarations in `FFI::cdef()` — do not load the `.h` file at runtime.
+- Runtime declarations come from `ffi/zvec_ffi_php.h`: `ZVec::ffi()` strips `#` lines and comments from that file and passes the result to `FFI::cdef()`. Keep its declaration set in sync with `ffi/zvec_ffi.h` (see `docs/ffi-bridge.md`).
 - Manually allocate and free C string arrays with `FFI::new()` / `FFI::free()`.
-- Always free C strings returned by the FFI layer to avoid memory leaks.
-- Use `FFI::string()` to convert C strings to PHP strings before freeing.
+- The adapter never hands out owned C strings for the caller to free (there is no `zvec_free_string`): copy strings out with `FFI::string()` at once. Free only adapter-allocated results with their `zvec_*_free` functions (serialized buffers, batch/query results) and PHP-allocated `FFI::new()` buffers with `FFI::free()`.
 
 ### alterColumn() Limitations
 
@@ -440,7 +439,7 @@ $collection->alterColumn('value', newDataType: ZVec::TYPE_FLOAT, nullable: true)
 
 **When to write a bug test:**
 - Any issue discovered in `ffi/` (C++ wrapper) must have a bug test
-- Any issue discovered in `php/` (PHP bindings) must have a bug test
+- Any issue discovered in `src/` (PHP bindings) must have a bug test
 - Unexpected behavior, segfaults, or API inconsistencies
 
 **Bug test naming:**
@@ -524,8 +523,7 @@ and runner output.
 ### Memory Management
 
 **FFI Memory Leaks:**
-- Always free C strings returned by FFI: `FFI::free($ptr)`
-- Convert to PHP string before freeing: `$str = FFI::string($ptr)`
+- Copy strings out of adapter buffers with `$str = FFI::string($ptr)` right away; do not free them (the adapter owns thread-local/holder storage). Free only PHP-allocated buffers with `FFI::free($ptr)` and adapter-allocated results with their `zvec_*_free` functions.
 - Never store `FFI\CData` objects in long-lived variables
 - Schema/collection handles are freed in destructors (`$ownsHandle` flag)
 
@@ -603,7 +601,7 @@ $c->destroy();   // Data deleted forever, $c is now invalid!
 - One `ZVec::init()` per process (call before any operations)
 - Multiple collections can be open simultaneously
 - Each collection handle is NOT thread-safe (use one handle per thread)
-- The global collections registry is thread-safe (std::shared_mutex + std::unordered_map)
+- The global collections registry is thread-safe (std::mutex + std::unordered_map)
 
 **Temp Directory Pattern:**
 ```php

@@ -204,16 +204,21 @@ foreach ($consts as [, $name, $value]) {
     }
 }
 
-// 6. FFI bridge docs (#67): canonical header contract, registry mutex
-//    note, and the bridge guide must stay present.
+// 6. FFI bridge docs (#67): pin the corrected contract sentences, not
+//    bare keywords. Each fragment is a specific claim that must stay
+//    present verbatim; negating or rewording it must fail here.
 $ffiHeader = file_get_contents("$root/ffi/zvec_ffi.h");
+$ffiPhpHeader = file_get_contents("$root/ffi/zvec_ffi_php.h");
 $ffiCc = file_get_contents("$root/ffi/zvec_ffi.cc");
 $bridgeDoc = is_readable("$root/docs/ffi-bridge.md") ? file_get_contents("$root/docs/ffi-bridge.md") : '';
 foreach ([
-    ['ffi/zvec_ffi.h @file', str_contains($ffiHeader, '@file zvec_ffi.h')],
-    ['ffi/zvec_ffi.h thread-local', str_contains($ffiHeader, 'thread_local')],
-    ['ffi/zvec_ffi.cc registry mutex', str_contains($ffiCc, 'Protected by g_collections_mutex')],
-    ['docs/ffi-bridge.md', str_contains($bridgeDoc, 'zvec_ffi_php.h')],
+    ['ffi header @file', str_contains($ffiHeader, '@file zvec_ffi.h')],
+    ['ffi header shared buffers', str_contains($ffiHeader, 'g_tmp_fp16_vals')],
+    ['ffi header holder strings', str_contains($ffiHeader, 'valid until the matching holder free')],
+    ['bridge no exception barrier', str_contains($bridgeDoc, 'Plain C++ exceptions are NOT contained by the bridge')],
+    ['php header extern C recipe', str_contains($ffiPhpHeader, 'extern "C" wrapper')],
+    ['ffi cc registry mutex', str_contains($ffiCc, 'Protected by g_collections_mutex')],
+    ['bridge holder lifetime', str_contains($bridgeDoc, 'holder-owned strings valid until the matching holder free')],
 ] as [$label, $ok]) {
     $found = $ok ? 'documented' : 'MISSING';
     echo pad($label, 36) . " $found\n";
@@ -261,8 +266,11 @@ INDEX_TYPE_VAMANA         =5 documented
 INDEX_TYPE_DISKANN        =6 documented
 INDEX_TYPE_INVERT         =10 documented
 INDEX_TYPE_FTS            =11 documented
-ffi/zvec_ffi.h @file                 documented
-ffi/zvec_ffi.h thread-local          documented
-ffi/zvec_ffi.cc registry mutex       documented
-docs/ffi-bridge.md                   documented
+ffi header @file                     documented
+ffi header shared buffers            documented
+ffi header holder strings            documented
+bridge no exception barrier          documented
+php header extern C recipe           documented
+ffi cc registry mutex                documented
+bridge holder lifetime               documented
 PASS

@@ -4,12 +4,14 @@
 /*
  * PHP FFI header for zvec.
  *
- * This file MUST stay in sync with ffi/zvec_ffi.h.
- * It contains the same C declarations used by PHP FFI at runtime.
+ * This file MUST stay in sync with ffi/zvec_ffi.h: both headers carry
+ * the same declaration set (order may differ; this PHP copy omits the
+ * canonical-only IO-backend macros).
  *
  * To regenerate after C++ header changes:
  *   cp ffi/zvec_ffi.h ffi/zvec_ffi_php.h
- *   # Then remove #ifdef __cplusplus and comments
+ *   # Then remove #ifdef __cplusplus, the extern "C" wrapper, and comments
+ *   # (ZVec::ffi() strips only # lines and comments at runtime)
  *
  * The bridge contract (lifecycle, ownership, thread safety, buffer
  * sizes) is documented in ffi/zvec_ffi.h. ZVec::ffi() strips comments
