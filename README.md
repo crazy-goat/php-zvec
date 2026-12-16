@@ -15,7 +15,7 @@ the test-suite command now needs an extra flag.
 
 ## Overview
 
-zvec-php provides PHP bindings for the zvec vector database through FFI (Foreign Function Interface). It allows you to create collections, insert documents with vectors, perform similarity searches, and manage indexes - all from PHP.
+zvec-php provides PHP bindings for the zvec vector database through FFI (Foreign Function Interface). It allows you to create collections, insert documents with vectors, perform similarity searches, and manage indexes - all from PHP. The PHP-to-C++ bridge contract (ownership, buffers, thread safety) is documented in [docs/ffi-bridge.md](docs/ffi-bridge.md).
 
 ## Features
 

@@ -9,6 +9,61 @@ extern "C" {
 #endif
 
 /**
+ * @file zvec_ffi.h
+ * @brief C-callable FFI bridge between PHP and the upstream zvec C++ library.
+ *
+ * ffi/zvec_ffi.cc implements these declarations on top of the upstream
+ * C++ API (sdk/include/zvec/db/*.h); it does not go through upstream's
+ * own C API (sdk/include/zvec/c_api.h). At runtime PHP does not load
+ * this file: ZVec::ffi() in src/ZVec.php strips the comments from
+ * ffi/zvec_ffi_php.h, the declaration-identical copy kept in sync with
+ * this header, and passes the result to FFI::cdef(). This header is the
+ * canonical contract documentation.
+ *
+ * @section lifecycle Lifecycle
+ * 1. zvec_ffi_initialize() (or legacy zvec_init()) once per process,
+ *    before any other call. Upstream accepts one successful
+ *    initialization per process; zvec_ffi_is_initialized() reports
+ *    whether one succeeded.
+ * 2. Build a schema with zvec_schema_create() / zvec_schema_add_field_*(),
+ *    then zvec_collection_create(); or zvec_collection_open() directly.
+ * 3. Operate on the handles, checking every zvec_status_t (code 0 = OK).
+ * 4. zvec_collection_close() flushes and releases files/lock, then
+ *    zvec_collection_free() drops the handle; zvec_collection_destroy()
+ *    deletes the on-disk data and drops the handle on success.
+ * 5. zvec_ffi_shutdown() clears the adapter initialized flag. It does
+ *    not tear down upstream global state.
+ *
+ * @section ownership Ownership
+ * - Collection handles: create/open hand out the raw Collection* and
+ *   keep the owning shared_ptr in the registry in zvec_ffi.cc. The
+ *   caller owns the handle and must drop it with zvec_collection_free()
+ *   (or a successful zvec_collection_destroy()). close() alone does
+ *   not drop it.
+ * - Schema, doc, query, index-params and config handles are opaque
+ *   caller-owned handles: *_create() returns one, freed with the matching
+ *   *_free(). Upstream copies what it needs (create dereferences the
+ *   schema, doc setters copy values), so freeing right after the
+ *   consuming call is safe.
+ * - Query-result docs are caller-owned: zvec_query_result_free()
+ *   deletes them; zvec_query_result_free_array() frees only the array
+ *   when the caller took ownership of each doc. Batch results are
+ *   freed with zvec_batch_result_free(). zvec_doc_serialize() output
+ *   is malloc'ed and freed with zvec_free_serialized(). There is no
+ *   zvec_free_string(): plain strings are never handed out; getters
+ *   write into caller buffers or the thread-local buffers below.
+ *
+ * @section thread_safety Thread safety
+ * - Initialize and shut down from one thread before concurrent use.
+ *   Beyond the atomic g_ffi_initialized flag the init/shutdown pair is
+ *   not synchronized.
+ * - One collection handle per thread. The process-wide collection
+ *   registry is protected by g_collections_mutex in zvec_ffi.cc.
+ * - Never call zvec::GlobalConfig::Instance() inline in the adapter:
+ *   libzvec keeps its own instantiation and an inline copy corrupts
+ *   the heap at exit. Resolve it via dlsym instead (global_config_ptr()
+ *   in zvec_ffi.cc; rule #215 in AGENTS.md).
+ *
  * Pointer lifetime and null-safety guarantees:
  *
  * All handle-accepting functions (zvec_collection_t, zvec_doc_t, zvec_schema_t,
@@ -20,13 +75,24 @@ extern "C" {
  * - Status-returning functions: null returns an error status with code 1.
  *
  * Thread-local buffer rules:
- * - String/vector pointer return values are valid only until the next call
- *   to the same function from the same thread. Callers MUST copy data before
- *   calling any other getter function. PHP FFI consumers are safe because
- *   FFI::string() copies immediately.
+ * - String/vector pointer out-params are valid only until the next call
+ *   to the same getter from the same thread: each getter type has its
+ *   own thread-local buffer in zvec_ffi.cc. Callers MUST copy the data
+ *   (PHP FFI::string()/FFI::memcpy() do) before the next getter call.
  * - Sparse vector getters use a circular buffer of 256 slots. Calling
  *   getSparseVector* on more than 256 fields without copying results will
  *   overwrite earlier data. This is sufficient for practical use cases.
+ *
+ * @section buffers Caller buffers (char *buf, size_t buf_size)
+ * Two contracts exist; check the function group:
+ * - Status-returning inspectors (zvec_collection_stats/schema/path,
+ *   zvec_global_config_get_jieba_dict_dir) copy with strncpy semantics:
+ *   always NUL-terminated, silently truncated when buf_size is small.
+ * - Int-returning getters (zvec_doc_get_array_string/bool,
+ *   zvec_doc_field_names/vector_names) return a length/count >= 0 on
+ *   success and -1 when buf_size is too small; nothing is copied then.
+ * PHP starts at 4096-8192 bytes and doubles up to 1 MB on demand
+ * (ZVec::SCHEMA_BUFFER_SIZE, PATH_BUFFER_SIZE, MAX_STRING_BUFFER_SIZE).
  */
 
 typedef void *zvec_collection_t;
@@ -78,10 +144,22 @@ const char *zvec_get_io_backend_type_name(int type);
 // Returns a thread_local buffer, overwritten by the next call in this thread.
 const char *zvec_get_io_backend_description(void);
 
-// Global init (call once before any other operation)
-// log_type: 0=console, 1=file
-// log_level: 0=DEBUG, 1=INFO, 2=WARN, 3=ERROR, 4=FATAL
-// Pass 0 for numeric params to use defaults, NULL for string params
+/**
+ * @brief Legacy scalar initialization. Prefer the opaque config API below.
+ *
+ * @param log_type 0 = console, 1 = file.
+ * @param log_level 0 = DEBUG, 1 = INFO, 2 = WARN, 3 = ERROR, 4 = FATAL.
+ * @param log_dir Log directory for log_type 1; NULL otherwise.
+ * @param log_basename Log file name prefix; NULL for the default.
+ * @param log_file_size Max log file size in bytes; 0 = default.
+ * @param log_overdue_days Days after which old logs are deleted; 0 = default.
+ * @param query_threads Query thread count; 0 = default.
+ * @param optimize_threads Optimize thread count; 0 = default.
+ * @param invert_to_forward_scan_ratio Scan threshold; 0 = default.
+ * @param brute_force_by_keys_ratio Brute-force threshold; 0 = default.
+ * @param memory_limit_mb Memory limit in MB; 0 = default.
+ * @return zvec_status_t; code 0 on success.
+ */
 zvec_status_t zvec_init(int log_type, int log_level, const char *log_dir, const char *log_basename,
                         uint32_t log_file_size, uint32_t log_overdue_days, uint32_t query_threads,
                         uint32_t optimize_threads, float invert_to_forward_scan_ratio,
@@ -91,6 +169,15 @@ zvec_status_t zvec_init(int log_type, int log_level, const char *log_dir, const 
 typedef void *zvec_log_config_t;
 typedef void *zvec_config_data_t;
 
+/**
+ * @brief Opaque config handles for zvec_ffi_initialize().
+ *
+ * The *_create() functions return caller-owned handles; setters ignore
+ * NULL handles. zvec_ffi_initialize() copies the values, so free the
+ * config (and log config) handles right after it returns.
+ * zvec_config_data_set_log_config() copies the log config, hence the
+ * log config may be freed before the config data.
+ */
 zvec_log_config_t zvec_log_config_create_console(int level);
 zvec_log_config_t zvec_log_config_create_file(int level, const char *dir, const char *basename,
                                               uint32_t file_size, uint32_t overdue_days);
@@ -111,10 +198,45 @@ void zvec_config_data_set_jieba_dict_dir(zvec_config_data_t config, const char *
 
 // Read back the effective process-wide values (valid after init()).
 float zvec_global_config_get_fts_brute_force_by_keys_ratio(void);
+
+/**
+ * @brief Copy the effective jieba dictionary directory into a caller buffer.
+ *
+ * Same strncpy truncation contract as the collection inspectors.
+ *
+ * @param buf Destination buffer; NUL-terminated, truncated at buf_size - 1.
+ * @param buf_size Buffer size in bytes; must be > 0.
+ * @return zvec_status_t; code 0 on success, 1 for a NULL/empty buffer.
+ */
 zvec_status_t zvec_global_config_get_jieba_dict_dir(char *buf, size_t buf_size);
 
+/**
+ * @brief Initialize the library from an opaque config handle.
+ *
+ * Call once per process before any other operation. A NULL config uses
+ * upstream defaults (with the jieba dictionary shipped next to the
+ * adapter wired in). The caller keeps ownership of config.
+ *
+ * @param config Handle from zvec_config_data_create(), or NULL.
+ * @return zvec_status_t; code 0 on success.
+ */
 zvec_status_t zvec_ffi_initialize(zvec_config_data_t config);
+
+/**
+ * @brief Clear the adapter initialized flag.
+ *
+ * Does not tear down upstream global state. PHP exposes this as
+ * ZVec::shutdown().
+ *
+ * @return zvec_status_t; always code 0 in the current implementation.
+ */
 zvec_status_t zvec_ffi_shutdown(void);
+
+/**
+ * @brief Report whether the library is currently marked initialized.
+ *
+ * @return 1 after a successful initialize (until shutdown), else 0.
+ */
 int zvec_ffi_is_initialized(void);
 
 typedef struct {
@@ -172,25 +294,93 @@ void zvec_schema_add_field_array_float(zvec_schema_t schema, const char *name, i
 void zvec_schema_add_field_array_double(zvec_schema_t schema, const char *name, int nullable);
 
 // Collection lifecycle
+
+/**
+ * @brief Create and open a collection from a schema.
+ *
+ * On success *out receives a caller-owned handle (see the file-level
+ * Ownership section). The schema is only read -- upstream copies it --
+ * so the caller keeps owning it. On failure *out is NULL.
+ *
+ * @param path Collection directory path.
+ * @param schema Schema handle from zvec_schema_create().
+ * @param read_only Non-zero opens read-only.
+ * @param enable_mmap Non-zero enables mmap.
+ * @param max_buffer_size I/O buffer size in bytes.
+ * @param[out] out receives the collection handle; NULL on failure.
+ * @return zvec_status_t; code 0 on success.
+ */
 zvec_status_t zvec_collection_create(const char *path, zvec_schema_t schema, int read_only,
                                      int enable_mmap, uint32_t max_buffer_size,
                                      zvec_collection_t *out);
+
+/**
+ * @brief Open an existing collection.
+ *
+ * On success *out receives a caller-owned handle; on failure *out is NULL.
+ *
+ * @param path Collection directory path.
+ * @param read_only Non-zero opens read-only.
+ * @param enable_mmap Non-zero enables mmap.
+ * @param max_buffer_size I/O buffer size in bytes.
+ * @param[out] out receives the collection handle; NULL on failure.
+ * @return zvec_status_t; code 0 on success.
+ */
 zvec_status_t zvec_collection_open(const char *path, int read_only, int enable_mmap,
                                    uint32_t max_buffer_size, zvec_collection_t *out);
-// Calls zvec::Collection::close(): flushes pending writes and releases the
-// files and the collection lock. Does NOT touch the handle registry -- the
-// caller must still call zvec_collection_free().
-// Returns 5 (FAILED_PRECONDITION) while iterators are open, in which case the
-// collection stays open and usable. Any other result means it is closed, even
-// on error: upstream releases its resources when the final flush fails.
-// A NULL handle returns code 1.
+
+/**
+ * @brief Flush pending writes and release files and the collection lock.
+ *
+ * Calls zvec::Collection::close(). Does NOT touch the handle registry --
+ * the caller must still call zvec_collection_free(). Returns 5
+ * (FAILED_PRECONDITION) while iterators are open, in which case the
+ * collection stays open and usable. Any other result means it is
+ * closed, even on error: upstream releases its resources when the
+ * final flush fails. A NULL handle returns code 1.
+ *
+ * @param coll Collection handle.
+ * @return zvec_status_t; code 0 on success.
+ */
 zvec_status_t zvec_collection_close(zvec_collection_t coll);
+
+/**
+ * @brief Drop a collection handle. The data on disk persists.
+ *
+ * Erases the registry entry; the C++ object is destroyed once its last
+ * reference (e.g. an open iterator) is gone. NULL is a no-op. The
+ * handle value must not be used after this call. This is NOT
+ * zvec_collection_destroy(), which deletes the on-disk data.
+ *
+ * @param coll Collection handle, or NULL.
+ */
 void zvec_collection_free(zvec_collection_t coll);
 zvec_status_t zvec_collection_flush(zvec_collection_t coll);
 zvec_status_t zvec_collection_optimize(zvec_collection_t coll, uint32_t concurrency);
+
+/**
+ * @brief Delete the collection data on disk and drop the handle.
+ *
+ * Counterpart of zvec_collection_free(), which only closes the handle.
+ * On failure (e.g. code 5 while iterators are open) the registry entry
+ * is kept and the handle stays valid. A NULL handle returns code 1.
+ *
+ * @param coll Collection handle.
+ * @return zvec_status_t; code 0 on success.
+ */
 zvec_status_t zvec_collection_destroy(zvec_collection_t coll);
 
 // Collection inspect
+
+/**
+ * @brief Inspect a collection into a caller buffer (stats/schema/path below).
+ *
+ * @param coll Collection handle.
+ * @param buf Destination buffer; always NUL-terminated, truncated to
+ *   buf_size - 1 characters when too small (strncpy semantics).
+ * @param buf_size Buffer size in bytes; must be > 0.
+ * @return zvec_status_t; code 0 on success, 1 for a NULL handle.
+ */
 zvec_status_t zvec_collection_stats(zvec_collection_t coll, char *buf, size_t buf_size);
 zvec_status_t zvec_collection_schema(zvec_collection_t coll, char *buf, size_t buf_size);
 zvec_status_t zvec_collection_path(zvec_collection_t coll, char *buf, size_t buf_size);
@@ -340,6 +530,28 @@ void zvec_doc_set_array_string(zvec_doc_t doc, const char *field, const char **s
 void zvec_doc_set_array_bool(zvec_doc_t doc, const char *field, const uint8_t *data,
                              uint32_t count);
 
+/**
+ * @brief Document field getters: found flag, out-params, thread-local buffers.
+ *
+ * The field getters below (zvec_doc_get_int64() through
+ * zvec_doc_get_array_double()) return 1 when the field exists and 0
+ * when it does not (the out-param is then untouched); a NULL doc
+ * returns 0. Pointer out-params (string, vector, numeric-array and
+ * sparse getters) point into a per-type thread_local buffer in
+ * zvec_ffi.cc: the next call to the SAME getter in the same thread
+ * overwrites it, so copy the data immediately (PHP FFI::string() /
+ * FFI::memcpy() do). Sparse getters rotate through 256 thread-local
+ * slots. Scalar getters (int64, bool, float, ...) write a plain value
+ * through the out-param and have no buffer issue. zvec_doc_get_pk()
+ * returns a thread-local string with the same overwrite rule;
+ * zvec_doc_get_doc_id() and zvec_doc_get_score() return plain values.
+ * The two buffer getters (array_string/array_bool) have their own
+ * contract documented at their declarations.
+ *
+ * @param doc Document handle.
+ * @param field Field name (field getters only).
+ * @return 1 if found, 0 if not found or doc is NULL (field getters).
+ */
 const char *zvec_doc_get_pk(zvec_doc_t doc);
 uint64_t zvec_doc_get_doc_id(zvec_doc_t doc);
 float zvec_doc_get_score(zvec_doc_t doc);
@@ -379,6 +591,19 @@ int zvec_doc_get_array_uint64(zvec_doc_t doc, const char *field, const uint64_t 
 int zvec_doc_get_array_float(zvec_doc_t doc, const char *field, const float **out, uint32_t *count);
 int zvec_doc_get_array_double(zvec_doc_t doc, const char *field, const double **out,
                               uint32_t *count);
+/**
+ * @brief Read a whole array field into a caller buffer.
+ *
+ * @param doc Document handle.
+ * @param field Field name.
+ * @param buf Destination buffer (char for string arrays, uint8_t for bool).
+ * @param buf_size Buffer size in bytes; must hold the joined payload
+ *   plus NUL (string) or one byte per element (bool).
+ * @return Byte length (string) or element count (bool) >= 0 on success
+ *   (0 also when the field is missing), or -1 when buf_size is too
+ *   small -- nothing is copied then. PHP starts at 8192 (string) /
+ *   4096 (bool) bytes and doubles up to 1 MB on -1.
+ */
 int zvec_doc_get_array_string(zvec_doc_t doc, const char *field, char *buf, size_t buf_size,
                               uint32_t *count);
 int zvec_doc_get_array_bool(zvec_doc_t doc, const char *field, uint8_t *buf, size_t buf_size);
@@ -386,6 +611,16 @@ int zvec_doc_get_array_bool(zvec_doc_t doc, const char *field, uint8_t *buf, siz
 // Doc introspection
 int zvec_doc_has_field(zvec_doc_t doc, const char *field);
 int zvec_doc_has_vector(zvec_doc_t doc, const char *field);
+/**
+ * @brief List field/vector names, newline-joined, into a caller buffer.
+ *
+ * @param doc Document handle.
+ * @param buf Destination buffer; NUL-terminated when it fits.
+ * @param buf_size Buffer size in bytes; must hold the joined names.
+ * @return Joined length >= 0 on success (0 when there are none or doc
+ *   is NULL), or -1 when buf_size is too small. PHP starts at 8192
+ *   bytes and doubles up to 1 MB on -1.
+ */
 int zvec_doc_field_names(zvec_doc_t doc, char *buf, size_t buf_size);
 int zvec_doc_vector_names(zvec_doc_t doc, char *buf, size_t buf_size);
 
@@ -394,6 +629,15 @@ void zvec_doc_set_field_null(zvec_doc_t doc, const char *field);
 int zvec_doc_is_field_null(zvec_doc_t doc, const char *field);
 void zvec_doc_remove_field(zvec_doc_t doc, const char *field);
 void zvec_doc_merge(zvec_doc_t doc, zvec_doc_t other);
+/**
+ * @brief Serialize a doc into a malloc'ed buffer owned by the caller.
+ *
+ * @param doc Document handle.
+ * @param[out] data receives a malloc'ed buffer; free it with
+ *   zvec_free_serialized().
+ * @param[out] size receives the buffer size in bytes.
+ * @return zvec_status_t; code 0 on success, 1 for a NULL doc.
+ */
 zvec_status_t zvec_doc_serialize(zvec_doc_t doc, uint8_t **data, size_t *size);
 void zvec_free_serialized(uint8_t *data);
 zvec_status_t zvec_doc_deserialize(const uint8_t *data, size_t size, zvec_doc_t *out);
@@ -417,6 +661,13 @@ zvec_status_t zvec_collection_upsert_batch(zvec_collection_t coll, zvec_doc_t *d
                                            zvec_batch_result_t *result);
 zvec_status_t zvec_collection_update_batch(zvec_collection_t coll, zvec_doc_t *docs, int count,
                                            zvec_batch_result_t *result);
+/**
+ * @brief Free a batch result and its per-document codes/messages/pks.
+ *
+ * The arrays were allocated by the adapter (new[]); NULL is a no-op.
+ *
+ * @param result Batch result from a *_batch call, or NULL.
+ */
 void zvec_batch_result_free(zvec_batch_result_t *result);
 
 // VectorQuery opaque object
@@ -619,6 +870,16 @@ uint32_t zvec_collection_stats_get_index_count(zvec_collection_stats_t stats);
 const char *zvec_collection_stats_get_index_name(zvec_collection_stats_t stats, uint32_t index);
 float zvec_collection_stats_get_index_completeness(zvec_collection_stats_t stats, uint32_t index);
 
+/**
+ * @brief Free a query result and the docs it owns.
+ *
+ * Use this when the caller did not take over the docs. When PHP wraps
+ * each doc in a ZVecDoc that frees it, call
+ * zvec_query_result_free_array() instead (frees only the doc array).
+ * NULL is a no-op for both.
+ *
+ * @param result Query result, or NULL.
+ */
 void zvec_query_result_free(zvec_query_result_t *result);
 void zvec_query_result_free_array(zvec_query_result_t *result);
 

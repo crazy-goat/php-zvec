@@ -35,7 +35,9 @@ static zvec_status_t ok_status() {
     return st;
 }
 
-// Thread-local error details storage for enhanced error reporting
+// Thread-local error details storage for enhanced error reporting.
+// Overwritten by the next failing adapter call in this thread; copy the
+// values out (ZVec::checkStatus() does) before the next FFI call.
 static thread_local struct {
     int code;
     const char *file;
@@ -768,6 +770,12 @@ void zvec_schema_add_field_array_double(zvec_schema_t schema, const char *name, 
 // all that is needed anyway.
 static std::mutex g_collections_mutex;
 
+// Protected by g_collections_mutex. Keys are the raw Collection*
+// handles handed to PHP; values keep each collection alive until
+// zvec_collection_free() or a successful zvec_collection_destroy()
+// erases the entry. Iterators hold their own shared_ptr, so erasing
+// here does not destroy a collection that is still being iterated.
+// (There is no int64 handle-id map: the raw pointer itself is the handle.)
 static std::unordered_map<Collection *, std::shared_ptr<Collection>> &collections_registry() {
     static std::unordered_map<Collection *, std::shared_ptr<Collection>> registry;
     return registry;
@@ -1882,6 +1890,9 @@ int zvec_doc_get_operator(zvec_doc_t doc) {
     return static_cast<int>(static_cast<Doc *>(doc)->get_operator());
 }
 
+// Per-type thread-local getter buffers (contract in zvec_ffi.h): pointer
+// out-params stay valid only until the next call to the same getter in
+// this thread, so PHP copies them immediately.
 static thread_local std::string g_pk_buf;
 
 const char *zvec_doc_get_pk(zvec_doc_t doc) {

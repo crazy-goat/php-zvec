@@ -10,6 +10,10 @@
  * To regenerate after C++ header changes:
  *   cp ffi/zvec_ffi.h ffi/zvec_ffi_php.h
  *   # Then remove #ifdef __cplusplus and comments
+ *
+ * The bridge contract (lifecycle, ownership, thread safety, buffer
+ * sizes) is documented in ffi/zvec_ffi.h. ZVec::ffi() strips comments
+ * from this copy before FFI::cdef(), so keep the declarations in sync.
  */
 
 /* FFI_LIB is set dynamically at runtime via FFI::cdef() second argument */

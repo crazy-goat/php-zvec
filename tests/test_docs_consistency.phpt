@@ -204,6 +204,24 @@ foreach ($consts as [, $name, $value]) {
     }
 }
 
+// 6. FFI bridge docs (#67): canonical header contract, registry mutex
+//    note, and the bridge guide must stay present.
+$ffiHeader = file_get_contents("$root/ffi/zvec_ffi.h");
+$ffiCc = file_get_contents("$root/ffi/zvec_ffi.cc");
+$bridgeDoc = is_readable("$root/docs/ffi-bridge.md") ? file_get_contents("$root/docs/ffi-bridge.md") : '';
+foreach ([
+    ['ffi/zvec_ffi.h @file', str_contains($ffiHeader, '@file zvec_ffi.h')],
+    ['ffi/zvec_ffi.h thread-local', str_contains($ffiHeader, 'thread_local')],
+    ['ffi/zvec_ffi.cc registry mutex', str_contains($ffiCc, 'Protected by g_collections_mutex')],
+    ['docs/ffi-bridge.md', str_contains($bridgeDoc, 'zvec_ffi_php.h')],
+] as [$label, $ok]) {
+    $found = $ok ? 'documented' : 'MISSING';
+    echo pad($label, 36) . " $found\n";
+    if (!$ok) {
+        $failures++;
+    }
+}
+
 echo $failures === 0 ? "PASS\n" : "FAIL ($failures)\n";
 ?>
 --EXPECT--
@@ -243,4 +261,8 @@ INDEX_TYPE_VAMANA         =5 documented
 INDEX_TYPE_DISKANN        =6 documented
 INDEX_TYPE_INVERT         =10 documented
 INDEX_TYPE_FTS            =11 documented
+ffi/zvec_ffi.h @file                 documented
+ffi/zvec_ffi.h thread-local          documented
+ffi/zvec_ffi.cc registry mutex       documented
+docs/ffi-bridge.md                   documented
 PASS
