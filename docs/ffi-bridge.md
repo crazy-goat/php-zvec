@@ -50,7 +50,11 @@ A missing library or header raises `ZVecException` before any FFI call.
    the collection stays open. `zvec_collection_free()` alone only
    erases the registry entry; it does not call `Collection::close()`.
    `destroy()` deletes the on-disk data instead. The `ZVec`
-   destructor closes the collection and never throws.
+   destructor closes the collection and never throws — except that
+   on code 5 it catches the `close()` throw, erases the registry
+   entry and marks the object closed without upstream
+   `Collection::close()`; an open iterator then keeps the C++
+   object and its lock alive until the iterator ends.
 4. `ZVec::shutdown()` calls `zvec_ffi_shutdown()`, which only clears
    the adapter initialized flag. A later `init()` sets the flag again
    on success but cannot reapply a new upstream config.
@@ -65,7 +69,7 @@ A missing library or header raises `ZVecException` before any FFI call.
 | Batch result | `zvec_collection_*_batch` | `zvec_batch_result_free` | Adapter-allocated arrays; free as a whole. |
 | Group-by results | `zvec_collection_group_by_query_vector` | `zvec_group_results_free` | Caller-owned: PHP wraps each doc (owns it) and copies `group_by_value`, then frees the group result with `zvec_group_results_free`. |
 | Serialized doc | `zvec_doc_serialize` | `zvec_free_serialized` | `malloc`'ed buffer. |
-| Strings | getters | nobody (copied out) | There is no `zvec_free_string`. Three storage classes: caller buffers, thread-local buffers (below), and holder-owned strings. Holder-owned: `zvec_collection_stats_get_index_name()` and `zvec_field_schema_get_name()` return holder-owned strings valid until the matching holder free. |
+| Strings | getters | nobody (copied out) | There is no `zvec_free_string`. Five storage classes: caller buffers; thread-local buffers (below); holder-owned strings (`zvec_collection_stats_get_index_name()` until `zvec_collection_stats_free()`, `zvec_field_schema_get_name()` until `zvec_field_schema_free()`); static literals (`zvec_get_version()`, `zvec_error_code_to_string()`, `zvec_get_io_backend_type_name()` — never freed, no expiry); adapter-owned strings inside batch/group results (freed by `zvec_batch_result_free()`/`zvec_group_results_free()`). |
 
 A failed `close()` with code 5 (`FAILED_PRECONDITION`, iterators open)
 leaves the collection open. A failed `destroy()` on an open PHP object
@@ -80,17 +84,22 @@ Status-returning adapter functions return `zvec_status_t` by value:
 `code 0` means success. Other codes are upstream zvec status enum
 values, except adapter-generated 1 (null/invalid arguments and
 handle-state checks, e.g. "null handle") and 8 ("internal: libzvec
-GlobalConfig::Instance symbol not found"). `message` holds a short text. PHP checks every status with
+GlobalConfig::Instance symbol not found"). Numerically, adapter 1
+coincides with upstream `NOT_FOUND` and adapter 8 with upstream
+`INTERNAL_ERROR` (`StatusCode` in `sdk/include/zvec/db/status.h`);
+adapter 1 must not be confused with upstream `INVALID_ARGUMENT` (3).
+`message` holds a short text. PHP checks every status with
 `ZVec::checkStatus()`, which throws `ZVecException` with the status
 code. It reads the thread-local error details first, so call it right
 after the failed call, before any other failing FFI call can
-overwrite them (only failing calls overwrite; `zvec_clear_error()`
-clears them outright on success). The plain `message`
+overwrite them (only failing calls overwrite them; successful calls
+leave them unchanged, and only an explicit `zvec_clear_error()`
+clears them). The plain `message`
 field is the fallback.
 
 There is no exception barrier: the adapter has no `try`/`catch`.
 Plain C++ exceptions are NOT contained by the bridge.
-`make_status()` (`ffi/zvec_ffi.cc:23-28`) converts returned upstream
+`make_status()` (`ffi/zvec_ffi.cc:23-29`) converts returned upstream
 `Status` values (and the rare `Status` the adapter constructs
 itself, e.g. the allocation failure in `zvec_doc_serialize()`).
 
@@ -132,14 +141,16 @@ contracts. The header groups state which one applies.
   Named exceptions share a buffer: `zvec_doc_get_vector_int4` shares
   `g_vector_int8_buf` with `zvec_doc_get_vector_int8`, and
   `zvec_doc_get_string` shares `g_string_buf` with the
-  `zvec_doc_get_array_string` scratch. Sparse FP32 out-pointers rotate
+  `zvec_doc_get_array_string` scratch (rebuilt before its size
+  check, so even its `-1` return overwrites a held string pointer).
+  Sparse FP32 out-pointers rotate
   through 256 slots; sparse FP16 indices rotate the same way, but its
   values pointer uses one non-rotating buffer (`g_tmp_fp16_vals`).
   `zvec_doc_get_pk` returns a thread-local string (next pk call
   overwrites). Copy data before the next getter call. Scalar getters
   have no buffer: they return 1 (found) or 0 (not found).
 - Error details are thread-local and overwritten by the next failing
-  call in the same thread (or cleared by a successful
+  call in the same thread (cleared only by an explicit
   `zvec_clear_error()`); see "Status and errors" above.
 
 ## The zvec singleton rule (#215)

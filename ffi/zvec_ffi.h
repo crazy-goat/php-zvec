@@ -56,12 +56,16 @@ extern "C" {
  *   when the caller took ownership of each doc. Batch results are
  *   freed with zvec_batch_result_free(). zvec_doc_serialize() output
  *   is malloc'ed and freed with zvec_free_serialized(). There is no
- *   zvec_free_string(). String storage has three classes: caller
- *   buffers (the inspectors below), thread-local buffers (the doc
- *   getters below), and holder-owned strings from
- *   zvec_collection_stats_get_index_name() and
- *   zvec_field_schema_get_name(), valid until the matching holder free
- *   (zvec_collection_stats_free() / zvec_field_schema_free()).
+ *   zvec_free_string(). String storage has five classes: caller
+ *   buffers (the inspectors below); thread-local buffers (the doc
+ *   getters below); holder-owned strings —
+ *   zvec_collection_stats_get_index_name() stays valid until
+ *   zvec_collection_stats_free(), and zvec_field_schema_get_name()
+ *   stays valid until zvec_field_schema_free(); static literals
+ *   (zvec_get_version(), zvec_error_code_to_string(),
+ *   zvec_get_io_backend_type_name() — never freed, no expiry); and
+ *   adapter-owned strings inside batch/group results, freed by
+ *   zvec_batch_result_free() / zvec_group_results_free().
  *
  * @section thread_safety Thread safety
  * - Initialize and shut down from one thread before concurrent use.
@@ -83,8 +87,15 @@ extern "C" {
  * - Other pointers are dereferenced without checks in the
  *   implementations named in the per-function blocks: the schema and
  *   *out in create/open, buf in the inspectors, *data/*size in
- *   serialize, and out-pointers in the getters. They are caller
- *   preconditions and must be non-NULL.
+ *   serialize, out-pointers in the getters, coll and params in the
+ *   zvec_collection_create_*_index() family and
+ *   zvec_collection_create_index(), and the result out-structs in
+ *   the batch/query/group-by helpers (result->count etc. are written
+ *   unchecked). They are caller preconditions and must be non-NULL.
+ *   Survey scope: these are the unchecked-dereference groups found
+ *   by scanning ffi/zvec_ffi.cc for casts without a preceding NULL
+ *   check; treat any other pointer argument as unchecked unless its
+ *   function's block or implementation shows a check.
  * - Repeating a free of the same non-NULL handle is unsafe for the
  *   delete-based handle frees (doc/schema/config/query holders delete
  *   the object; NULL alone is the no-op case). The result frees are
@@ -104,7 +115,10 @@ extern "C" {
  *   zvec_doc_get_vector_int8 (valid until the next int8 or int4 call),
  *   and zvec_doc_get_string shares g_string_buf with the internal
  *   scratch of zvec_doc_get_array_string (valid until the next string
- *   or array-string call). Copy immediately (PHP FFI::string() does).
+ *   or array-string call; note zvec_doc_get_array_string() rebuilds
+ *   g_string_buf before its size check, so even its -1 return
+ *   overwrites a held string pointer). Copy immediately (PHP
+ *   FFI::string() does).
  * - Sparse FP32 getters rotate through 256 thread-local slots, so an
  *   out-pointer survives until its slot is reused 256 sparse-FP32
  *   calls later. Sparse FP16 indices rotate the same way, but its
@@ -114,7 +128,8 @@ extern "C" {
  *   thread-local strings overwritten by the next call to the same
  *   function; the zvec_get_last_error_details() message points into
  *   the thread-local error string, overwritten by the next failing
- *   call (zvec_clear_error() clears them outright on success). The
+ *   call (successful calls leave them unchanged; only an explicit
+ *   zvec_clear_error() clears them). The
  *   names getters and the array-string scratch copy into
  *   caller buffers, so nothing borrowed escapes through them. One
  *   further thread_local (g_elem_data_type_name_buf) is declared but
@@ -654,9 +669,11 @@ float zvec_doc_get_score(zvec_doc_t doc);
  * the data immediately — PHP copies strings with FFI::string() and
  * numeric/vector values element by element in PHP loops. Shared-
  * buffer exceptions:
- * zvec_doc_get_vector_int4 shares g_vector_int8_buf with
- * zvec_doc_get_vector_int8, and zvec_doc_get_string shares
- * g_string_buf with the zvec_doc_get_array_string() scratch buffer.
+ * zvec_doc_get_vector_int4 and zvec_doc_get_vector_int8 share the
+ * g_vector_int8_buf buffer, and zvec_doc_get_string shares
+ * g_string_buf with the zvec_doc_get_array_string() scratch buffer
+ * (rebuilt before its size check, so even a -1 return from
+ * zvec_doc_get_array_string() overwrites a held string pointer).
  * Sparse FP32 out-pointers rotate through 256 thread-local slots;
  * sparse FP16 indices rotate the same way, but its values pointer
  * uses the single non-rotating g_tmp_fp16_vals buffer. Scalar

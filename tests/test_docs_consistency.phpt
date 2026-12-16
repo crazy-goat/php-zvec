@@ -213,10 +213,11 @@ $ffiCc = file_get_contents("$root/ffi/zvec_ffi.cc");
 $bridgeDoc = is_readable("$root/docs/ffi-bridge.md") ? file_get_contents("$root/docs/ffi-bridge.md") : '';
 foreach ([
     ['int4 int8 sharing clause', str_contains($ffiHeader, 'zvec_doc_get_vector_int4 shares g_vector_int8_buf with')],
+    ['int4 int8 sharing clause 2', str_contains($ffiHeader, 'g_vector_int8_buf buffer, and zvec_doc_get_string shares')],
     ['string sharing clause', str_contains($ffiHeader, 'g_string_buf with the zvec_doc_get_array_string() scratch buffer')],
     ['sparse fp16 clause', str_contains($ffiHeader, 'values out-pointer uses one non-rotating thread-local buffer')],
-    ['holder stats name clause', str_contains($ffiHeader, 'zvec_collection_stats_get_index_name()')],
-    ['holder field-schema clause', str_contains($ffiHeader, 'zvec_field_schema_get_name(), valid until the matching holder free')],
+    ['holder stats name clause', str_contains($ffiHeader, 'zvec_collection_stats_get_index_name() stays valid until')],
+    ['holder field-schema clause', str_contains($ffiHeader, 'stays valid until zvec_field_schema_free()')],
     ['recipe cp step', str_contains($ffiPhpHeader, 'cp ffi/zvec_ffi.h ffi/zvec_ffi_php.h')],
     ['recipe ifdef step', str_contains($ffiPhpHeader, 'remove the #ifdef __cplusplus guard')],
     ['recipe extern step', str_contains($ffiPhpHeader, 'remove the extern "C" wrapper')],
@@ -229,6 +230,26 @@ foreach ([
     if (!$ok) {
         $failures++;
     }
+}
+
+// Declaration-set sync (#67): both headers must declare the same set
+// of zvec_* functions (order-independent, comments stripped).
+function declaredFunctions(string $path): array
+{
+    $code = file_get_contents($path);
+    $code = preg_replace('/\/\*.*?\*\//s', '', $code);
+    $code = preg_replace('/\/\/.*$/m', '', $code);
+    preg_match_all('/\b(zvec_[a-z0-9_]+)\s*\(/', $code, $matches);
+    $names = array_values(array_unique($matches[1]));
+    sort($names);
+
+    return $names;
+}
+
+$syncOk = declaredFunctions("$root/ffi/zvec_ffi.h") === declaredFunctions("$root/ffi/zvec_ffi_php.h");
+echo pad('header declaration sync', 36) . ' ' . ($syncOk ? 'equal' : 'DIFFER') . "\n";
+if (!$syncOk) {
+    $failures++;
 }
 
 echo $failures === 0 ? "PASS\n" : "FAIL ($failures)\n";
@@ -271,6 +292,7 @@ INDEX_TYPE_DISKANN        =6 documented
 INDEX_TYPE_INVERT         =10 documented
 INDEX_TYPE_FTS            =11 documented
 int4 int8 sharing clause             documented
+int4 int8 sharing clause 2           documented
 string sharing clause                documented
 sparse fp16 clause                   documented
 holder stats name clause             documented
@@ -281,4 +303,5 @@ recipe extern step                   documented
 recipe comments step                 documented
 bridge exception clause              documented
 cc registry mutex clause             documented
+header declaration sync              equal
 PASS

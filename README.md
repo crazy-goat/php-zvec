@@ -4,7 +4,7 @@ PHP bindings for [Alibaba's zvec](https://github.com/alibaba/zvec) vector databa
 
 Two binding modes are available:
 - **Native PHP extension** (`php-ext/`) — compiled C++ extension, no FFI overhead (recommended)
-- **FFI bindings** (`php/` + `ffi/`) — pure PHP via FFI, no compilation needed beyond the shared library
+- **FFI bindings** (`src/` + `ffi/`) — pure PHP via FFI, no compilation needed beyond the shared library
 
 **Bundled zvec version: `v0.7.0`.** zvec itself is not compiled from source — we
 link against the official prebuilt SDK published by
@@ -986,7 +986,7 @@ zvec-php/
 │   ├── zvec_weighted_reranker.cc/h # ZVecWeightedReRanker
 │   ├── config.m4                 # phpize build configuration
 │   └── build_ext.sh              # Build script
-├── ffi/                          # C FFI bridge (used by php/ implementation)
+├── ffi/                          # C FFI bridge (used by the src/ implementation)
 │   ├── zvec_ffi.h                # C header with FFI declarations
 │   ├── zvec_ffi_php.h            # PHP-specific FFI header
 │   ├── zvec_ffi.cc               # C++ implementation
