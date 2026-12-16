@@ -91,7 +91,8 @@ extern "C" {
  *   zvec_collection_create_*_index() family and
  *   zvec_collection_create_index(), and the result out-structs in
  *   the batch/query/group-by helpers (result->count etc. are written
- *   unchecked). They are caller preconditions and must be non-NULL.
+ *   unchecked — except zvec_collection_query_multi(), which checks
+ *   result first). They are caller preconditions and must be non-NULL.
  *   Survey scope: these are the unchecked-dereference groups found
  *   by scanning ffi/zvec_ffi.cc for casts without a preceding NULL
  *   check; treat any other pointer argument as unchecked unless its
@@ -112,21 +113,25 @@ extern "C" {
  *   0, assigns nothing, and leaves the previous content intact).
  *   Exceptions share a buffer:
  *   zvec_doc_get_vector_int4 shares g_vector_int8_buf with
- *   zvec_doc_get_vector_int8 (valid until the next int8 or int4 call),
- *   and zvec_doc_get_string shares g_string_buf with the internal
- *   scratch of zvec_doc_get_array_string (valid until the next string
- *   or array-string call; note zvec_doc_get_array_string() rebuilds
- *   g_string_buf before its size check, so even its -1 return
- *   overwrites a held string pointer). Copy immediately (PHP
+ *   zvec_doc_get_vector_int8 (valid until the next successful int8
+ *   or int4 call), and zvec_doc_get_string shares g_string_buf with
+ *   the internal scratch of zvec_doc_get_array_string (valid until
+ *   the next successful string call; note zvec_doc_get_array_string()
+ *   rebuilds g_string_buf before its size check, so even its -1
+ *   return overwrites a held string pointer). Copy immediately (PHP
  *   FFI::string() does).
  * - Sparse FP32 getters rotate through 256 thread-local slots, so an
- *   out-pointer survives until its slot is reused 256 sparse-FP32
- *   calls later. Sparse FP16 indices rotate the same way, but its
+ *   out-pointer survives until its slot is reused 256 successful
+ *   sparse-FP32 calls later (only successful calls advance the
+ *   rotation). Sparse FP16 indices rotate the same way, but its
  *   values out-pointer uses one non-rotating thread-local buffer
- *   (g_tmp_fp16_vals), overwritten by the next sparse-FP16 call.
- * - zvec_doc_get_pk() and zvec_get_io_backend_description() return
- *   thread-local strings overwritten by the next call to the same
- *   function; the zvec_get_last_error_details() message points into
+ *   (g_tmp_fp16_vals), overwritten by the next successful
+ *   sparse-FP16 call.
+ * - zvec_doc_get_pk() returns a thread-local string overwritten by
+ *   the next successful zvec_doc_get_pk() call, and
+ *   zvec_get_io_backend_description() a thread-local string it
+ *   assigns on every call; the zvec_get_last_error_details() message
+ *   points into
  *   the thread-local error string, overwritten by the next failing
  *   call (successful calls leave them unchanged; only an explicit
  *   zvec_clear_error() clears them). The
@@ -674,9 +679,11 @@ float zvec_doc_get_score(zvec_doc_t doc);
  * g_string_buf with the zvec_doc_get_array_string() scratch buffer
  * (rebuilt before its size check, so even a -1 return from
  * zvec_doc_get_array_string() overwrites a held string pointer).
- * Sparse FP32 out-pointers rotate through 256 thread-local slots;
- * sparse FP16 indices rotate the same way, but its values pointer
- * uses the single non-rotating g_tmp_fp16_vals buffer. Scalar
+ * Sparse FP32 out-pointers rotate through 256 thread-local slots
+ * (only successful calls advance the rotation); sparse FP16 indices
+ * rotate the same way, but its values pointer uses the single
+ * non-rotating g_tmp_fp16_vals buffer, overwritten by the next
+ * successful sparse-FP16 call. Scalar
  * getters (int64, bool, float, ...) write a plain value through the
  * out-param and have no buffer issue. Out-pointers (out, dim, count)
  * must be non-NULL: they are written without NULL checks when the

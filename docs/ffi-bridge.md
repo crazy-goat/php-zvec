@@ -69,7 +69,7 @@ A missing library or header raises `ZVecException` before any FFI call.
 | Batch result | `zvec_collection_*_batch` | `zvec_batch_result_free` | Adapter-allocated arrays; free as a whole. |
 | Group-by results | `zvec_collection_group_by_query_vector` | `zvec_group_results_free` | Caller-owned: PHP wraps each doc (owns it) and copies `group_by_value`, then frees the group result with `zvec_group_results_free`. |
 | Serialized doc | `zvec_doc_serialize` | `zvec_free_serialized` | `malloc`'ed buffer. |
-| Strings | getters | nobody (copied out) | There is no `zvec_free_string`. Five storage classes: caller buffers; thread-local buffers (below); holder-owned strings (`zvec_collection_stats_get_index_name()` until `zvec_collection_stats_free()`, `zvec_field_schema_get_name()` until `zvec_field_schema_free()`); static literals (`zvec_get_version()`, `zvec_error_code_to_string()`, `zvec_get_io_backend_type_name()` — never freed, no expiry); adapter-owned strings inside batch/group results (freed by `zvec_batch_result_free()`/`zvec_group_results_free()`). |
+| Strings | getters | copied out by the caller (holder/result strings: see the holder and result rows above) | There is no `zvec_free_string`. Five storage classes: caller buffers; thread-local buffers (below); holder-owned strings (`zvec_collection_stats_get_index_name()` until `zvec_collection_stats_free()`, `zvec_field_schema_get_name()` until `zvec_field_schema_free()`); static literals (`zvec_get_version()`, `zvec_error_code_to_string()`, `zvec_get_io_backend_type_name()` — never freed, no expiry); adapter-owned strings inside batch/group results (freed by `zvec_batch_result_free()`/`zvec_group_results_free()`). |
 
 A failed `close()` with code 5 (`FAILED_PRECONDITION`, iterators open)
 leaves the collection open. A failed `destroy()` on an open PHP object
@@ -145,9 +145,11 @@ contracts. The header groups state which one applies.
   check, so even its `-1` return overwrites a held string pointer).
   Sparse FP32 out-pointers rotate
   through 256 slots; sparse FP16 indices rotate the same way, but its
-  values pointer uses one non-rotating buffer (`g_tmp_fp16_vals`).
-  `zvec_doc_get_pk` returns a thread-local string (next pk call
-  overwrites). Copy data before the next getter call. Scalar getters
+  values pointer uses one non-rotating buffer (`g_tmp_fp16_vals`,
+  overwritten by the next successful sparse-FP16 call).
+  `zvec_doc_get_pk` returns a thread-local string (next successful
+  pk call overwrites; a NULL doc assigns nothing). Copy data before
+  the next getter call. Scalar getters
   have no buffer: they return 1 (found) or 0 (not found).
 - Error details are thread-local and overwritten by the next failing
   call in the same thread (cleared only by an explicit
