@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Clarify index-specific inner-product radius thresholds and the sparse zero-score example (#269).
+
 ## [0.7.0] - 2026-12-16
 
 ### Added
