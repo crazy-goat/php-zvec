@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Document the scalar radius parameters and precedence on the vector query methods (#270).
+
 ## [0.7.0] - 2026-12-16
 
 ### Added
