@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Clarify the HNSW inner-product threshold in both vector query examples (#271).
+
 ## [0.7.0] - 2026-12-16
 
 ### Added

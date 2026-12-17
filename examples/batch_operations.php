@@ -186,6 +186,7 @@ echo "  Old API (positional args): " . count($results) . " results\n";
 // New API - VectorQuery object with fluent interface
 $vq = (new ZVecVectorQuery('embedding', [0.1, 0.2, 0.3, 0.4]))
     ->setHnswParams(ef: 200)
+    // On HNSW/IP, keep vectors with an inner product of at least 0.5.
     ->setRadius(0.5);
 
 $results = $collection->query($vq, [], 3, false, null, ['name']);

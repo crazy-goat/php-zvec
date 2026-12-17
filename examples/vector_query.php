@@ -96,6 +96,7 @@ echo "2. Fluent interface (method chaining):\n";
 $results = $collection->query(
     (new ZVecVectorQuery('embedding', $queryVector))
         ->setHnswParams(ef: 300)
+        // On HNSW/IP, keep vectors with an inner product of at least 0.5.
         ->setRadius(0.5)
         ->setLinear(false),
     [],
