@@ -29,13 +29,12 @@ zvec-php/
 ├── src/ZVecWeightedReRanker.php # Weighted re-ranker
 ├── src/embeddings/           # Embedding function interfaces and implementations
 ├── examples/                 # Usage examples
-├── ffi/                      # C++ FFI bridge (zvec_ffi.h, zvec_ffi.cc, CMakeLists.txt)
+├── ffi/                      # C++ FFI bridge (zvec_ffi.h, zvec_ffi_php.h, zvec_ffi.cc, CMakeLists.txt)
 ├── src/Installer.php         # Composer CLI installer for FFI shared library
 ├── bin/zvec-install          # CLI tool entry point for FFI library download
 ├── composer.json             # Composer package definition
 ├── tests/                    # Test files (.phpt format)
 ├── test_dbs/                 # Test database directory (content ignored by git)
-├── tasks/todo/               # Feature planning documents
 ├── fetch_zvec_sdk.sh         # Downloads the official prebuilt zvec SDK into sdk/ (pinned SHA-256)
 ├── build_ffi.sh              # Builds only the FFI shared library (requires sdk/)
 ├── build_zvec.sh             # Orchestrator: fetch SDK + build FFI shared library
@@ -445,7 +444,7 @@ The deprecated `addField*()` methods (`addFieldBinary()`, `addFieldArrayString()
 
 ### FFI-Specific Rules
 
-- Runtime declarations come from `ffi/zvec_ffi_php.h`: `ZVec::ffi()` strips `#` lines and comments from that file and passes the result to `FFI::cdef()`. Keep its declaration set in sync with `ffi/zvec_ffi.h` (see `docs/ffi-bridge.md`).
+- Runtime declarations come from `ffi/zvec_ffi_php.h`: `ZVec::ffi()` strips `#` lines and comments from that file and passes the result to `FFI::cdef()`. Keep both `ffi/zvec_ffi.h` (canonical, used by the C++ build) and `ffi/zvec_ffi_php.h` in sync with `ffi/zvec_ffi.cc` and with each other. `bin/lint.sh` runs `.github/scripts/check-ffi-headers.php` to fail on declaration drift (see `docs/ffi-bridge.md`).
 - Manually allocate and free C string arrays with `FFI::new()` / `FFI::free()`.
 - The adapter never hands out owned C strings for the caller to free (there is no `zvec_free_string`): copy strings out with `FFI::string()` at once. Free only adapter-allocated results with their `zvec_*_free` functions (serialized buffers, batch/query results) and PHP-allocated `FFI::new()` buffers with `FFI::free()`.
 
@@ -675,38 +674,10 @@ When implementing new features, maintain consistency with the official zvec SDKs
 
 ## Task Planning & Documentation
 
-### Todo Directory Structure
-
-The `todo/` directory contains numbered task files (e.g., `01_ivf_index_creation.md`, `02_quantize_type.md`). Each task file should follow this format:
-
-```markdown
-# Task Title
-
-## Priority: HIGH | MEDIUM | LOW
-
-## Status: TODO | DONE
-
-## Difficulty: N/5 ⭐ (1-5 scale)
-
-## Description
-Brief explanation of what needs to be done.
-
-## Implementation
-
-### FFI Layer (ffi/zvec_ffi.h/.cc)
-- List changes needed in C++ wrapper
-
-### PHP Layer (src/ZVec.php)
-- List PHP changes
-- Constants to add
-- Method signatures
-
-### Tests
-- Test cases to add
-
-## Notes
-Any important limitations or dependencies.
-```
+Task planning lives in GitHub issues. Pick the next issue with
+`bin/pick-issue.sh` and follow [docs/workflow.md](docs/workflow.md) for the
+worktree, review, PR and merge process. When work is complete, record what was
+implemented in the issue discussion or PR description, not in a task file.
 
 ### Before Implementation Checklist
 
@@ -721,10 +692,8 @@ Before starting a new feature:
 
 When a task is completed:
 
-1. **Update task file status**: Change `## Status: TODO` to `## Status: DONE` in the task file
-2. **Move to done folder**: Move the task file from `tasks/todo/` to `tasks/done/`
-3. **Update implementation section**: Document what was actually implemented
-4. **Verify all tests pass** (see Testing Requirements section above)
+1. **Update implementation section**: Document what was actually implemented
+2. **Verify all tests pass** (see Testing Requirements section above)
 
 ### Example: Researching QuantizeType
 
@@ -733,14 +702,6 @@ When implementing quantize type support:
 - Python SDK shows: `QuantizeType.UNDEFINED`, `.FP16`, `.INT8`, `.INT4`
 - C++ headers show: `QuantizeType` enum in `index_params.h`
 - This confirms: values 0-3, supported on all index types (HNSW, Flat, IVF)
-
-### Test Task Format
-
-Tasks for test migration should specify:
-- Which scenarios from `example.php` to migrate
-- Group tests by documentation category (Collections, Data Operations, etc.)
-- Dependencies on other tasks
-- Estimated difficulty (tests are usually 1-2⭐)
 
 ## Release Workflow
 

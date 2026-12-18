@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Updated the `AGENTS.md` FFI rules to document runtime declarations from `ffi/zvec_ffi_php.h`, header sync with `ffi/zvec_ffi.h` and `ffi/zvec_ffi.cc`, and the lint guard; removed stale `tasks/todo` and `tasks/done` planning instructions in favor of the issue workflow (#203).
 - Clarify index-specific inner-product radius thresholds and the sparse zero-score example (#269).
 - Corrected the `AGENTS.md` Composer autoload description: global `ZVec*` classes are aliases registered at the bottom of `src/ZVec.php`, not loaded via a Composer classmap (#282).
 - Clarified the zero-radius `ZVecVectorQuery` test comment in `tests/test_query_vector_object.phpt` to describe the actual behaviour (#274).
