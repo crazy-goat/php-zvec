@@ -77,7 +77,7 @@ try {
     assert(in_array('doc2', $pks), 'Expected doc2 in results');
     echo "queryVector with HNSW params OK\n";
 
-    // Test 6: setRadius with high value (should exclude some results)
+    // Test 6: radius 0.0 disables filtering while exercising the setter
     $vq = (new ZVecVectorQuery('v', [1.0, 0.0, 0.0, 0.0]))
         ->setTopk(10)
         ->setRadius(0.0);
