@@ -499,259 +499,365 @@ void zvec_schema_set_max_doc_count_per_segment(zvec_schema_t schema, uint64_t co
     static_cast<CollectionSchema *>(schema)->set_max_doc_count_per_segment(count);
 }
 
-void zvec_schema_add_field_int64(zvec_schema_t schema, const char *name, int nullable,
-                                 int with_invert_index) {
-    if (!schema)
-        return;
+zvec_status_t zvec_schema_add_field_int64(zvec_schema_t schema, const char *name, int nullable,
+                                          int with_invert_index) {
+    if (!schema || !name) {
+        zvec_status_t st = {1, "null schema or field name"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *s = static_cast<CollectionSchema *>(schema);
     if (with_invert_index) {
-        s->add_field(std::make_shared<FieldSchema>(name, DataType::INT64, (bool)nullable,
-                                                   std::make_shared<InvertIndexParams>(true)));
+        return MAKE_STATUS(s->add_field(std::make_shared<FieldSchema>(
+            name, DataType::INT64, (bool)nullable, std::make_shared<InvertIndexParams>(true))));
     } else {
-        s->add_field(std::make_shared<FieldSchema>(name, DataType::INT64, (bool)nullable));
+        return MAKE_STATUS(
+            s->add_field(std::make_shared<FieldSchema>(name, DataType::INT64, (bool)nullable)));
     }
 }
 
-void zvec_schema_add_field_string(zvec_schema_t schema, const char *name, int nullable,
-                                  int with_invert_index) {
-    if (!schema)
-        return;
+zvec_status_t zvec_schema_add_field_string(zvec_schema_t schema, const char *name, int nullable,
+                                           int with_invert_index) {
+    if (!schema || !name) {
+        zvec_status_t st = {1, "null schema or field name"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *s = static_cast<CollectionSchema *>(schema);
     if (with_invert_index) {
-        s->add_field(std::make_shared<FieldSchema>(name, DataType::STRING, (bool)nullable,
-                                                   std::make_shared<InvertIndexParams>(false)));
+        return MAKE_STATUS(s->add_field(std::make_shared<FieldSchema>(
+            name, DataType::STRING, (bool)nullable, std::make_shared<InvertIndexParams>(false))));
     } else {
-        s->add_field(std::make_shared<FieldSchema>(name, DataType::STRING, (bool)nullable));
+        return MAKE_STATUS(
+            s->add_field(std::make_shared<FieldSchema>(name, DataType::STRING, (bool)nullable)));
     }
 }
 
-void zvec_schema_add_field_float(zvec_schema_t schema, const char *name, int nullable) {
-    if (!schema)
-        return;
+zvec_status_t zvec_schema_add_field_float(zvec_schema_t schema, const char *name, int nullable) {
+    if (!schema || !name) {
+        zvec_status_t st = {1, "null schema or field name"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *s = static_cast<CollectionSchema *>(schema);
-    s->add_field(std::make_shared<FieldSchema>(name, DataType::FLOAT, (bool)nullable));
+    return MAKE_STATUS(
+        s->add_field(std::make_shared<FieldSchema>(name, DataType::FLOAT, (bool)nullable)));
 }
 
-void zvec_schema_add_field_double(zvec_schema_t schema, const char *name, int nullable) {
-    if (!schema)
-        return;
+zvec_status_t zvec_schema_add_field_double(zvec_schema_t schema, const char *name, int nullable) {
+    if (!schema || !name) {
+        zvec_status_t st = {1, "null schema or field name"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *s = static_cast<CollectionSchema *>(schema);
-    s->add_field(std::make_shared<FieldSchema>(name, DataType::DOUBLE, (bool)nullable));
+    return MAKE_STATUS(
+        s->add_field(std::make_shared<FieldSchema>(name, DataType::DOUBLE, (bool)nullable)));
 }
 
-void zvec_schema_add_field_bool(zvec_schema_t schema, const char *name, int nullable,
-                                int with_invert_index) {
-    if (!schema)
-        return;
+zvec_status_t zvec_schema_add_field_bool(zvec_schema_t schema, const char *name, int nullable,
+                                         int with_invert_index) {
+    if (!schema || !name) {
+        zvec_status_t st = {1, "null schema or field name"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *s = static_cast<CollectionSchema *>(schema);
     if (with_invert_index) {
-        s->add_field(std::make_shared<FieldSchema>(name, DataType::BOOL, (bool)nullable,
-                                                   std::make_shared<InvertIndexParams>(true)));
+        return MAKE_STATUS(s->add_field(std::make_shared<FieldSchema>(
+            name, DataType::BOOL, (bool)nullable, std::make_shared<InvertIndexParams>(true))));
     } else {
-        s->add_field(std::make_shared<FieldSchema>(name, DataType::BOOL, (bool)nullable));
+        return MAKE_STATUS(
+            s->add_field(std::make_shared<FieldSchema>(name, DataType::BOOL, (bool)nullable)));
     }
 }
 
-void zvec_schema_add_field_int32(zvec_schema_t schema, const char *name, int nullable,
-                                 int with_invert_index) {
-    if (!schema)
-        return;
+zvec_status_t zvec_schema_add_field_int32(zvec_schema_t schema, const char *name, int nullable,
+                                          int with_invert_index) {
+    if (!schema || !name) {
+        zvec_status_t st = {1, "null schema or field name"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *s = static_cast<CollectionSchema *>(schema);
     if (with_invert_index) {
-        s->add_field(std::make_shared<FieldSchema>(name, DataType::INT32, (bool)nullable,
-                                                   std::make_shared<InvertIndexParams>(true)));
+        return MAKE_STATUS(s->add_field(std::make_shared<FieldSchema>(
+            name, DataType::INT32, (bool)nullable, std::make_shared<InvertIndexParams>(true))));
     } else {
-        s->add_field(std::make_shared<FieldSchema>(name, DataType::INT32, (bool)nullable));
+        return MAKE_STATUS(
+            s->add_field(std::make_shared<FieldSchema>(name, DataType::INT32, (bool)nullable)));
     }
 }
 
-void zvec_schema_add_field_uint32(zvec_schema_t schema, const char *name, int nullable,
-                                  int with_invert_index) {
-    if (!schema)
-        return;
+zvec_status_t zvec_schema_add_field_uint32(zvec_schema_t schema, const char *name, int nullable,
+                                           int with_invert_index) {
+    if (!schema || !name) {
+        zvec_status_t st = {1, "null schema or field name"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *s = static_cast<CollectionSchema *>(schema);
     if (with_invert_index) {
-        s->add_field(std::make_shared<FieldSchema>(name, DataType::UINT32, (bool)nullable,
-                                                   std::make_shared<InvertIndexParams>(true)));
+        return MAKE_STATUS(s->add_field(std::make_shared<FieldSchema>(
+            name, DataType::UINT32, (bool)nullable, std::make_shared<InvertIndexParams>(true))));
     } else {
-        s->add_field(std::make_shared<FieldSchema>(name, DataType::UINT32, (bool)nullable));
+        return MAKE_STATUS(
+            s->add_field(std::make_shared<FieldSchema>(name, DataType::UINT32, (bool)nullable)));
     }
 }
 
-void zvec_schema_add_field_uint64(zvec_schema_t schema, const char *name, int nullable,
-                                  int with_invert_index) {
-    if (!schema)
-        return;
+zvec_status_t zvec_schema_add_field_uint64(zvec_schema_t schema, const char *name, int nullable,
+                                           int with_invert_index) {
+    if (!schema || !name) {
+        zvec_status_t st = {1, "null schema or field name"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *s = static_cast<CollectionSchema *>(schema);
     if (with_invert_index) {
-        s->add_field(std::make_shared<FieldSchema>(name, DataType::UINT64, (bool)nullable,
-                                                   std::make_shared<InvertIndexParams>(true)));
+        return MAKE_STATUS(s->add_field(std::make_shared<FieldSchema>(
+            name, DataType::UINT64, (bool)nullable, std::make_shared<InvertIndexParams>(true))));
     } else {
-        s->add_field(std::make_shared<FieldSchema>(name, DataType::UINT64, (bool)nullable));
+        return MAKE_STATUS(
+            s->add_field(std::make_shared<FieldSchema>(name, DataType::UINT64, (bool)nullable)));
     }
 }
 
-void zvec_schema_add_field_vector_fp32(zvec_schema_t schema, const char *name, uint32_t dimension,
-                                       uint32_t metric_type) {
-    if (!schema)
-        return;
+zvec_status_t zvec_schema_add_field_vector_fp32(zvec_schema_t schema, const char *name,
+                                                uint32_t dimension, uint32_t metric_type) {
+    if (!schema || !name) {
+        zvec_status_t st = {1, "null schema or field name"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *s = static_cast<CollectionSchema *>(schema);
-    s->add_field(std::make_shared<FieldSchema>(
+    return MAKE_STATUS(s->add_field(std::make_shared<FieldSchema>(
         name, DataType::VECTOR_FP32, dimension, false,
-        std::make_shared<HnswIndexParams>(to_metric_type(metric_type))));
+        std::make_shared<HnswIndexParams>(to_metric_type(metric_type)))));
 }
 
-void zvec_schema_add_field_vector_fp64(zvec_schema_t schema, const char *name, uint32_t dimension,
-                                       uint32_t metric_type) {
-    if (!schema)
-        return;
+zvec_status_t zvec_schema_add_field_vector_fp64(zvec_schema_t schema, const char *name,
+                                                uint32_t dimension, uint32_t metric_type) {
+    if (!schema || !name) {
+        zvec_status_t st = {1, "null schema or field name"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *s = static_cast<CollectionSchema *>(schema);
-    s->add_field(std::make_shared<FieldSchema>(
+    return MAKE_STATUS(s->add_field(std::make_shared<FieldSchema>(
         name, DataType::VECTOR_FP64, dimension, false,
-        std::make_shared<HnswIndexParams>(to_metric_type(metric_type))));
+        std::make_shared<HnswIndexParams>(to_metric_type(metric_type)))));
 }
 
-void zvec_schema_add_field_sparse_vector_fp32(zvec_schema_t schema, const char *name,
-                                              uint32_t metric_type) {
-    if (!schema)
-        return;
+zvec_status_t zvec_schema_add_field_sparse_vector_fp32(zvec_schema_t schema, const char *name,
+                                                       uint32_t metric_type) {
+    if (!schema || !name) {
+        zvec_status_t st = {1, "null schema or field name"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *s = static_cast<CollectionSchema *>(schema);
-    s->add_field(std::make_shared<FieldSchema>(
+    return MAKE_STATUS(s->add_field(std::make_shared<FieldSchema>(
         name, DataType::SPARSE_VECTOR_FP32, 0, false,
-        std::make_shared<HnswIndexParams>(to_metric_type(metric_type))));
+        std::make_shared<HnswIndexParams>(to_metric_type(metric_type)))));
 }
 
-void zvec_schema_add_field_vector_int8(zvec_schema_t schema, const char *name, uint32_t dimension,
-                                       uint32_t metric_type) {
-    if (!schema)
-        return;
+zvec_status_t zvec_schema_add_field_vector_int8(zvec_schema_t schema, const char *name,
+                                                uint32_t dimension, uint32_t metric_type) {
+    if (!schema || !name) {
+        zvec_status_t st = {1, "null schema or field name"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *s = static_cast<CollectionSchema *>(schema);
-    s->add_field(std::make_shared<FieldSchema>(
+    return MAKE_STATUS(s->add_field(std::make_shared<FieldSchema>(
         name, DataType::VECTOR_INT8, dimension, false,
-        std::make_shared<HnswIndexParams>(to_metric_type(metric_type))));
+        std::make_shared<HnswIndexParams>(to_metric_type(metric_type)))));
 }
 
-void zvec_schema_add_field_vector_fp16(zvec_schema_t schema, const char *name, uint32_t dimension,
-                                       uint32_t metric_type) {
-    if (!schema)
-        return;
+zvec_status_t zvec_schema_add_field_vector_fp16(zvec_schema_t schema, const char *name,
+                                                uint32_t dimension, uint32_t metric_type) {
+    if (!schema || !name) {
+        zvec_status_t st = {1, "null schema or field name"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *s = static_cast<CollectionSchema *>(schema);
-    s->add_field(std::make_shared<FieldSchema>(
+    return MAKE_STATUS(s->add_field(std::make_shared<FieldSchema>(
         name, DataType::VECTOR_FP16, dimension, false,
-        std::make_shared<HnswIndexParams>(to_metric_type(metric_type))));
+        std::make_shared<HnswIndexParams>(to_metric_type(metric_type)))));
 }
 
-void zvec_schema_add_field_vector_int4(zvec_schema_t schema, const char *name, uint32_t dimension,
-                                       uint32_t metric_type) {
-    if (!schema)
-        return;
+zvec_status_t zvec_schema_add_field_vector_int4(zvec_schema_t schema, const char *name,
+                                                uint32_t dimension, uint32_t metric_type) {
+    if (!schema || !name) {
+        zvec_status_t st = {1, "null schema or field name"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *s = static_cast<CollectionSchema *>(schema);
-    s->add_field(std::make_shared<FieldSchema>(
+    return MAKE_STATUS(s->add_field(std::make_shared<FieldSchema>(
         name, DataType::VECTOR_INT4, dimension, false,
-        std::make_shared<HnswIndexParams>(to_metric_type(metric_type))));
+        std::make_shared<HnswIndexParams>(to_metric_type(metric_type)))));
 }
 
-void zvec_schema_add_field_vector_int16(zvec_schema_t schema, const char *name, uint32_t dimension,
-                                        uint32_t metric_type) {
-    if (!schema)
-        return;
+zvec_status_t zvec_schema_add_field_vector_int16(zvec_schema_t schema, const char *name,
+                                                 uint32_t dimension, uint32_t metric_type) {
+    if (!schema || !name) {
+        zvec_status_t st = {1, "null schema or field name"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *s = static_cast<CollectionSchema *>(schema);
-    s->add_field(std::make_shared<FieldSchema>(
+    return MAKE_STATUS(s->add_field(std::make_shared<FieldSchema>(
         name, DataType::VECTOR_INT16, dimension, false,
-        std::make_shared<HnswIndexParams>(to_metric_type(metric_type))));
+        std::make_shared<HnswIndexParams>(to_metric_type(metric_type)))));
 }
 
-void zvec_schema_add_field_vector_binary32(zvec_schema_t schema, const char *name,
-                                           uint32_t dimension, uint32_t metric_type) {
-    if (!schema)
-        return;
+zvec_status_t zvec_schema_add_field_vector_binary32(zvec_schema_t schema, const char *name,
+                                                    uint32_t dimension, uint32_t metric_type) {
+    if (!schema || !name) {
+        zvec_status_t st = {1, "null schema or field name"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *s = static_cast<CollectionSchema *>(schema);
-    s->add_field(std::make_shared<FieldSchema>(
+    return MAKE_STATUS(s->add_field(std::make_shared<FieldSchema>(
         name, DataType::VECTOR_BINARY32, dimension, false,
-        std::make_shared<HnswIndexParams>(to_metric_type(metric_type))));
+        std::make_shared<HnswIndexParams>(to_metric_type(metric_type)))));
 }
 
-void zvec_schema_add_field_vector_binary64(zvec_schema_t schema, const char *name,
-                                           uint32_t dimension, uint32_t metric_type) {
-    if (!schema)
-        return;
+zvec_status_t zvec_schema_add_field_vector_binary64(zvec_schema_t schema, const char *name,
+                                                    uint32_t dimension, uint32_t metric_type) {
+    if (!schema || !name) {
+        zvec_status_t st = {1, "null schema or field name"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *s = static_cast<CollectionSchema *>(schema);
-    s->add_field(std::make_shared<FieldSchema>(
+    return MAKE_STATUS(s->add_field(std::make_shared<FieldSchema>(
         name, DataType::VECTOR_BINARY64, dimension, false,
-        std::make_shared<HnswIndexParams>(to_metric_type(metric_type))));
+        std::make_shared<HnswIndexParams>(to_metric_type(metric_type)))));
 }
 
-void zvec_schema_add_field_sparse_vector_fp16(zvec_schema_t schema, const char *name,
-                                              uint32_t metric_type) {
-    if (!schema)
-        return;
+zvec_status_t zvec_schema_add_field_sparse_vector_fp16(zvec_schema_t schema, const char *name,
+                                                       uint32_t metric_type) {
+    if (!schema || !name) {
+        zvec_status_t st = {1, "null schema or field name"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *s = static_cast<CollectionSchema *>(schema);
-    s->add_field(std::make_shared<FieldSchema>(
+    return MAKE_STATUS(s->add_field(std::make_shared<FieldSchema>(
         name, DataType::SPARSE_VECTOR_FP16, 0, false,
-        std::make_shared<HnswIndexParams>(to_metric_type(metric_type))));
+        std::make_shared<HnswIndexParams>(to_metric_type(metric_type)))));
 }
 
-void zvec_schema_add_field_binary(zvec_schema_t schema, const char *name, int nullable) {
-    if (!schema)
-        return;
+zvec_status_t zvec_schema_add_field_binary(zvec_schema_t schema, const char *name, int nullable) {
+    if (!schema || !name) {
+        zvec_status_t st = {1, "null schema or field name"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *s = static_cast<CollectionSchema *>(schema);
-    s->add_field(std::make_shared<FieldSchema>(name, DataType::BINARY, (bool)nullable));
+    return MAKE_STATUS(
+        s->add_field(std::make_shared<FieldSchema>(name, DataType::BINARY, (bool)nullable)));
 }
 
-void zvec_schema_add_field_array_string(zvec_schema_t schema, const char *name, int nullable) {
-    if (!schema)
-        return;
+zvec_status_t zvec_schema_add_field_array_string(zvec_schema_t schema, const char *name,
+                                                 int nullable) {
+    if (!schema || !name) {
+        zvec_status_t st = {1, "null schema or field name"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *s = static_cast<CollectionSchema *>(schema);
-    s->add_field(std::make_shared<FieldSchema>(name, DataType::ARRAY_STRING, (bool)nullable));
+    return MAKE_STATUS(
+        s->add_field(std::make_shared<FieldSchema>(name, DataType::ARRAY_STRING, (bool)nullable)));
 }
 
-void zvec_schema_add_field_array_bool(zvec_schema_t schema, const char *name, int nullable) {
-    if (!schema)
-        return;
+zvec_status_t zvec_schema_add_field_array_bool(zvec_schema_t schema, const char *name,
+                                               int nullable) {
+    if (!schema || !name) {
+        zvec_status_t st = {1, "null schema or field name"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *s = static_cast<CollectionSchema *>(schema);
-    s->add_field(std::make_shared<FieldSchema>(name, DataType::ARRAY_BOOL, (bool)nullable));
+    return MAKE_STATUS(
+        s->add_field(std::make_shared<FieldSchema>(name, DataType::ARRAY_BOOL, (bool)nullable)));
 }
 
-void zvec_schema_add_field_array_int32(zvec_schema_t schema, const char *name, int nullable) {
-    if (!schema)
-        return;
+zvec_status_t zvec_schema_add_field_array_int32(zvec_schema_t schema, const char *name,
+                                                int nullable) {
+    if (!schema || !name) {
+        zvec_status_t st = {1, "null schema or field name"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *s = static_cast<CollectionSchema *>(schema);
-    s->add_field(std::make_shared<FieldSchema>(name, DataType::ARRAY_INT32, (bool)nullable));
+    return MAKE_STATUS(
+        s->add_field(std::make_shared<FieldSchema>(name, DataType::ARRAY_INT32, (bool)nullable)));
 }
 
-void zvec_schema_add_field_array_int64(zvec_schema_t schema, const char *name, int nullable) {
-    if (!schema)
-        return;
+zvec_status_t zvec_schema_add_field_array_int64(zvec_schema_t schema, const char *name,
+                                                int nullable) {
+    if (!schema || !name) {
+        zvec_status_t st = {1, "null schema or field name"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *s = static_cast<CollectionSchema *>(schema);
-    s->add_field(std::make_shared<FieldSchema>(name, DataType::ARRAY_INT64, (bool)nullable));
+    return MAKE_STATUS(
+        s->add_field(std::make_shared<FieldSchema>(name, DataType::ARRAY_INT64, (bool)nullable)));
 }
 
-void zvec_schema_add_field_array_uint32(zvec_schema_t schema, const char *name, int nullable) {
-    if (!schema)
-        return;
+zvec_status_t zvec_schema_add_field_array_uint32(zvec_schema_t schema, const char *name,
+                                                 int nullable) {
+    if (!schema || !name) {
+        zvec_status_t st = {1, "null schema or field name"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *s = static_cast<CollectionSchema *>(schema);
-    s->add_field(std::make_shared<FieldSchema>(name, DataType::ARRAY_UINT32, (bool)nullable));
+    return MAKE_STATUS(
+        s->add_field(std::make_shared<FieldSchema>(name, DataType::ARRAY_UINT32, (bool)nullable)));
 }
 
-void zvec_schema_add_field_array_uint64(zvec_schema_t schema, const char *name, int nullable) {
-    if (!schema)
-        return;
+zvec_status_t zvec_schema_add_field_array_uint64(zvec_schema_t schema, const char *name,
+                                                 int nullable) {
+    if (!schema || !name) {
+        zvec_status_t st = {1, "null schema or field name"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *s = static_cast<CollectionSchema *>(schema);
-    s->add_field(std::make_shared<FieldSchema>(name, DataType::ARRAY_UINT64, (bool)nullable));
+    return MAKE_STATUS(
+        s->add_field(std::make_shared<FieldSchema>(name, DataType::ARRAY_UINT64, (bool)nullable)));
 }
 
-void zvec_schema_add_field_array_float(zvec_schema_t schema, const char *name, int nullable) {
-    if (!schema)
-        return;
+zvec_status_t zvec_schema_add_field_array_float(zvec_schema_t schema, const char *name,
+                                                int nullable) {
+    if (!schema || !name) {
+        zvec_status_t st = {1, "null schema or field name"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *s = static_cast<CollectionSchema *>(schema);
-    s->add_field(std::make_shared<FieldSchema>(name, DataType::ARRAY_FLOAT, (bool)nullable));
+    return MAKE_STATUS(
+        s->add_field(std::make_shared<FieldSchema>(name, DataType::ARRAY_FLOAT, (bool)nullable)));
 }
 
-void zvec_schema_add_field_array_double(zvec_schema_t schema, const char *name, int nullable) {
-    if (!schema)
-        return;
+zvec_status_t zvec_schema_add_field_array_double(zvec_schema_t schema, const char *name,
+                                                 int nullable) {
+    if (!schema || !name) {
+        zvec_status_t st = {1, "null schema or field name"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *s = static_cast<CollectionSchema *>(schema);
-    s->add_field(std::make_shared<FieldSchema>(name, DataType::ARRAY_DOUBLE, (bool)nullable));
+    return MAKE_STATUS(
+        s->add_field(std::make_shared<FieldSchema>(name, DataType::ARRAY_DOUBLE, (bool)nullable)));
 }
 
 // --- Collection ---
@@ -1384,7 +1490,11 @@ static int from_index_type(IndexType t) {
 }
 
 zvec_index_params_t zvec_index_params_create(int index_type, int metric_type) {
-    auto *holder = new IndexParamsHolder(to_index_type(index_type), to_metric_type(metric_type));
+    IndexType type = to_index_type(index_type);
+    if (type == IndexType::UNDEFINED) {
+        return nullptr;
+    }
+    auto *holder = new IndexParamsHolder(type, to_metric_type(metric_type));
     return static_cast<zvec_index_params_t>(holder);
 }
 
@@ -1394,62 +1504,87 @@ void zvec_index_params_free(zvec_index_params_t params) {
     delete static_cast<IndexParamsHolder *>(params);
 }
 
-void zvec_index_params_set_hnsw(zvec_index_params_t params, int m, int ef_construction,
-                                int quantize_type, int use_contiguous_memory) {
-    if (!params)
-        return;
+zvec_status_t zvec_index_params_set_hnsw(zvec_index_params_t params, int m, int ef_construction,
+                                         int quantize_type, int use_contiguous_memory) {
+    if (!params) {
+        zvec_status_t st = {1, "null handle"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *h = static_cast<IndexParamsHolder *>(params);
     h->hnsw_m_ = m;
     h->hnsw_ef_construction_ = ef_construction;
     h->quantize_type_ = to_quantize_type(quantize_type);
     h->hnsw_use_contiguous_memory_ = (bool)use_contiguous_memory;
+    return ok_status();
 }
 
-void zvec_index_params_set_flat(zvec_index_params_t params, int quantize_type) {
-    if (!params)
-        return;
+zvec_status_t zvec_index_params_set_flat(zvec_index_params_t params, int quantize_type) {
+    if (!params) {
+        zvec_status_t st = {1, "null handle"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *h = static_cast<IndexParamsHolder *>(params);
     h->quantize_type_ = to_quantize_type(quantize_type);
+    return ok_status();
 }
 
-void zvec_index_params_set_ivf(zvec_index_params_t params, int n_list, int n_iters, int use_soar,
-                               int quantize_type) {
-    if (!params)
-        return;
+zvec_status_t zvec_index_params_set_ivf(zvec_index_params_t params, int n_list, int n_iters,
+                                        int use_soar, int quantize_type) {
+    if (!params) {
+        zvec_status_t st = {1, "null handle"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *h = static_cast<IndexParamsHolder *>(params);
     h->ivf_n_list_ = n_list;
     h->ivf_n_iters_ = n_iters;
     h->ivf_use_soar_ = (bool)use_soar;
     h->quantize_type_ = to_quantize_type(quantize_type);
+    return ok_status();
 }
 
-void zvec_index_params_set_hnsw_rabitq(zvec_index_params_t params, int total_bits, int num_clusters,
-                                       int m, int ef_construction, int sample_count) {
-    if (!params)
-        return;
+zvec_status_t zvec_index_params_set_hnsw_rabitq(zvec_index_params_t params, int total_bits,
+                                                int num_clusters, int m, int ef_construction,
+                                                int sample_count) {
+    if (!params) {
+        zvec_status_t st = {1, "null handle"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *h = static_cast<IndexParamsHolder *>(params);
     h->rabitq_total_bits_ = total_bits;
     h->rabitq_num_clusters_ = num_clusters;
     h->hnsw_m_ = m;
     h->hnsw_ef_construction_ = ef_construction;
     h->rabitq_sample_count_ = sample_count;
+    return ok_status();
 }
 
-void zvec_index_params_set_ivf_rabitq(zvec_index_params_t params, int nlist, int total_bits,
-                                      int sample_count) {
-    if (!params)
-        return;
+zvec_status_t zvec_index_params_set_ivf_rabitq(zvec_index_params_t params, int nlist,
+                                               int total_bits, int sample_count) {
+    if (!params) {
+        zvec_status_t st = {1, "null handle"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *h = static_cast<IndexParamsHolder *>(params);
     h->ivf_rabitq_nlist_ = nlist;
     h->rabitq_total_bits_ = total_bits;
     h->rabitq_sample_count_ = sample_count;
+    return ok_status();
 }
 
-void zvec_index_params_set_vamana(zvec_index_params_t params, int max_degree, int search_list_size,
-                                  float alpha, int saturate_graph, int use_contiguous_memory,
-                                  int use_id_map, int quantize_type) {
-    if (!params)
-        return;
+zvec_status_t zvec_index_params_set_vamana(zvec_index_params_t params, int max_degree,
+                                           int search_list_size, float alpha, int saturate_graph,
+                                           int use_contiguous_memory, int use_id_map,
+                                           int quantize_type) {
+    if (!params) {
+        zvec_status_t st = {1, "null handle"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *h = static_cast<IndexParamsHolder *>(params);
     h->vamana_max_degree_ = max_degree;
     h->vamana_search_list_size_ = search_list_size;
@@ -1458,28 +1593,42 @@ void zvec_index_params_set_vamana(zvec_index_params_t params, int max_degree, in
     h->vamana_use_contiguous_memory_ = (bool)use_contiguous_memory;
     h->vamana_use_id_map_ = (bool)use_id_map;
     h->quantize_type_ = to_quantize_type(quantize_type);
+    return ok_status();
 }
 
-void zvec_index_params_set_vamana_two_pass_build(zvec_index_params_t params, int two_pass_build) {
-    if (!params)
-        return;
+zvec_status_t zvec_index_params_set_vamana_two_pass_build(zvec_index_params_t params,
+                                                          int two_pass_build) {
+    if (!params) {
+        zvec_status_t st = {1, "null handle"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     static_cast<IndexParamsHolder *>(params)->vamana_two_pass_build_ = (two_pass_build != 0);
+    return ok_status();
 }
 
-void zvec_index_params_set_diskann(zvec_index_params_t params, int max_degree, int list_size,
-                                   int pq_chunk_num) {
-    if (!params)
-        return;
+zvec_status_t zvec_index_params_set_diskann(zvec_index_params_t params, int max_degree,
+                                            int list_size, int pq_chunk_num) {
+    if (!params) {
+        zvec_status_t st = {1, "null handle"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *h = static_cast<IndexParamsHolder *>(params);
     h->diskann_max_degree_ = max_degree;
     h->diskann_list_size_ = list_size;
     h->diskann_pq_chunk_num_ = pq_chunk_num;
+    return ok_status();
 }
 
-void zvec_index_params_set_fts(zvec_index_params_t params, const char *tokenizer_name,
-                               const char **filters, int filter_count, const char *extra_params) {
-    if (!params)
-        return;
+zvec_status_t zvec_index_params_set_fts(zvec_index_params_t params, const char *tokenizer_name,
+                                        const char **filters, int filter_count,
+                                        const char *extra_params) {
+    if (!params) {
+        zvec_status_t st = {1, "null handle"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *h = static_cast<IndexParamsHolder *>(params);
     if (tokenizer_name && tokenizer_name[0] != '\0') {
         h->fts_tokenizer_name_ = tokenizer_name;
@@ -1493,36 +1642,54 @@ void zvec_index_params_set_fts(zvec_index_params_t params, const char *tokenizer
     if (extra_params) {
         h->fts_extra_params_ = extra_params;
     }
+    return ok_status();
 }
 
-void zvec_index_params_set_invert(zvec_index_params_t params, int enable_range,
-                                  int enable_wildcard) {
-    if (!params)
-        return;
+zvec_status_t zvec_index_params_set_invert(zvec_index_params_t params, int enable_range,
+                                           int enable_wildcard) {
+    if (!params) {
+        zvec_status_t st = {1, "null handle"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *h = static_cast<IndexParamsHolder *>(params);
     h->invert_enable_range_ = (bool)enable_range;
     h->invert_enable_wildcard_ = (bool)enable_wildcard;
+    return ok_status();
 }
 
-void zvec_index_params_set_quantize_type(zvec_index_params_t params, int quantize_type) {
-    if (!params)
-        return;
+zvec_status_t zvec_index_params_set_quantize_type(zvec_index_params_t params, int quantize_type) {
+    if (!params) {
+        zvec_status_t st = {1, "null handle"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *h = static_cast<IndexParamsHolder *>(params);
     h->quantize_type_ = to_quantize_type(quantize_type);
+    return ok_status();
 }
 
-void zvec_index_params_set_quantizer_enable_rotate(zvec_index_params_t params, int enable_rotate) {
-    if (!params)
-        return;
+zvec_status_t zvec_index_params_set_quantizer_enable_rotate(zvec_index_params_t params,
+                                                            int enable_rotate) {
+    if (!params) {
+        zvec_status_t st = {1, "null handle"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *h = static_cast<IndexParamsHolder *>(params);
     h->quantizer_enable_rotate_ = (bool)enable_rotate;
+    return ok_status();
 }
 
-void zvec_index_params_set_metric_type(zvec_index_params_t params, int metric_type) {
-    if (!params)
-        return;
+zvec_status_t zvec_index_params_set_metric_type(zvec_index_params_t params, int metric_type) {
+    if (!params) {
+        zvec_status_t st = {1, "null handle"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
     auto *h = static_cast<IndexParamsHolder *>(params);
     h->metric_type_ = to_metric_type(metric_type);
+    return ok_status();
 }
 
 zvec_status_t zvec_collection_create_index(zvec_collection_t coll, const char *field_name,

@@ -28,7 +28,7 @@ class ZVecSchema
     private FFI\CData $handle;
 
     /**
-     * @throws ZVecException On FFI error
+     * @throws ZVecException When $name is empty
      */
     public function __construct(string $name)
     {
@@ -54,7 +54,6 @@ class ZVecSchema
 
     /**
      * @return self For method chaining
-     * @throws ZVecException On FFI error
      */
     public function setMaxDocCountPerSegment(int $count): self
     {
@@ -68,7 +67,7 @@ class ZVecSchema
      */
     public function addInt64(string $name, bool $nullable = false, bool $withInvertIndex = false): self
     {
-        self::ffi()->zvec_schema_add_field_int64($this->handle, $name, $nullable ? 1 : 0, $withInvertIndex ? 1 : 0);
+        ZVec::checkStatus(self::ffi()->zvec_schema_add_field_int64($this->handle, $name, $nullable ? 1 : 0, $withInvertIndex ? 1 : 0));
         return $this;
     }
 
@@ -96,7 +95,7 @@ class ZVecSchema
         ?ZVecIndexParams $indexParams = null,
     ): self {
         if ($indexParams === null) {
-            self::ffi()->zvec_schema_add_field_string($this->handle, $name, $nullable ? 1 : 0, $withInvertIndex ? 1 : 0);
+            ZVec::checkStatus(self::ffi()->zvec_schema_add_field_string($this->handle, $name, $nullable ? 1 : 0, $withInvertIndex ? 1 : 0));
             return $this;
         }
         if ($withInvertIndex) {
@@ -117,7 +116,7 @@ class ZVecSchema
      */
     public function addFloat(string $name, bool $nullable = true): self
     {
-        self::ffi()->zvec_schema_add_field_float($this->handle, $name, $nullable ? 1 : 0);
+        ZVec::checkStatus(self::ffi()->zvec_schema_add_field_float($this->handle, $name, $nullable ? 1 : 0));
         return $this;
     }
 
@@ -127,7 +126,7 @@ class ZVecSchema
      */
     public function addDouble(string $name, bool $nullable = true): self
     {
-        self::ffi()->zvec_schema_add_field_double($this->handle, $name, $nullable ? 1 : 0);
+        ZVec::checkStatus(self::ffi()->zvec_schema_add_field_double($this->handle, $name, $nullable ? 1 : 0));
         return $this;
     }
 
@@ -137,7 +136,7 @@ class ZVecSchema
      */
     public function addBool(string $name, bool $nullable = false, bool $withInvertIndex = false): self
     {
-        self::ffi()->zvec_schema_add_field_bool($this->handle, $name, $nullable ? 1 : 0, $withInvertIndex ? 1 : 0);
+        ZVec::checkStatus(self::ffi()->zvec_schema_add_field_bool($this->handle, $name, $nullable ? 1 : 0, $withInvertIndex ? 1 : 0));
         return $this;
     }
 
@@ -147,7 +146,7 @@ class ZVecSchema
      */
     public function addInt32(string $name, bool $nullable = false, bool $withInvertIndex = false): self
     {
-        self::ffi()->zvec_schema_add_field_int32($this->handle, $name, $nullable ? 1 : 0, $withInvertIndex ? 1 : 0);
+        ZVec::checkStatus(self::ffi()->zvec_schema_add_field_int32($this->handle, $name, $nullable ? 1 : 0, $withInvertIndex ? 1 : 0));
         return $this;
     }
 
@@ -157,7 +156,7 @@ class ZVecSchema
      */
     public function addUint32(string $name, bool $nullable = false, bool $withInvertIndex = false): self
     {
-        self::ffi()->zvec_schema_add_field_uint32($this->handle, $name, $nullable ? 1 : 0, $withInvertIndex ? 1 : 0);
+        ZVec::checkStatus(self::ffi()->zvec_schema_add_field_uint32($this->handle, $name, $nullable ? 1 : 0, $withInvertIndex ? 1 : 0));
         return $this;
     }
 
@@ -167,7 +166,7 @@ class ZVecSchema
      */
     public function addUint64(string $name, bool $nullable = false, bool $withInvertIndex = false): self
     {
-        self::ffi()->zvec_schema_add_field_uint64($this->handle, $name, $nullable ? 1 : 0, $withInvertIndex ? 1 : 0);
+        ZVec::checkStatus(self::ffi()->zvec_schema_add_field_uint64($this->handle, $name, $nullable ? 1 : 0, $withInvertIndex ? 1 : 0));
         return $this;
     }
 
@@ -235,7 +234,7 @@ class ZVecSchema
         if ($dimension <= 0) {
             throw new ZVecException("Dimension must be a positive integer, got: {$dimension}");
         }
-        self::ffi()->zvec_schema_add_field_vector_fp32($this->handle, $name, $dimension, $metricType);
+        ZVec::checkStatus(self::ffi()->zvec_schema_add_field_vector_fp32($this->handle, $name, $dimension, $metricType));
         return $this;
     }
 
@@ -248,7 +247,7 @@ class ZVecSchema
         if ($dimension <= 0) {
             throw new ZVecException("Dimension must be a positive integer, got: {$dimension}");
         }
-        self::ffi()->zvec_schema_add_field_vector_fp64($this->handle, $name, $dimension, $metricType);
+        ZVec::checkStatus(self::ffi()->zvec_schema_add_field_vector_fp64($this->handle, $name, $dimension, $metricType));
         return $this;
     }
 
@@ -258,7 +257,7 @@ class ZVecSchema
      */
     public function addSparseVectorFp32(string $name, int $metricType = self::METRIC_IP): self
     {
-        self::ffi()->zvec_schema_add_field_sparse_vector_fp32($this->handle, $name, $metricType);
+        ZVec::checkStatus(self::ffi()->zvec_schema_add_field_sparse_vector_fp32($this->handle, $name, $metricType));
         return $this;
     }
 
@@ -271,7 +270,7 @@ class ZVecSchema
         if ($dimension <= 0) {
             throw new ZVecException("Dimension must be a positive integer, got: {$dimension}");
         }
-        self::ffi()->zvec_schema_add_field_vector_int8($this->handle, $name, $dimension, $metricType);
+        ZVec::checkStatus(self::ffi()->zvec_schema_add_field_vector_int8($this->handle, $name, $dimension, $metricType));
         return $this;
     }
 
@@ -284,7 +283,7 @@ class ZVecSchema
         if ($dimension <= 0) {
             throw new ZVecException("Dimension must be a positive integer, got: {$dimension}");
         }
-        self::ffi()->zvec_schema_add_field_vector_fp16($this->handle, $name, $dimension, $metricType);
+        ZVec::checkStatus(self::ffi()->zvec_schema_add_field_vector_fp16($this->handle, $name, $dimension, $metricType));
         return $this;
     }
 
@@ -297,7 +296,7 @@ class ZVecSchema
         if ($dimension <= 0) {
             throw new ZVecException("Dimension must be a positive integer, got: {$dimension}");
         }
-        self::ffi()->zvec_schema_add_field_vector_int4($this->handle, $name, $dimension, $metricType);
+        ZVec::checkStatus(self::ffi()->zvec_schema_add_field_vector_int4($this->handle, $name, $dimension, $metricType));
         return $this;
     }
 
@@ -310,7 +309,7 @@ class ZVecSchema
         if ($dimension <= 0) {
             throw new ZVecException("Dimension must be a positive integer, got: {$dimension}");
         }
-        self::ffi()->zvec_schema_add_field_vector_int16($this->handle, $name, $dimension, $metricType);
+        ZVec::checkStatus(self::ffi()->zvec_schema_add_field_vector_int16($this->handle, $name, $dimension, $metricType));
         return $this;
     }
 
@@ -323,7 +322,7 @@ class ZVecSchema
         if ($dimension <= 0) {
             throw new ZVecException("Dimension must be a positive integer, got: {$dimension}");
         }
-        self::ffi()->zvec_schema_add_field_vector_binary32($this->handle, $name, $dimension, $metricType);
+        ZVec::checkStatus(self::ffi()->zvec_schema_add_field_vector_binary32($this->handle, $name, $dimension, $metricType));
         return $this;
     }
 
@@ -336,7 +335,7 @@ class ZVecSchema
         if ($dimension <= 0) {
             throw new ZVecException("Dimension must be a positive integer, got: {$dimension}");
         }
-        self::ffi()->zvec_schema_add_field_vector_binary64($this->handle, $name, $dimension, $metricType);
+        ZVec::checkStatus(self::ffi()->zvec_schema_add_field_vector_binary64($this->handle, $name, $dimension, $metricType));
         return $this;
     }
 
@@ -346,7 +345,7 @@ class ZVecSchema
      */
     public function addSparseVectorFp16(string $name, int $metricType = self::METRIC_IP): self
     {
-        self::ffi()->zvec_schema_add_field_sparse_vector_fp16($this->handle, $name, $metricType);
+        ZVec::checkStatus(self::ffi()->zvec_schema_add_field_sparse_vector_fp16($this->handle, $name, $metricType));
         return $this;
     }
 
@@ -368,7 +367,7 @@ class ZVecSchema
      */
     public function addBinary(string $name, bool $nullable = true): self
     {
-        self::ffi()->zvec_schema_add_field_binary($this->handle, $name, $nullable ? 1 : 0);
+        ZVec::checkStatus(self::ffi()->zvec_schema_add_field_binary($this->handle, $name, $nullable ? 1 : 0));
         return $this;
     }
 
@@ -390,7 +389,7 @@ class ZVecSchema
      */
     public function addArrayString(string $name, bool $nullable = true): self
     {
-        self::ffi()->zvec_schema_add_field_array_string($this->handle, $name, $nullable ? 1 : 0);
+        ZVec::checkStatus(self::ffi()->zvec_schema_add_field_array_string($this->handle, $name, $nullable ? 1 : 0));
         return $this;
     }
 
@@ -412,7 +411,7 @@ class ZVecSchema
      */
     public function addArrayBool(string $name, bool $nullable = true): self
     {
-        self::ffi()->zvec_schema_add_field_array_bool($this->handle, $name, $nullable ? 1 : 0);
+        ZVec::checkStatus(self::ffi()->zvec_schema_add_field_array_bool($this->handle, $name, $nullable ? 1 : 0));
         return $this;
     }
 
@@ -434,7 +433,7 @@ class ZVecSchema
      */
     public function addArrayInt32(string $name, bool $nullable = true): self
     {
-        self::ffi()->zvec_schema_add_field_array_int32($this->handle, $name, $nullable ? 1 : 0);
+        ZVec::checkStatus(self::ffi()->zvec_schema_add_field_array_int32($this->handle, $name, $nullable ? 1 : 0));
         return $this;
     }
 
@@ -456,7 +455,7 @@ class ZVecSchema
      */
     public function addArrayInt64(string $name, bool $nullable = true): self
     {
-        self::ffi()->zvec_schema_add_field_array_int64($this->handle, $name, $nullable ? 1 : 0);
+        ZVec::checkStatus(self::ffi()->zvec_schema_add_field_array_int64($this->handle, $name, $nullable ? 1 : 0));
         return $this;
     }
 
@@ -478,7 +477,7 @@ class ZVecSchema
      */
     public function addArrayUint32(string $name, bool $nullable = true): self
     {
-        self::ffi()->zvec_schema_add_field_array_uint32($this->handle, $name, $nullable ? 1 : 0);
+        ZVec::checkStatus(self::ffi()->zvec_schema_add_field_array_uint32($this->handle, $name, $nullable ? 1 : 0));
         return $this;
     }
 
@@ -500,7 +499,7 @@ class ZVecSchema
      */
     public function addArrayUint64(string $name, bool $nullable = true): self
     {
-        self::ffi()->zvec_schema_add_field_array_uint64($this->handle, $name, $nullable ? 1 : 0);
+        ZVec::checkStatus(self::ffi()->zvec_schema_add_field_array_uint64($this->handle, $name, $nullable ? 1 : 0));
         return $this;
     }
 
@@ -522,7 +521,7 @@ class ZVecSchema
      */
     public function addArrayFloat(string $name, bool $nullable = true): self
     {
-        self::ffi()->zvec_schema_add_field_array_float($this->handle, $name, $nullable ? 1 : 0);
+        ZVec::checkStatus(self::ffi()->zvec_schema_add_field_array_float($this->handle, $name, $nullable ? 1 : 0));
         return $this;
     }
 
@@ -544,7 +543,7 @@ class ZVecSchema
      */
     public function addArrayDouble(string $name, bool $nullable = true): self
     {
-        self::ffi()->zvec_schema_add_field_array_double($this->handle, $name, $nullable ? 1 : 0);
+        ZVec::checkStatus(self::ffi()->zvec_schema_add_field_array_double($this->handle, $name, $nullable ? 1 : 0));
         return $this;
     }
 

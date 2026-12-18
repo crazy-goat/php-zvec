@@ -45,6 +45,15 @@ class ZVecIndexParams
         return $this->handle;
     }
 
+    private static function createHandle(int $indexType, int $metricType): FFI\CData
+    {
+        $handle = self::ffi()->zvec_index_params_create($indexType, $metricType);
+        if ($handle === null) {
+            throw new ZVecException("Unsupported index type: {$indexType}");
+        }
+        return $handle;
+    }
+
     /**
      * Create HNSW index params
      *
@@ -64,8 +73,8 @@ class ZVecIndexParams
             throw new ZVecException("efConstruction must be a positive integer, got: {$efConstruction}");
         }
         $ffi = self::ffi();
-        $handle = $ffi->zvec_index_params_create(ZVec::INDEX_TYPE_HNSW, $metricType);
-        $ffi->zvec_index_params_set_hnsw($handle, $m, $efConstruction, $quantizeType, $useContiguousMemory ? 1 : 0);
+        $handle = self::createHandle(ZVec::INDEX_TYPE_HNSW, $metricType);
+        ZVec::checkStatus($ffi->zvec_index_params_set_hnsw($handle, $m, $efConstruction, $quantizeType, $useContiguousMemory ? 1 : 0));
         return new self($handle);
     }
 
@@ -87,8 +96,8 @@ class ZVecIndexParams
             throw new ZVecException("efConstruction must be a positive integer, got: {$efConstruction}");
         }
         $ffi = self::ffi();
-        $handle = $ffi->zvec_index_params_create(ZVec::INDEX_TYPE_HNSW_RABITQ, $metricType);
-        $ffi->zvec_index_params_set_hnsw_rabitq($handle, $totalBits, $numClusters, $m, $efConstruction, $sampleCount);
+        $handle = self::createHandle(ZVec::INDEX_TYPE_HNSW_RABITQ, $metricType);
+        ZVec::checkStatus($ffi->zvec_index_params_set_hnsw_rabitq($handle, $totalBits, $numClusters, $m, $efConstruction, $sampleCount));
         return new self($handle);
     }
 
@@ -102,8 +111,8 @@ class ZVecIndexParams
     public static function forFlat(int $metricType, int $quantizeType = ZVec::QUANTIZE_UNDEFINED): self
     {
         $ffi = self::ffi();
-        $handle = $ffi->zvec_index_params_create(ZVec::INDEX_TYPE_FLAT, $metricType);
-        $ffi->zvec_index_params_set_flat($handle, $quantizeType);
+        $handle = self::createHandle(ZVec::INDEX_TYPE_FLAT, $metricType);
+        ZVec::checkStatus($ffi->zvec_index_params_set_flat($handle, $quantizeType));
         return new self($handle);
     }
 
@@ -125,8 +134,8 @@ class ZVecIndexParams
             throw new ZVecException("nIters must be a positive integer, got: {$nIters}");
         }
         $ffi = self::ffi();
-        $handle = $ffi->zvec_index_params_create(ZVec::INDEX_TYPE_IVF, $metricType);
-        $ffi->zvec_index_params_set_ivf($handle, $nList, $nIters, $useSoar ? 1 : 0, $quantizeType);
+        $handle = self::createHandle(ZVec::INDEX_TYPE_IVF, $metricType);
+        ZVec::checkStatus($ffi->zvec_index_params_set_ivf($handle, $nList, $nIters, $useSoar ? 1 : 0, $quantizeType));
         return new self($handle);
     }
 
@@ -143,7 +152,7 @@ class ZVecIndexParams
      * @param int $totalBits   RaBitQ bits per vector, 1–9 (upstream default 7)
      * @param int $sampleCount Clustering sample count, >= 0
      *
-     * @throws ZVecException On invalid parameter values
+     * @throws ZVecException On invalid parameter values or FFI error
      */
     public static function forIvfRabitq(int $metricType, int $nList = 1024, int $totalBits = 7, int $sampleCount = 0): self
     {
@@ -159,8 +168,8 @@ class ZVecIndexParams
             throw new ZVecException("sampleCount must be >= 0, got: {$sampleCount}");
         }
         $ffi = self::ffi();
-        $handle = $ffi->zvec_index_params_create(ZVec::INDEX_TYPE_IVF_RABITQ, $metricType);
-        $ffi->zvec_index_params_set_ivf_rabitq($handle, $nList, $totalBits, $sampleCount);
+        $handle = self::createHandle(ZVec::INDEX_TYPE_IVF_RABITQ, $metricType);
+        ZVec::checkStatus($ffi->zvec_index_params_set_ivf_rabitq($handle, $nList, $totalBits, $sampleCount));
         return new self($handle);
     }
 
@@ -182,10 +191,10 @@ class ZVecIndexParams
             throw new ZVecException("searchListSize must be a positive integer, got: {$searchListSize}");
         }
         $ffi = self::ffi();
-        $handle = $ffi->zvec_index_params_create(ZVec::INDEX_TYPE_VAMANA, $metricType);
-        $ffi->zvec_index_params_set_vamana($handle, $maxDegree, $searchListSize, $alpha, $saturateGraph ? 1 : 0, $useContiguousMemory ? 1 : 0, $useIdMap ? 1 : 0, $quantizeType);
+        $handle = self::createHandle(ZVec::INDEX_TYPE_VAMANA, $metricType);
+        ZVec::checkStatus($ffi->zvec_index_params_set_vamana($handle, $maxDegree, $searchListSize, $alpha, $saturateGraph ? 1 : 0, $useContiguousMemory ? 1 : 0, $useIdMap ? 1 : 0, $quantizeType));
         if ($twoPassBuild) {
-            $ffi->zvec_index_params_set_vamana_two_pass_build($handle, 1);
+            ZVec::checkStatus($ffi->zvec_index_params_set_vamana_two_pass_build($handle, 1));
         }
         return new self($handle);
     }
@@ -217,10 +226,10 @@ class ZVecIndexParams
             throw new ZVecException("pqChunkNum must be >= 0, got: {$pqChunkNum}");
         }
         $ffi = self::ffi();
-        $handle = $ffi->zvec_index_params_create(ZVec::INDEX_TYPE_DISKANN, $metricType);
-        $ffi->zvec_index_params_set_diskann($handle, $maxDegree, $listSize, $pqChunkNum);
+        $handle = self::createHandle(ZVec::INDEX_TYPE_DISKANN, $metricType);
+        ZVec::checkStatus($ffi->zvec_index_params_set_diskann($handle, $maxDegree, $listSize, $pqChunkNum));
         if ($quantizeType !== ZVec::QUANTIZE_UNDEFINED) {
-            $ffi->zvec_index_params_set_quantize_type($handle, $quantizeType);
+            ZVec::checkStatus($ffi->zvec_index_params_set_quantize_type($handle, $quantizeType));
         }
         return new self($handle);
     }
@@ -236,7 +245,7 @@ class ZVecIndexParams
      * @param string   $extraParams JSON object, e.g. '{"stemmer_lang":"english"}',
      *                              '{"ngram_min":2,"ngram_max":3}', '{"cut_mode":"mix"}'
      *
-     * @throws ZVecException On FFI error
+     * @throws ZVecException On invalid parameters or FFI error
      */
     public static function forFts(string $tokenizer = 'standard', array $filters = ['lowercase'], string $extraParams = ''): self
     {
@@ -249,11 +258,11 @@ class ZVecIndexParams
             }
         }
         $ffi = self::ffi();
-        $handle = $ffi->zvec_index_params_create(ZVec::INDEX_TYPE_FTS, ZVecSchema::METRIC_IP);
+        $handle = self::createHandle(ZVec::INDEX_TYPE_FTS, ZVecSchema::METRIC_IP);
 
         [$arr, $count, $cStrings] = ZVec::toCStringArray($ffi, $filters);
         try {
-            $ffi->zvec_index_params_set_fts($handle, $tokenizer, $arr, $count, $extraParams);
+            ZVec::checkStatus($ffi->zvec_index_params_set_fts($handle, $tokenizer, $arr, $count, $extraParams));
         } finally {
             ZVec::freeCStringArray($cStrings);
         }
@@ -270,8 +279,8 @@ class ZVecIndexParams
     public static function forInvert(bool $enableRange = true, bool $enableWildcard = false): self
     {
         $ffi = self::ffi();
-        $handle = $ffi->zvec_index_params_create(ZVec::INDEX_TYPE_INVERT, ZVecSchema::METRIC_IP);
-        $ffi->zvec_index_params_set_invert($handle, $enableRange ? 1 : 0, $enableWildcard ? 1 : 0);
+        $handle = self::createHandle(ZVec::INDEX_TYPE_INVERT, ZVecSchema::METRIC_IP);
+        ZVec::checkStatus($ffi->zvec_index_params_set_invert($handle, $enableRange ? 1 : 0, $enableWildcard ? 1 : 0));
         return new self($handle);
     }
 
@@ -287,7 +296,7 @@ class ZVecIndexParams
      */
     public function setQuantizerEnableRotate(bool $enableRotate): self
     {
-        self::ffi()->zvec_index_params_set_quantizer_enable_rotate($this->handle, $enableRotate ? 1 : 0);
+        ZVec::checkStatus(self::ffi()->zvec_index_params_set_quantizer_enable_rotate($this->handle, $enableRotate ? 1 : 0));
         return $this;
     }
 

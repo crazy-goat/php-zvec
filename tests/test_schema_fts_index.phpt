@@ -67,8 +67,7 @@ try {
         echo 'both flags: ' . $e->getMessage() . "\n";
     }
 
-    // A duplicate field is reported here, unlike the other add*() methods which
-    // drop the Status from add_field().
+    // A duplicate field is reported here, like every other add*() method (#262).
     try {
         $duplicate = new ZVecSchema('schema_duplicate');
         $duplicate->addString('body');
