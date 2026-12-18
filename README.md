@@ -117,7 +117,7 @@ echo "extension=$(pwd)/modules/zvec.so" >> $(php -r 'echo php_ini_loaded_file();
 php -r 'echo extension_loaded("zvec") ? "zvec extension loaded" : "not loaded";'
 ```
 
-When the extension is loaded, `require_once 'src/ZVec.php'` is a no-op (guard clause skips the FFI implementation), so existing code that uses the global classes works without changes. FFI-only classes stay unavailable in that mode. CI probes this guard, `bin/lint.sh` and one `.phpt` with `zvec.so` loaded from the main `php.ini` on PHP 8.4 and PHP 8.6.
+When the extension is loaded, `require_once 'src/ZVec.php'` is a no-op (guard clause skips the FFI implementation), so existing code that uses the global classes works without changes. FFI-only classes stay unavailable in that mode. CI probes this guard, `bin/lint.sh` and one `.phpt` with `zvec.so` loaded from the main `php.ini` on PHP 8.4 and PHP 8.6. The probe records PASS, FAIL or SKIP for each step: `bin/lint.sh` runs on PHP 8.4 and records SKIP on PHP 8.6, because PHP-CS-Fixer 3.95 supports only up to PHP 8.5.
 
 ## Upgrading from v0.4.x
 

@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- CI probes the real legacy `zvec` extension loaded from the main `php.ini` on PHP 8.4 and PHP 8.6. `.github/scripts/probe-extension.sh` records PASS or FAIL for each step: the `src/ZVec.php` guard (`ZVec` present, `ZVecIndexParams` absent), `bin/lint.sh`, and one `.phpt` (`tests/test_collection_options.phpt`) (#279).
+- CI probes the real legacy `zvec` extension loaded from the main `php.ini` on PHP 8.4 and PHP 8.6. `.github/scripts/probe-extension.sh` records PASS, FAIL or SKIP for each step: the `src/ZVec.php` guard (`ZVec` present, `ZVecIndexParams` absent), `bin/lint.sh`, and one `.phpt` (`tests/test_collection_options.phpt`). `bin/lint.sh` runs on PHP 8.4 and records SKIP on PHP 8.6, because PHP-CS-Fixer 3.95 supports only up to PHP 8.5 (#279).
 - `bin/lint.sh` now checks the full normalized declaration signatures of `ffi/zvec_ffi.h` and `ffi/zvec_ffi_php.h`, including multiplicity, with `.github/scripts/check-ffi-headers.php` and its `--self-test` cases. Signature drift, added or removed declarations, misordered or changed parameters, return type changes and duplicate declarations now fail lint instead of reaching `FFI::cdef()` at runtime (#204).
 - **`fetch()` accepts scalar PKs followed by an outputFields array** (#206)
   - `fetch('doc1', ['name'])` previously failed with the confusing `PKs must be non-empty strings`; it now works like `fetch(['doc1'], ['name'])`. Multiple scalar PKs may precede the trailing array: `fetch('doc1', 'doc2', ['name'])` is equivalent to `fetch(['doc1', 'doc2'], ['name'])`.

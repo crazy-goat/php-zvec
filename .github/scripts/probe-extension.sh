@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Probes the legacy zvec extension loaded from the main php.ini (README.md):
 # 1. the src/ZVec.php guard skips the FFI classes while zvec is loaded,
-# 2. bin/lint.sh stays independent of the main php.ini,
+# 2. bin/lint.sh stays independent of the main php.ini (runs on PHP 8.4,
+#    records SKIP on PHP 8.6 because PHP-CS-Fixer 3.95 supports only up to PHP 8.5),
 # 3. one .phpt runs against the extension.
-# Records PASS or FAIL for every step and exits 1 when any step fails.
+# Records PASS, FAIL or SKIP for every step and exits 1 when any step fails.
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
 
