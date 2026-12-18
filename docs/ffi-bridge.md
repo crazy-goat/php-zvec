@@ -166,10 +166,13 @@ Never call `zvec::GlobalConfig::Instance()` inline in the adapter.
 libzvec owns the one instantiation; an inline copy in our module gets a
 second init guard, resets config values, and double-destroys the object
 at exit. The adapter resolves the instance inside libzvec with `dlsym`
-(`global_config_ptr()` in `ffi/zvec_ffi.cc`). Release builds embed
-libstdc++ (`-DZVEC_FFI_STATIC_LIBSTDCXX=ON`); keep
+(`global_config_ptr()` in `ffi/zvec_ffi.cc`). Linux builds embed
+libstdc++ by default (`-DZVEC_FFI_STATIC_LIBSTDCXX=ON`); keep
 `-Wl,--exclude-libs,ALL` in `ffi/CMakeLists.txt` so the embedded runtime
-stays private. Both rules are stated in `AGENTS.md`.
+stays private. Embedding it also matches the SDK's local `operator new` /
+`operator delete` and avoids cross-boundary `Mismatched free() / delete`
+reports from the dynamic libstdc++ operators (#228). Both rules are stated in
+`AGENTS.md`.
 
 ## Entry-point mapping (representative)
 

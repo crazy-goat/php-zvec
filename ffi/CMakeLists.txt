@@ -21,9 +21,16 @@ target_include_directories(zvec_ffi PRIVATE "${ZVEC_SDK_DIR}/include")
 # ${CMAKE_DL_LIBS} provides dlsym(), used by global_config_ptr() (#215).
 target_link_libraries(zvec_ffi PRIVATE "${ZVEC_SDK_LIB}" ${CMAKE_DL_LIBS})
 
-# Release builds on Linux: embed libstdc++/libgcc like the SDK itself does, so the
-# adapter runs on hosts without libstdc++ (php:*-alpine) or with an older one.
-option(ZVEC_FFI_STATIC_LIBSTDCXX "Link libstdc++ and libgcc statically" OFF)
+# Linux builds embed libstdc++/libgcc like the SDK itself does, so the adapter
+# runs on hosts without libstdc++ (php:*-alpine) or with an older one, and its
+# operator new/delete match the SDK's local copies instead of the system
+# libstdc++ (#228). macOS shares one system libc++ between both libraries.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set(ZVEC_FFI_STATIC_LIBSTDCXX_DEFAULT ON)
+else()
+    set(ZVEC_FFI_STATIC_LIBSTDCXX_DEFAULT OFF)
+endif()
+option(ZVEC_FFI_STATIC_LIBSTDCXX "Link libstdc++ and libgcc statically" ${ZVEC_FFI_STATIC_LIBSTDCXX_DEFAULT})
 if(ZVEC_FFI_STATIC_LIBSTDCXX)
     # Keep the embedded runtime private (GH#215): if its symbols stay exported,
     # the dynamic linker binds part of them to the system libstdc++ that PHP

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Linux FFI builds now link `libstdc++`/`libgcc` statically by default, matching the prebuilt SDK's local `operator new`/`operator delete` and removing the cross-boundary `Mismatched free() / delete` reports (#228). The release build keeps `-Wl,--exclude-libs,ALL` so the embedded runtime stays private. CI runs a valgrind workload on glibc builds to gate this regression.
+
 ### Changed
 
 - Clarify index-specific inner-product radius thresholds and the sparse zero-score example (#269).

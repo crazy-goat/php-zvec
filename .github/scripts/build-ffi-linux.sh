@@ -7,7 +7,9 @@ set -euo pipefail
 LIBC="$1"
 ZVEC_VERSION="${2:-v0.7.0}"
 ARCH="$(uname -m)"
-BUILD="./fetch_zvec_sdk.sh $ZVEC_VERSION && ./build_ffi.sh -DZVEC_FFI_STATIC_LIBSTDCXX=ON"
+# Linux defaults to statically linked libstdc++/libgcc (ffi/CMakeLists.txt, #228),
+# so this exercises the same configuration as a local ./build_zvec.sh.
+BUILD="./fetch_zvec_sdk.sh $ZVEC_VERSION && ./build_ffi.sh"
 
 case "$LIBC" in
     glibc)
