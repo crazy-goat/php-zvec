@@ -362,8 +362,9 @@ PHP 8.1+ required. Always use `declare(strict_types=1);` at the top of every fil
 ### Namespaces & Imports
 
 - Composer PSR-4 autoloading is configured for `CrazyGoat\ZVec\` namespace in `src/`.
-- Global classes (`ZVec`, `ZVecSchema`, `ZVecDoc`, `ZVecException`) are loaded via
-  Global `ZVec*` class names are aliases registered by the alias block at the bottom of `src/ZVec.php` (there is no Composer classmap) — no `require_once` needed when using Composer.
+- Global `ZVec*` class names are aliases registered at the bottom of
+  `src/ZVec.php` (there is no Composer classmap) — no `require_once` needed
+  when using Composer.
 - No `use` import statements for global classes — reference them by their unqualified names.
 
 ### File Organization
