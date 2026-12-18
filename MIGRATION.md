@@ -619,8 +619,9 @@ As with `ZVecVectorQuery`, the call order does not matter: `setRadius()`,
 call are merged into the new params object, and HNSW/Vamana prefetch values
 survive a later `set*Params()` call.
 
-One upstream limitation to know: group-by search itself is supported only
-for Flat and HNSW fields. On an IVF, Vamana or DiskANN field,
+One upstream limitation to know: group-by search rejects IVF, Vamana and
+DiskANN fields; Flat, HNSW, HNSW-RaBitQ and IVF-RaBitQ fields work (RaBitQ
+on Linux x86_64 only). On an IVF, Vamana or DiskANN field,
 `groupByVectorQuery()` throws upstream ("group_by search is not supported
 for this index type") with or without query params — the setters above are
 still accepted and recorded, matching the upstream C API, so they start
