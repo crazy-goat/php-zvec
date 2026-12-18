@@ -13,7 +13,7 @@ commands live in `AGENTS.md` and are not repeated here.
 | Layer | Files | Role |
 |---|---|---|
 | PHP API | `src/ZVec.php`, `src/ZVecDoc.php`, `src/ZVecSchema.php`, ... | Public classes. One lazy singleton `FFI` instance (`ZVec::ffi()`). |
-| Declarations | `ffi/zvec_ffi_php.h` (runtime copy), `ffi/zvec_ffi.h` (canonical, for the C++ build) | Same declaration set (order may differ; the PHP copy omits the canonical-only IO-backend macros). Keep the two headers in sync. |
+| Declarations | `ffi/zvec_ffi_php.h` (runtime copy), `ffi/zvec_ffi.h` (canonical, for the C++ build) | Same declaration set (order may differ; the PHP copy omits the canonical-only IO-backend macros). Keep the two headers in sync. `bin/lint.sh` runs `.github/scripts/check-ffi-headers.php`, which compares the full normalized declaration signatures, including multiplicity, and runs its own `--self-test` cases. |
 | Adapter | `ffi/zvec_ffi.cc` (`libzvec_ffi`) | C-callable wrappers. Convert `zvec_status_t`, copy values in and out, hold upstream objects behind opaque handles. |
 | Upstream | `sdk/include/zvec/db/*.h` and `sdk/include/zvec/ailego/**` (`libzvec`) | The zvec C++ API. The adapter calls it directly; it does not use upstream's own C API (`sdk/include/zvec/c_api.h`). |
 
