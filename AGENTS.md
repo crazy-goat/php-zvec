@@ -200,7 +200,7 @@ After every feature implementation, **ALL tests must pass** before the task is c
 
 ### Pre-commit Test Checklist
 
-Before marking any task as DONE:
+Before opening a pull request:
 
 1. **Build the FFI library** (if C++ changes):
    ```bash
@@ -692,7 +692,7 @@ Before starting a new feature:
 
 When a task is completed:
 
-1. **Update implementation section**: Document what was actually implemented
+1. **Record what was implemented** in the issue discussion or PR description
 2. **Verify all tests pass** (see Testing Requirements section above)
 
 ### Example: Researching QuantizeType
