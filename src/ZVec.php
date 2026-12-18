@@ -2087,10 +2087,9 @@ class ZVec
      * Pass the field and query vector of the radius query that caused the
      * leak; a throwaway topk-1 query with a maximum radius overwrites the
      * leaked threshold with the neutral FLT_MAX. Its result is meaningless
-     * and is discarded. For metrics that denormalize with a sign flip (IP)
-     * radius filters docs with similarity below -radius (e.g. opposite
-     * vectors), so the leak can occur there too — verified: this call
-     * restores the missing negative-similarity docs.
+     * and is discarded. For inner product (IP), Flat and IVF filter out
+     * scores below -radius. Clearing the leaked threshold restores the
+     * missing negative scores. HNSW uses +radius as its minimum score.
      *
      * Dense vector fields only: the purge query is always issued as a dense
      * fp32 vector; sparse fields cannot be purged through this method.

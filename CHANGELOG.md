@@ -9,7 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Clarify index-specific inner-product radius thresholds and the sparse zero-score example (#269).
+- Corrected the `AGENTS.md` Composer autoload description: global `ZVec*` classes are aliases registered at the bottom of `src/ZVec.php`, not loaded via a Composer classmap (#282).
+- Clarified the zero-radius `ZVecVectorQuery` test comment in `tests/test_query_vector_object.phpt` to describe the actual behaviour (#274).
 - Document the scalar radius parameters and precedence on the vector query methods (#270).
+
+### Removed
+
+- Removed the macOS FFI build job (`ffi - darwin-aarch64`) from the build CI workflow because the `macos-15` runner stays queued and blocks `ci-ok`.
 
 ## [0.7.0] - 2026-12-16
 
