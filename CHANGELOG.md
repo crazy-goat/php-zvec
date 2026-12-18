@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Corrected the `AGENTS.md` Composer autoload description: global `ZVec*` classes are aliases registered at the bottom of `src/ZVec.php`, not loaded via a Composer classmap (#282).
 - Clarified the zero-radius `ZVecVectorQuery` test comment in `tests/test_query_vector_object.phpt` to describe the actual behaviour (#274).
 - Document the scalar radius parameters and precedence on the vector query methods (#270).
+- Made `tests/bug_0057.phpt` deterministic. The upstream DiskANN graph build can race on a tiny collection and omit `doc1` from graph search, so exact radius membership now goes through the linear scan and the graph path asserts only the radius filter (#257).
 - Clarify the HNSW inner-product threshold in both vector query examples (#271).
 
 ### Removed
