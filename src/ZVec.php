@@ -2382,6 +2382,8 @@ class ZVec
      * @param int $topk Number of results to return; must be positive
      * @param string|null $filter Optional filter expression
      * @param string[]|null $outputFields Fields to include in results
+     * @param float $radius Range threshold for the metric and index. Values <= 0 disable filtering. See ZVecVectorQuery::setRadius().
+     *        Ignored when $fieldName is a ZVecVectorQuery.
      * @return ZVecDoc[]|ZVecRerankedDoc[] Result documents; when the
      *        deprecated $reranker parameter is set, ZVecRerankedDoc[]
      *        results from queryWithReranker()
@@ -2539,6 +2541,7 @@ class ZVec
     /**
      * @param float[] $queryVector
      * @param string[]|null $outputFields
+     * @param float $radius Range threshold for the metric and index. Values <= 0 disable filtering. See ZVecVectorQuery::setRadius().
      * @return ZVecDoc[]|ZVecRerankedDoc[] Result documents; when the
      *        deprecated $reranker parameter is set, ZVecRerankedDoc[]
      *        results from queryWithRerankerFp64()
@@ -2612,6 +2615,8 @@ class ZVec
      *
      * @param float[] $queryVector
      * @param string[]|null $outputFields
+     * @param float $radius Range threshold for the metric and index. Values <= 0 disable filtering. See ZVecVectorQuery::setRadius().
+     *        Ignored when $fieldName is a ZVecVectorQuery.
      * @return ZVecRerankedDoc[] Reranked results sorted by combined score
      * @throws ZVecException On FFI error
      */
@@ -3047,7 +3052,7 @@ class ZVec
      * @param int $queryParamType Query parameter type (QUERY_PARAM_NONE, QUERY_PARAM_HNSW, etc.)
      * @param int $hnswEf HNSW ef parameter
      * @param int $ivfNprobe IVF nprobe parameter
-     * @param float $radius Search radius for range queries
+     * @param float $radius Range threshold for the metric and index. Values <= 0 disable filtering. See ZVecVectorQuery::setRadius().
      * @param bool $isLinear Use linear search
      * @param bool $isUsingRefiner Use refiner
      * @return ZVecDoc[]
@@ -3133,6 +3138,8 @@ class ZVec
      * @param int $groupTopk Results per group; must be positive
      * @param string|null $filter Optional filter expression
      * @param string[]|null $outputFields Fields to include in results
+     * @param float $radius Range threshold for the metric and index. Values <= 0 disable filtering. See ZVecVectorQuery::setRadius().
+     *        Ignored when $fieldName is a ZVecVectorQuery.
      * @return array<array{group_value: string, docs: ZVecDoc[]}>
      * @throws ZVecException On FFI error
      */
