@@ -108,6 +108,14 @@ jobs:
           php-version: '8.4'
           extensions: ffi
 
+      - name: Install valgrind
+        if: matrix.libc == 'glibc'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq valgrind
+
+      - name: Check cross-boundary new/delete (valgrind)
+        if: matrix.libc == 'glibc'
+        run: .github/scripts/check-valgrind-mismatch.sh
+
       - name: Run tests
         if: matrix.libc == 'glibc'
         run: .github/scripts/run-tests.sh

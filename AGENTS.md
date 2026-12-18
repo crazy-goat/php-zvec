@@ -79,8 +79,11 @@ different interpreter. If you switch SDKs, delete `sdk/` and
 
 This builds `ffi/build/libzvec_ffi.{so,dylib}` and copies `libzvec.{so,dylib}`
 and `zvec_data/` (jieba dictionary) next to it. The adapter finds libzvec via
-rpath `$ORIGIN` / `@loader_path`. Release builds pass
-`-DZVEC_FFI_STATIC_LIBSTDCXX=ON` (see `.github/scripts/build-ffi-linux.sh`).
+rpath `$ORIGIN` / `@loader_path`. Linux builds link `libstdc++`/`libgcc`
+statically by default (`ZVEC_FFI_STATIC_LIBSTDCXX=ON`), matching the SDK's local
+`operator new`/`operator delete` (#228); macOS uses the shared system libc++.
+If `ffi/build` was configured before this default changed, delete `ffi/build`
+or pass `-DZVEC_FFI_STATIC_LIBSTDCXX=ON` (see `.github/scripts/build-ffi-linux.sh`).
 
 ### Build both in one command (orchestrator)
 
@@ -99,10 +102,12 @@ in our module constructs a second copy and double-destroys it at exit (heap
 corruption, SIGABRT). Resolve the instance from libzvec with `dlsym` instead
 (see `global_config_ptr()` in `ffi/zvec_ffi.cc`).
 
-When the adapter embeds libstdc++ (`-DZVEC_FFI_STATIC_LIBSTDCXX=ON`, used for
-release builds), keep `-Wl,--exclude-libs,ALL` in `ffi/CMakeLists.txt`. Without
-it the embedded runtime is exported, gets mixed with the system libstdc++ that
-PHP loads via libxml2/libicu, and `schema()` segfaults.
+Linux builds embed libstdc++ by default (`-DZVEC_FFI_STATIC_LIBSTDCXX=ON`);
+keep `-Wl,--exclude-libs,ALL` in `ffi/CMakeLists.txt`. Without it the embedded
+runtime is exported, gets mixed with the system libstdc++ that PHP loads via
+libxml2/libicu, and `schema()` segfaults. Keeping the embedded runtime also
+matches the SDK's local `operator new`/`operator delete`, so the adapter does
+not import the dynamic libstdc++ operators (#228).
 
 ### Build PHP extension (requires sdk/)
 
@@ -222,13 +227,20 @@ Before marking any task as DONE:
    for f in tests/*.php; do php -n -d extension=ffi.so "$f"; done   # legacy scripts
    ```
 
-4. **Verify test databases cleaned up:**
+4. **Check cross-boundary new/delete (Linux, valgrind):**
+   ```bash
+   .github/scripts/check-valgrind-mismatch.sh
+   ```
+   Must print no `Mismatched free` reports (#228). CI runs it on glibc builds;
+   macOS has no valgrind.
+
+5. **Verify test databases cleaned up:**
    ```bash
    ls test_dbs/
    # Should be empty (except .gitignore)
    ```
 
-5. **Verify no runner artifacts show as untracked:**
+6. **Verify no runner artifacts show as untracked:**
    ```bash
    git status --porcelain
    ```
