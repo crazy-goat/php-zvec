@@ -259,8 +259,9 @@ $collection->updateBatch(ZVecDoc ...$docs): array     // Returns per-doc status 
 $collection->delete(string ...$pks): void
 $collection->deleteByFilter(string $filter): void
 $collection->fetch(string ...$pks): ZVecDoc[]        // also fetch(array $pks, ?array $outputFields = null, includeVector: bool = true)
+                                                     // scalar PKs may precede the outputFields array: fetch('pk1', 'pk2', ['name'])
+                                                     // named `outputFields:` supported; named-arg `pks:` and invalid mixing are rejected with a hint
 $collection->iterDocs(?array $outputFields = null, bool $includeVector = true): ZVecDocIterator  // full scan over a snapshot; foreach ($it as $pk => $doc)
-                                                     // named `outputFields:` supported; named-arg `pks:` and mixing scalar PKs with an array are rejected with a hint
 
 // Search
 $collection->query(string|ZVecVectorQuery $fieldName, array $queryVector = [], int $topk = 10, ...): ZVecDoc[]

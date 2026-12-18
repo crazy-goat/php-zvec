@@ -250,9 +250,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The named-argument form `pks:` is now rejected with a clear `ZVecException` in all forms, including next to a positional array (`fetch(['doc1'], pks: [...])` previously silently ignored the named argument).
   - Added regression test `test_fetch_validation.phpt`.
 
-- **`fetch()` rejects mixing scalar PKs with an outputFields array** (#206)
-  - `fetch('doc1', ['name'])` previously failed with the confusing `PKs must be non-empty strings`; it now throws with a hint to use `fetch(['doc1'], ['name'])` instead (DX part of #206; accepting the form outright is left as a separate enhancement).
-  - Covered in `test_fetch_validation.phpt`.
+- **`fetch()` accepts scalar PKs followed by an outputFields array** (#206)
+  - `fetch('doc1', ['name'])` previously failed with the confusing `PKs must be non-empty strings`; it now works like `fetch(['doc1'], ['name'])`. Multiple scalar PKs may precede the trailing array: `fetch('doc1', 'doc2', ['name'])` is equivalent to `fetch(['doc1', 'doc2'], ['name'])`.
+  - Invalid mixing still throws `ZVecException` with the supported forms: more than one outputFields array, an outputFields array that is not the last positional argument, or positional outputFields together with named `outputFields:`.
+  - Existing forms (`fetch('pk1', 'pk2')`, `fetch(['pk1', 'pk2'], ?array $outputFields)`, named `outputFields:` and `includeVector:`) are unchanged. Covered in `test_fetch_validation.phpt` and `test_fetch_include_vector.phpt`.
 
 - **`fetch()` hardening: string-keyed arrays and unknown named arguments** (review of #205)
   - String-keyed arrays (`fetch(['a' => 'pk1', 'b' => 'pk2'])`) previously corrupted memory and segfaulted — `toCStringArray()` now reindexes with `array_values()` and rejects non-string elements (protects all FFI string-array call sites).

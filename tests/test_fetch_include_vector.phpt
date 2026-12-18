@@ -56,6 +56,14 @@ try {
     assert($fetched[0]->getVectorFp32('embedding') === null, 'vector should be omitted');
     echo "includeVector false with outputFields OK\n";
 
+    // scalar PK + positional outputFields array + includeVector: false (#206)
+    $fetched = $c->fetch('doc1', ['name'], includeVector: false);
+    assert(count($fetched) === 1, 'Should fetch 1 document');
+    assert($fetched[0]->getString('name') === 'User1', 'requested name should be present');
+    assert($fetched[0]->getInt64('id') === null, 'unrequested id should be absent');
+    assert($fetched[0]->getVectorFp32('embedding') === null, 'vector should be omitted');
+    echo "scalar PK with outputFields and includeVector false OK\n";
+
     // explicit includeVector: true
     $fetched = $c->fetch('doc2', includeVector: true);
     assert(count($fetched) === 1, 'Should fetch 1 document');
@@ -150,6 +158,7 @@ try {
 BC default includeVector OK
 includeVector false OK
 includeVector false with outputFields OK
+scalar PK with outputFields and includeVector false OK
 explicit includeVector true OK
 nullable normalization OK
 nullable present value OK

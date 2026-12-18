@@ -76,6 +76,19 @@ this normalization — PHP intentionally follows the C API here.
 
 ---
 
+### fetch(): scalar PKs may precede the outputFields array
+
+**Decision:** `fetch('pk1', ['name'])` and `fetch('pk1', 'pk2', ['name'])`
+are accepted and mean `fetch(['pk1'], ['name'])` / `fetch(['pk1', 'pk2'], ['name'])`.
+A positional array can never be a PK, so a single trailing array is
+unambiguously outputFields. More than one array, a non-final array, or a
+positional array together with named `outputFields:` throw `ZVecException`
+with the supported forms.
+
+**Reference:** issue #206.
+
+---
+
 ### resetRadiusThreshold(): caller-driven purge instead of automatic mitigation
 
 **Decision:** issue #200 (radius threshold leak) is mitigated with an

@@ -1,5 +1,5 @@
 --TEST--
-fetch() validation: named-arg pks: rejected without PHP warning (#205), mixing scalar PK with outputFields array rejected with hint, named args cannot bypass validation, string-keyed arrays reindexed
+fetch() validation: named-arg pks: rejected without PHP warning (#205), scalar PKs with outputFields array supported and bad mixing rejected with hint (#206), named args cannot bypass validation, string-keyed arrays reindexed
 --SKIPIF--
 <?php if (!extension_loaded('ffi')) die('skip FFI extension not available'); ?>
 --FILE--
@@ -43,8 +43,12 @@ try {
         } catch (ZVecException $e) {
             if (str_contains($e->getMessage(), 'Named argument pks')) {
                 echo "$label: ZVecException (named-arg hint)\n";
-            } elseif (str_contains($e->getMessage(), 'Mixing scalar PKs')) {
-                echo "$label: ZVecException (mixing hint)\n";
+            } elseif (str_contains($e->getMessage(), 'Only one outputFields array')) {
+                echo "$label: ZVecException (only-one hint)\n";
+            } elseif (str_contains($e->getMessage(), 'must be the last positional argument')) {
+                echo "$label: ZVecException (must-be-last hint)\n";
+            } elseif (str_contains($e->getMessage(), 'both positionally and as a named argument')) {
+                echo "$label: ZVecException (both-positional-and-named hint)\n";
             } elseif (str_contains($e->getMessage(), 'Unknown named argument')) {
                 echo "$label: ZVecException (unknown named arg)\n";
             } else {
@@ -60,8 +64,10 @@ try {
     $case('fetch([doc1], pks: [x])', fn() => $c->fetch(['doc1'], pks: ['nonexistent']));
     $case('fetch(pks: [doc1], outputFields: [name])', fn() => $c->fetch(pks: ['doc1'], outputFields: ['name']));
 
-    // #206 (DX part): scalar PK followed by an outputFields array
-    $case('fetch(doc1, [name])', fn() => $c->fetch('doc1', ['name']));
+    // #206: unsupported mixing forms rejected with a clear hint
+    $case('fetch(doc1, [name], [id])', fn() => $c->fetch('doc1', ['name'], ['id']));
+    $case('fetch(doc1, [name], doc2)', fn() => $c->fetch('doc1', ['name'], 'doc2'));
+    $case('fetch(doc1, [name], outputFields: [id])', fn() => $c->fetch('doc1', ['name'], outputFields: ['id']));
 
     // unknown named argument in variadic form
     $case('fetch(doc1, foo: bar)', fn() => $c->fetch('doc1', foo: 'bar'));
@@ -77,6 +83,22 @@ try {
         throw new RuntimeException('array + outputFields form should work');
     }
     echo "valid forms OK\n";
+
+    // #206: scalar PK followed by an outputFields array
+    $fetched = $c->fetch('doc1', ['name']);
+    if (count($fetched) !== 1 || $fetched[0]->getPk() !== 'doc1' || $fetched[0]->getString('name') !== 'User1' || $fetched[0]->getInt64('id') !== null) {
+        throw new RuntimeException('scalar PK + positional outputFields should fetch only name');
+    }
+    $fetched = $c->fetch('doc1', 'doc2', ['name']);
+    if (count($fetched) !== 2) {
+        throw new RuntimeException('multiple scalar PKs + positional outputFields should fetch 2 docs');
+    }
+    foreach ($fetched as $d) {
+        if ($d->getString('name') !== 'User' . substr($d->getPk(), 3) || $d->getInt64('id') !== null) {
+            throw new RuntimeException('multiple scalar PKs + outputFields should apply the field subset');
+        }
+    }
+    echo "scalar PK + outputFields OK\n";
 
     // string-keyed arrays are reindexed (previously: native segfault);
     // result order is not guaranteed by the engine, so compare as sets
@@ -122,13 +144,18 @@ fetch([doc1], pks: [x]): ZVecException (named-arg hint)
 fetch([doc1], pks: [x]): no PHP warning
 fetch(pks: [doc1], outputFields: [name]): ZVecException (named-arg hint)
 fetch(pks: [doc1], outputFields: [name]): no PHP warning
-fetch(doc1, [name]): ZVecException (mixing hint)
-fetch(doc1, [name]): no PHP warning
+fetch(doc1, [name], [id]): ZVecException (only-one hint)
+fetch(doc1, [name], [id]): no PHP warning
+fetch(doc1, [name], doc2): ZVecException (must-be-last hint)
+fetch(doc1, [name], doc2): no PHP warning
+fetch(doc1, [name], outputFields: [id]): ZVecException (both-positional-and-named hint)
+fetch(doc1, [name], outputFields: [id]): no PHP warning
 fetch(doc1, foo: bar): ZVecException (unknown named arg)
 fetch(doc1, foo: bar): no PHP warning
 fetch([doc1], name): ZVecException (other: outputFields must be an array of non-empty strings)
 fetch([doc1], name): no PHP warning
 valid forms OK
+scalar PK + outputFields OK
 string-keyed PK array OK
 string-keyed outputFields OK
 named outputFields OK

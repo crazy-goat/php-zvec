@@ -836,12 +836,14 @@ class ZVec
     }
 
     /**
-     * Fetch documents by PK. Accepts variadic PK strings (fetch('a', 'b')) or
-     * an array form with optional output fields (fetch(['a', 'b'], ['name'])).
-     * Pass includeVector: false to omit vector data from the result.
+     * Fetch documents by PK. Supported forms: variadic PK strings
+     * (fetch('a', 'b')), an optional outputFields array after scalar PKs
+     * (fetch('a', 'b', ['name']) or fetch('a', ['name'])), or a PK array with
+     * optional outputFields (fetch(['a', 'b'], ['name'])). Pass
+     * includeVector: false to omit vector data from the result.
      *
      * @return ZVecDoc[]
-     * @throws ZVecException On FFI error
+     * @throws ZVecException On FFI error or invalid arguments
      */
     public function fetch(array|string|bool ...$args): array
     {
@@ -867,15 +869,41 @@ class ZVec
             $pks = array_values($args[0]);
             $outputFields = $args[1] ?? $args['outputFields'] ?? null;
         } else {
-            $outputFields = $args['outputFields'] ?? null;
-            $pks = array_diff_key($args, ['outputFields' => true]);
-            foreach ($pks as $key => $pk) {
+            $hasNamedOutputFields = array_key_exists('outputFields', $args);
+            $namedOutputFields = $args['outputFields'] ?? null;
+            $positional = [];
+            foreach ($args as $key => $value) {
+                if ($key === 'outputFields') {
+                    continue;
+                }
                 if (!is_int($key)) {
                     throw new ZVecException(sprintf('Unknown named argument $%s — supported named arguments: outputFields, includeVector', $key));
                 }
+                $positional[] = $value;
             }
-            if (in_array(true, array_map(is_array(...), $pks), true)) {
-                throw new ZVecException('Mixing scalar PKs with an outputFields array is not supported — use fetch([\'pk1\', \'pk2\'], [\'name\']) instead');
+            $arrayPositions = [];
+            foreach ($positional as $i => $value) {
+                if (is_array($value)) {
+                    $arrayPositions[] = $i;
+                }
+            }
+            if (count($arrayPositions) > 1) {
+                throw new ZVecException('Only one outputFields array is allowed — supported forms: fetch(\'pk1\', \'pk2\', [\'name\']) or fetch([\'pk1\', \'pk2\'], [\'name\'])');
+            }
+            if (count($arrayPositions) === 1 && $hasNamedOutputFields) {
+                throw new ZVecException('outputFields passed both positionally and as a named argument');
+            }
+            if (count($arrayPositions) === 1 && $arrayPositions[0] !== count($positional) - 1) {
+                throw new ZVecException('The outputFields array must be the last positional argument — supported forms: fetch(\'pk1\', \'pk2\', [\'name\']) or fetch([\'pk1\', \'pk2\'], [\'name\'])');
+            }
+            $pks = [];
+            $outputFields = $namedOutputFields;
+            foreach ($positional as $value) {
+                if (is_array($value)) {
+                    $outputFields = $value;
+                    continue;
+                }
+                $pks[] = $value;
             }
         }
         if (empty($pks)) {
