@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The release workflow now passes `--repo "${{ github.repository }}"` to every `gh release` command, including the `checksums` job upload, which has no checkout and previously failed with "not a git repository" (#288).
 - `ZVecSchema` adders and `ZVecIndexParams` factories/setters now check every FFI status and throw `ZVecException` on failure instead of silently dropping it. Every `zvec_schema_add_field_*` adapter function returns `zvec_status_t`, so a duplicate schema field now throws `ZVecException` with code 2 for all `add*()` methods (previously only `addString(..., indexParams: ...)` reported it). `zvec_index_params_create()` returns NULL for an unknown index type and is checked before any setter; every `zvec_index_params_set_*()` returns `zvec_status_t` (code 1 on a NULL handle) and both FFI headers match (#262).
 - Linux FFI builds now link `libstdc++`/`libgcc` statically by default, matching the prebuilt SDK's local `operator new`/`operator delete` and removing the cross-boundary `Mismatched free() / delete` reports (#228). The release build keeps `-Wl,--exclude-libs,ALL` so the embedded runtime stays private. CI runs a valgrind workload on glibc builds to gate this regression.
 

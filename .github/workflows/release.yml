@@ -67,13 +67,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+          if gh release view "$GITHUB_REF_NAME" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             echo "Release $GITHUB_REF_NAME already exists"
             exit 0
           fi
           flags=()
           case "$GITHUB_REF_NAME" in *-*) flags+=(--prerelease) ;; esac
           gh release create "$GITHUB_REF_NAME" \
+            --repo "${{ github.repository }}" \
             --title "$GITHUB_REF_NAME" \
             --notes-file release-notes.md \
             --verify-tag \
@@ -137,7 +138,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload "$GITHUB_REF_NAME" "$ASSET_NAME" --clobber
+          gh release upload "$GITHUB_REF_NAME" "$ASSET_NAME" \
+            --repo "${{ github.repository }}" \
+            --clobber
 
   release-ffi-macos:
     needs: create-release
@@ -173,7 +176,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload "$GITHUB_REF_NAME" "$ASSET_NAME" --clobber
+          gh release upload "$GITHUB_REF_NAME" "$ASSET_NAME" \
+            --repo "${{ github.repository }}" \
+            --clobber
 
   release-ext:
     needs: create-release
@@ -218,7 +223,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload "$GITHUB_REF_NAME" "$ASSET_NAME" --clobber
+          gh release upload "$GITHUB_REF_NAME" "$ASSET_NAME" \
+            --repo "${{ github.repository }}" \
+            --clobber
 
   checksums:
     needs: [release-ffi-linux, release-ffi-macos, release-ext]
@@ -256,5 +263,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release upload "$GITHUB_REF_NAME" \
+            --repo "${{ github.repository }}" \
             assets/checksums.sha256 \
             --clobber
