@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Corrected the `AGENTS.md` Composer autoload description: global `ZVec*` classes are aliases registered at the bottom of `src/ZVec.php`, not loaded via a Composer classmap (#282).
 - Clarified the zero-radius `ZVecVectorQuery` test comment in `tests/test_query_vector_object.phpt` to describe the actual behaviour (#274).
 - Document the scalar radius parameters and precedence on the vector query methods (#270).
+- Clarify the HNSW inner-product threshold in both vector query examples (#271).
 
 ### Removed
 
