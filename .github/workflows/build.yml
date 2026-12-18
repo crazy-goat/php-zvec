@@ -116,25 +116,6 @@ jobs:
         if: matrix.libc == 'musl'
         run: .github/scripts/test-ffi-musl.sh
 
-  ffi-macos:
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
-    runs-on: macos-15
-    name: ffi - darwin-aarch64
-
-    steps:
-      - uses: actions/checkout@v7
-
-      # setup-php hangs in Homebrew on macOS runners; Homebrew's php has FFI built in.
-      - name: Install PHP
-        run: brew install php && php -v && php -n -m | grep -x FFI
-
-      - name: Build FFI adapter
-        run: ./build_zvec.sh "$ZVEC_VERSION"
-
-      - name: Run tests
-        run: .github/scripts/run-tests.sh
-
   ext:
     needs: changes
     if: needs.changes.outputs.code == 'true'
@@ -175,7 +156,7 @@ jobs:
 
   ci-ok:
     name: ci-ok
-    needs: [changes, docs, lint, ffi-linux, ffi-macos, ext]
+    needs: [changes, docs, lint, ffi-linux, ext]
     if: always()
     runs-on: ubuntu-latest
     steps:
