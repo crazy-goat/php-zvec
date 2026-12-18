@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Clarified the zero-radius `ZVecVectorQuery` test comment in `tests/test_query_vector_object.phpt` to describe the actual behaviour (#274).
+
+### Removed
+
+- Removed the macOS FFI build job (`ffi - darwin-aarch64`) from the build CI workflow because the `macos-15` runner stays queued and blocks `ci-ok`.
+
 ## [0.7.0] - 2026-12-16
 
 ### Added
