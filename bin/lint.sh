@@ -93,6 +93,8 @@ step "php-cs-fixer" php_analysis vendor/bin/php-cs-fixer fix --dry-run --diff
 step "phpstan" php_analysis vendor/bin/phpstan analyse --no-progress
 step "rector" php_analysis vendor/bin/rector process --dry-run --no-progress-bar
 step "clang-format" bash -c "$(declare -f cpp_sources); cpp_sources | xargs -0 -r clang-format --dry-run --Werror"
+step "ffi-headers" php_analysis .github/scripts/check-ffi-headers.php
+step "ffi-headers-self-test" php_analysis .github/scripts/check-ffi-headers.php --self-test
 step "shellcheck" bash -c "$(declare -f shell_scripts); shell_scripts | xargs -0 -r shellcheck"
 step "hadolint" bash -c "git ls-files -z '*Dockerfile*' | xargs -0 -r hadolint"
 

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `bin/lint.sh` now checks the full normalized declaration signatures of `ffi/zvec_ffi.h` and `ffi/zvec_ffi_php.h`, including multiplicity, with `.github/scripts/check-ffi-headers.php` and its `--self-test` cases. Signature drift, added or removed declarations, misordered or changed parameters, return type changes and duplicate declarations now fail lint instead of reaching `FFI::cdef()` at runtime (#204).
+
 ### Fixed
 
 - The release workflow now passes `--repo "${{ github.repository }}"` to every `gh release` command, including the `checksums` job upload, which has no checkout and previously failed with "not a git repository" (#288).

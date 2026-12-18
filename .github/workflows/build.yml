@@ -33,7 +33,7 @@ jobs:
     uses: crazy-goat/.github/.github/workflows/docs-check.yml@main
 
   # Setup only; every check lives in bin/lint.sh (php-cs-fixer, PHPStan, Rector,
-  # clang-format, shellcheck, hadolint).
+  # clang-format, FFI header signature guard, shellcheck, hadolint).
   lint:
     name: lint
     needs: changes

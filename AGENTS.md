@@ -291,8 +291,9 @@ bin/lint.sh --fix    # rector + php-cs-fixer + clang-format first, then the chec
 Steps: PHP-CS-Fixer (`--dry-run`, PSR-12, config `.php-cs-fixer.dist.php`), PHPStan
 (`phpstan.neon`, level 2 on `src/`; raise it in small follow-ups, never lower it),
 Rector (`--dry-run`, `rector.php`), clang-format (`--dry-run --Werror` on `ffi/` and
-`php-ext/`, style in `.clang-format`), shellcheck on every tracked shell script and
-hadolint on Dockerfiles (none today). A missing tool is a failure. Needs
+`php-ext/`, style in `.clang-format`), the FFI header signature guard
+(`.github/scripts/check-ffi-headers.php` plus its `--self-test`), shellcheck on
+every tracked shell script and hadolint on Dockerfiles (none today). A missing tool is a failure. Needs
 `composer install`, `clang-format` 23 (CI pins `clang-format==23.1.2`), `shellcheck` and
 `hadolint`. Rector skips are documented in `rector.php`; do not "fix" them (for example
 `ZVecDocIterator::$collection` is never read on purpose).
