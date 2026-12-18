@@ -101,49 +101,57 @@ zvec_schema_t zvec_schema_create(const char *name);
 void zvec_schema_free(zvec_schema_t schema);
 void zvec_schema_set_max_doc_count_per_segment(zvec_schema_t schema, uint64_t count);
 
-void zvec_schema_add_field_int64(zvec_schema_t schema, const char *name, int nullable,
-                                 int with_invert_index);
-void zvec_schema_add_field_string(zvec_schema_t schema, const char *name, int nullable,
-                                  int with_invert_index);
-void zvec_schema_add_field_bool(zvec_schema_t schema, const char *name, int nullable,
-                                int with_invert_index);
-void zvec_schema_add_field_int32(zvec_schema_t schema, const char *name, int nullable,
-                                 int with_invert_index);
-void zvec_schema_add_field_uint32(zvec_schema_t schema, const char *name, int nullable,
-                                  int with_invert_index);
-void zvec_schema_add_field_uint64(zvec_schema_t schema, const char *name, int nullable,
-                                  int with_invert_index);
-void zvec_schema_add_field_float(zvec_schema_t schema, const char *name, int nullable);
-void zvec_schema_add_field_double(zvec_schema_t schema, const char *name, int nullable);
-void zvec_schema_add_field_vector_fp32(zvec_schema_t schema, const char *name, uint32_t dimension,
-                                       uint32_t metric_type);
-void zvec_schema_add_field_vector_fp64(zvec_schema_t schema, const char *name, uint32_t dimension,
-                                       uint32_t metric_type);
-void zvec_schema_add_field_vector_int8(zvec_schema_t schema, const char *name, uint32_t dimension,
-                                       uint32_t metric_type);
-void zvec_schema_add_field_vector_fp16(zvec_schema_t schema, const char *name, uint32_t dimension,
-                                       uint32_t metric_type);
-void zvec_schema_add_field_sparse_vector_fp32(zvec_schema_t schema, const char *name,
-                                              uint32_t metric_type);
-void zvec_schema_add_field_vector_int4(zvec_schema_t schema, const char *name, uint32_t dimension,
-                                       uint32_t metric_type);
-void zvec_schema_add_field_vector_int16(zvec_schema_t schema, const char *name, uint32_t dimension,
-                                        uint32_t metric_type);
-void zvec_schema_add_field_vector_binary32(zvec_schema_t schema, const char *name,
-                                           uint32_t dimension, uint32_t metric_type);
-void zvec_schema_add_field_vector_binary64(zvec_schema_t schema, const char *name,
-                                           uint32_t dimension, uint32_t metric_type);
-void zvec_schema_add_field_sparse_vector_fp16(zvec_schema_t schema, const char *name,
-                                              uint32_t metric_type);
-void zvec_schema_add_field_binary(zvec_schema_t schema, const char *name, int nullable);
-void zvec_schema_add_field_array_string(zvec_schema_t schema, const char *name, int nullable);
-void zvec_schema_add_field_array_bool(zvec_schema_t schema, const char *name, int nullable);
-void zvec_schema_add_field_array_int32(zvec_schema_t schema, const char *name, int nullable);
-void zvec_schema_add_field_array_int64(zvec_schema_t schema, const char *name, int nullable);
-void zvec_schema_add_field_array_uint32(zvec_schema_t schema, const char *name, int nullable);
-void zvec_schema_add_field_array_uint64(zvec_schema_t schema, const char *name, int nullable);
-void zvec_schema_add_field_array_float(zvec_schema_t schema, const char *name, int nullable);
-void zvec_schema_add_field_array_double(zvec_schema_t schema, const char *name, int nullable);
+zvec_status_t zvec_schema_add_field_int64(zvec_schema_t schema, const char *name, int nullable,
+                                          int with_invert_index);
+zvec_status_t zvec_schema_add_field_string(zvec_schema_t schema, const char *name, int nullable,
+                                           int with_invert_index);
+zvec_status_t zvec_schema_add_field_bool(zvec_schema_t schema, const char *name, int nullable,
+                                         int with_invert_index);
+zvec_status_t zvec_schema_add_field_int32(zvec_schema_t schema, const char *name, int nullable,
+                                          int with_invert_index);
+zvec_status_t zvec_schema_add_field_uint32(zvec_schema_t schema, const char *name, int nullable,
+                                           int with_invert_index);
+zvec_status_t zvec_schema_add_field_uint64(zvec_schema_t schema, const char *name, int nullable,
+                                           int with_invert_index);
+zvec_status_t zvec_schema_add_field_float(zvec_schema_t schema, const char *name, int nullable);
+zvec_status_t zvec_schema_add_field_double(zvec_schema_t schema, const char *name, int nullable);
+zvec_status_t zvec_schema_add_field_vector_fp32(zvec_schema_t schema, const char *name,
+                                                uint32_t dimension, uint32_t metric_type);
+zvec_status_t zvec_schema_add_field_vector_fp64(zvec_schema_t schema, const char *name,
+                                                uint32_t dimension, uint32_t metric_type);
+zvec_status_t zvec_schema_add_field_vector_int8(zvec_schema_t schema, const char *name,
+                                                uint32_t dimension, uint32_t metric_type);
+zvec_status_t zvec_schema_add_field_vector_fp16(zvec_schema_t schema, const char *name,
+                                                uint32_t dimension, uint32_t metric_type);
+zvec_status_t zvec_schema_add_field_sparse_vector_fp32(zvec_schema_t schema, const char *name,
+                                                       uint32_t metric_type);
+zvec_status_t zvec_schema_add_field_vector_int4(zvec_schema_t schema, const char *name,
+                                                uint32_t dimension, uint32_t metric_type);
+zvec_status_t zvec_schema_add_field_vector_int16(zvec_schema_t schema, const char *name,
+                                                 uint32_t dimension, uint32_t metric_type);
+zvec_status_t zvec_schema_add_field_vector_binary32(zvec_schema_t schema, const char *name,
+                                                    uint32_t dimension, uint32_t metric_type);
+zvec_status_t zvec_schema_add_field_vector_binary64(zvec_schema_t schema, const char *name,
+                                                    uint32_t dimension, uint32_t metric_type);
+zvec_status_t zvec_schema_add_field_sparse_vector_fp16(zvec_schema_t schema, const char *name,
+                                                       uint32_t metric_type);
+zvec_status_t zvec_schema_add_field_binary(zvec_schema_t schema, const char *name, int nullable);
+zvec_status_t zvec_schema_add_field_array_string(zvec_schema_t schema, const char *name,
+                                                 int nullable);
+zvec_status_t zvec_schema_add_field_array_bool(zvec_schema_t schema, const char *name,
+                                               int nullable);
+zvec_status_t zvec_schema_add_field_array_int32(zvec_schema_t schema, const char *name,
+                                                int nullable);
+zvec_status_t zvec_schema_add_field_array_int64(zvec_schema_t schema, const char *name,
+                                                int nullable);
+zvec_status_t zvec_schema_add_field_array_uint32(zvec_schema_t schema, const char *name,
+                                                 int nullable);
+zvec_status_t zvec_schema_add_field_array_uint64(zvec_schema_t schema, const char *name,
+                                                 int nullable);
+zvec_status_t zvec_schema_add_field_array_float(zvec_schema_t schema, const char *name,
+                                                int nullable);
+zvec_status_t zvec_schema_add_field_array_double(zvec_schema_t schema, const char *name,
+                                                 int nullable);
 
 zvec_status_t zvec_collection_create(const char *path, zvec_schema_t schema, int read_only,
                                      int enable_mmap, uint32_t max_buffer_size,
@@ -216,28 +224,33 @@ typedef void *zvec_index_params_t;
 
 zvec_index_params_t zvec_index_params_create(int index_type, int metric_type);
 void zvec_index_params_free(zvec_index_params_t params);
-void zvec_index_params_set_hnsw(zvec_index_params_t params, int m, int ef_construction,
-                                int quantize_type, int use_contiguous_memory);
-void zvec_index_params_set_hnsw_rabitq(zvec_index_params_t params, int total_bits, int num_clusters,
-                                       int m, int ef_construction, int sample_count);
-void zvec_index_params_set_flat(zvec_index_params_t params, int quantize_type);
-void zvec_index_params_set_ivf(zvec_index_params_t params, int n_list, int n_iters, int use_soar,
-                               int quantize_type);
-void zvec_index_params_set_ivf_rabitq(zvec_index_params_t params, int nlist, int total_bits,
-                                      int sample_count);
-void zvec_index_params_set_vamana(zvec_index_params_t params, int max_degree, int search_list_size,
-                                  float alpha, int saturate_graph, int use_contiguous_memory,
-                                  int use_id_map, int quantize_type);
-void zvec_index_params_set_vamana_two_pass_build(zvec_index_params_t params, int two_pass_build);
-void zvec_index_params_set_diskann(zvec_index_params_t params, int max_degree, int list_size,
-                                   int pq_chunk_num);
-void zvec_index_params_set_invert(zvec_index_params_t params, int enable_range,
-                                  int enable_wildcard);
-void zvec_index_params_set_fts(zvec_index_params_t params, const char *tokenizer_name,
-                               const char **filters, int filter_count, const char *extra_params);
-void zvec_index_params_set_quantize_type(zvec_index_params_t params, int quantize_type);
-void zvec_index_params_set_quantizer_enable_rotate(zvec_index_params_t params, int enable_rotate);
-void zvec_index_params_set_metric_type(zvec_index_params_t params, int metric_type);
+zvec_status_t zvec_index_params_set_hnsw(zvec_index_params_t params, int m, int ef_construction,
+                                         int quantize_type, int use_contiguous_memory);
+zvec_status_t zvec_index_params_set_hnsw_rabitq(zvec_index_params_t params, int total_bits,
+                                                int num_clusters, int m, int ef_construction,
+                                                int sample_count);
+zvec_status_t zvec_index_params_set_flat(zvec_index_params_t params, int quantize_type);
+zvec_status_t zvec_index_params_set_ivf(zvec_index_params_t params, int n_list, int n_iters,
+                                        int use_soar, int quantize_type);
+zvec_status_t zvec_index_params_set_ivf_rabitq(zvec_index_params_t params, int nlist,
+                                               int total_bits, int sample_count);
+zvec_status_t zvec_index_params_set_vamana(zvec_index_params_t params, int max_degree,
+                                           int search_list_size, float alpha, int saturate_graph,
+                                           int use_contiguous_memory, int use_id_map,
+                                           int quantize_type);
+zvec_status_t zvec_index_params_set_vamana_two_pass_build(zvec_index_params_t params,
+                                                          int two_pass_build);
+zvec_status_t zvec_index_params_set_diskann(zvec_index_params_t params, int max_degree,
+                                            int list_size, int pq_chunk_num);
+zvec_status_t zvec_index_params_set_invert(zvec_index_params_t params, int enable_range,
+                                           int enable_wildcard);
+zvec_status_t zvec_index_params_set_fts(zvec_index_params_t params, const char *tokenizer_name,
+                                        const char **filters, int filter_count,
+                                        const char *extra_params);
+zvec_status_t zvec_index_params_set_quantize_type(zvec_index_params_t params, int quantize_type);
+zvec_status_t zvec_index_params_set_quantizer_enable_rotate(zvec_index_params_t params,
+                                                            int enable_rotate);
+zvec_status_t zvec_index_params_set_metric_type(zvec_index_params_t params, int metric_type);
 zvec_status_t zvec_collection_create_index(zvec_collection_t coll, const char *field_name,
                                            zvec_index_params_t params, uint32_t concurrency);
 zvec_status_t zvec_schema_add_field_string_with_index(zvec_schema_t schema, const char *name,
