@@ -112,3 +112,20 @@ flip → -FLT_MAX, cosine `-= 1` → FLT_MAX in float32) and mirrors
 `reset_threshold()` (FLT_MAX), which is unreachable from the C API.
 
 **Reference:** issue #200.
+
+---
+
+### php-ext is frozen legacy support
+
+**Decision:** `php-ext/` stays as frozen legacy support. Keep the existing global
+classes building and usable on PHP 8.4 and PHP 8.6. Do not promise FFI parity and do
+not add new extension classes. The `src/ZVec.php` guard stays a documented no-op;
+FFI-only classes such as `ZVecIndexParams` stay unavailable when the extension is
+loaded. Known gaps, including silent schema status handling in
+`php-ext/zvec_schema.cc`, remain documented limitations. FFI mode is the recommended
+path.
+
+**Rationale:** the maintainer decision on issue #277. Port and probe work is tracked
+by issue #279.
+
+**Reference:** issues #277, #278, #279.

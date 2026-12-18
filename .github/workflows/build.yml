@@ -129,8 +129,13 @@ jobs:
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     strategy:
+      fail-fast: false
       matrix:
-        php-version: ['8.4']
+        include:
+          - php-version: '8.4'
+            probe_skip_lint: '0'
+          - php-version: '8.6'
+            probe_skip_lint: '1'
 
     name: ext - PHP ${{ matrix.php-version }}
 
@@ -141,13 +146,50 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php-version }}
-          tools: phpize
+          coverage: none
+          # bin/lint.sh runs PHP-CS-Fixer, PHPStan and Rector with the main php.ini
+          # replaced by a generated ini (conf.d still scanned); see AGENTS.md.
+          extensions: ffi
+          tools: |
+            composer:v2
+            phpize
+
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress
+
+      # bin/lint.sh runs in the PHP 8.4 extension probe; keep the same tool pins as lint.
+      - name: Install clang-format, shellcheck and hadolint
+        if: matrix.probe_skip_lint == '0'
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/bin"
+          PIPX_BIN_DIR="$HOME/.local/bin" pipx install clang-format==23.1.2
+          curl -fsSL https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.xz \
+            | tar -xJ --strip-components=1 -C "$HOME/.local/bin" shellcheck-v0.11.0/shellcheck
+          curl -fsSL -o "$HOME/.local/bin/hadolint" https://github.com/hadolint/hadolint/releases/download/v2.12.0/hadolint-Linux-x86_64
+          chmod +x "$HOME/.local/bin/hadolint"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/clang-format" --version
+          "$HOME/.local/bin/shellcheck" --version
+          "$HOME/.local/bin/hadolint" --version
 
       - name: Fetch zvec SDK
         run: ./fetch_zvec_sdk.sh "$ZVEC_VERSION"
 
       - name: Build PHP extension
         run: ./php-ext/build_ext.sh
+
+      - name: Load extension from the main php.ini
+        run: |
+          set -euo pipefail
+          ini="$(php -r 'echo php_ini_loaded_file();')"
+          printf 'extension=%s\n' "$GITHUB_WORKSPACE/php-ext/modules/zvec.so" >> "$ini"
+          php -r 'exit(extension_loaded("zvec") ? 0 : 1);'
+
+      - name: Probe extension with the main php.ini
+        env:
+          PROBE_SKIP_LINT: ${{ matrix.probe_skip_lint }}
+        run: .github/scripts/probe-extension.sh
 
       - name: Run tests
         env:

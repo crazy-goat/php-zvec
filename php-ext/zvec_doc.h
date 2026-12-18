@@ -11,12 +11,12 @@
 struct zvec_doc_object {
     zvec::Doc *doc;
     bool owns_handle;
-    zend_object std;
+    zend_object object;
 };
 
 static inline zvec_doc_object *zvec_doc_from_obj(zend_object *obj) {
     return reinterpret_cast<zvec_doc_object *>(reinterpret_cast<char *>(obj) -
-                                               XtOffsetOf(zvec_doc_object, std));
+                                               offsetof(zvec_doc_object, object));
 }
 
 #define Z_ZVEC_DOC_P(zv) zvec_doc_from_obj(Z_OBJ_P(zv))

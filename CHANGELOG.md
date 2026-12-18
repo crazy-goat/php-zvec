@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- CI probes the real legacy `zvec` extension loaded from the main `php.ini` on PHP 8.4 and PHP 8.6. `.github/scripts/probe-extension.sh` records PASS or FAIL for each step: the `src/ZVec.php` guard (`ZVec` present, `ZVecIndexParams` absent), `bin/lint.sh`, and one `.phpt` (`tests/test_collection_options.phpt`) (#279).
 - `bin/lint.sh` now checks the full normalized declaration signatures of `ffi/zvec_ffi.h` and `ffi/zvec_ffi_php.h`, including multiplicity, with `.github/scripts/check-ffi-headers.php` and its `--self-test` cases. Signature drift, added or removed declarations, misordered or changed parameters, return type changes and duplicate declarations now fail lint instead of reaching `FFI::cdef()` at runtime (#204).
 - **`fetch()` accepts scalar PKs followed by an outputFields array** (#206)
   - `fetch('doc1', ['name'])` previously failed with the confusing `PKs must be non-empty strings`; it now works like `fetch(['doc1'], ['name'])`. Multiple scalar PKs may precede the trailing array: `fetch('doc1', 'doc2', ['name'])` is equivalent to `fetch(['doc1', 'doc2'], ['name'])`.
@@ -17,12 +18,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `php-ext/` now builds on PHP 8.6 and stays compatible with PHP 8.4: `zval_is_true` is replaced with `zend_is_true`, `XtOffsetOf` with `offsetof`, and the `std` object members with `object` (#279). CI builds the extension on PHP 8.4 and PHP 8.6.
 - The release workflow now passes `--repo "${{ github.repository }}"` to every `gh release` command, including the `checksums` job upload, which has no checkout and previously failed with "not a git repository" (#288).
 - `ZVecSchema` adders and `ZVecIndexParams` factories/setters now check every FFI status and throw `ZVecException` on failure instead of silently dropping it. Every `zvec_schema_add_field_*` adapter function returns `zvec_status_t`, so a duplicate schema field now throws `ZVecException` with code 2 for all `add*()` methods (previously only `addString(..., indexParams: ...)` reported it). `zvec_index_params_create()` returns NULL for an unknown index type and is checked before any setter; every `zvec_index_params_set_*()` returns `zvec_status_t` (code 1 on a NULL handle) and both FFI headers match (#262).
 - Linux FFI builds now link `libstdc++`/`libgcc` statically by default, matching the prebuilt SDK's local `operator new`/`operator delete` and removing the cross-boundary `Mismatched free() / delete` reports (#228). The release build keeps `-Wl,--exclude-libs,ALL` so the embedded runtime stays private. CI runs a valgrind workload on glibc builds to gate this regression.
 
 ### Changed
 
+- Documented `php-ext/` as frozen legacy support in the README and MIGRATION guide: it keeps the existing global classes building and usable on PHP 8.4 and PHP 8.6, gets no new classes, and FFI-only classes (`ZVecIndexParams`, `ZVecGroupByVectorQuery`, `ZVecCollectionStats`, `ZVecFieldSchema`, `ZVecDocIterator`) remain FFI-only. FFI mode is the recommended path (#277, #279).
 - Document collection lifecycle cleanup order in the README and `docs/ffi-bridge.md`: call `close()` or `destroy()` before deleting or moving the collection directory. Removing the directory while a handle is still open causes RocksDB flush ERROR lines at process shutdown (#207).
 - Updated the `AGENTS.md` FFI rules to document runtime declarations from `ffi/zvec_ffi_php.h`, header sync with `ffi/zvec_ffi.h` and `ffi/zvec_ffi.cc`, and the lint guard; removed stale `tasks/todo` and `tasks/done` planning instructions in favor of the issue workflow (#203).
 - Clarify index-specific inner-product radius thresholds and the sparse zero-score example (#269).

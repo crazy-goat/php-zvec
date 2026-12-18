@@ -1,6 +1,8 @@
 #ifndef PHP_ZVEC_H
 #define PHP_ZVEC_H
 
+#include <cstddef>
+
 extern "C" {
 #include "php.h"
 #include "zend_exceptions.h"

@@ -17,10 +17,10 @@ static zend_object *zvec_doc_create_object_handler(zend_class_entry *ce) {
         ecalloc(1, sizeof(zvec_doc_object) + zend_object_properties_size(ce)));
     intern->doc = nullptr;
     intern->owns_handle = true;
-    zend_object_std_init(&intern->std, ce);
-    object_properties_init(&intern->std, ce);
-    intern->std.handlers = &zvec_doc_handlers;
-    return &intern->std;
+    zend_object_std_init(&intern->object, ce);
+    object_properties_init(&intern->object, ce);
+    intern->object.handlers = &zvec_doc_handlers;
+    return &intern->object;
 }
 
 static void zvec_doc_free_object(zend_object *obj) {
@@ -705,6 +705,6 @@ void zvec_register_doc(INIT_FUNC_ARGS) {
     zvec_doc_ce->create_object = zvec_doc_create_object_handler;
 
     memcpy(&zvec_doc_handlers, &std_object_handlers, sizeof(zend_object_handlers));
-    zvec_doc_handlers.offset = XtOffsetOf(zvec_doc_object, std);
+    zvec_doc_handlers.offset = offsetof(zvec_doc_object, object);
     zvec_doc_handlers.free_obj = zvec_doc_free_object;
 }

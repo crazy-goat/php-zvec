@@ -3,8 +3,8 @@
 PHP bindings for [Alibaba's zvec](https://github.com/alibaba/zvec) vector database.
 
 Two binding modes are available:
-- **Native PHP extension** (`php-ext/`) — compiled C++ extension, no FFI overhead (recommended)
-- **FFI bindings** (`src/` + `ffi/`) — pure PHP via FFI, no compilation needed beyond the shared library
+- **FFI bindings** (`src/` + `ffi/`) — pure PHP via FFI, no compilation needed beyond the shared library (recommended)
+- **Native PHP extension** (`php-ext/`) — compiled C++ extension, no FFI overhead; legacy, frozen support (existing global classes only)
 
 **Bundled zvec version: `v0.7.0`.** zvec itself is not compiled from source — we
 link against the official prebuilt SDK published by
@@ -35,7 +35,7 @@ zvec-php provides PHP bindings for the zvec vector database through FFI (Foreign
 
 ## Requirements
 
-- PHP 8.1+ (FFI mode) or PHP 8.5+ (native extension mode)
+- PHP 8.1+ (FFI mode) or PHP 8.4+ (legacy native extension mode)
 - Linux x86_64 (for pre-built FFI library) or build tools for other platforms
 - CMake 3.14+ (if building from source)
 
@@ -93,10 +93,14 @@ php run-tests.php -n -d extension=ffi.so tests/
 > test as SKIP. `-d extension=ffi.so` restores FFI afterwards. Check that
 > `Tests skipped` is `0`; a run with skips is a broken run, not a pass (#188).
 
-### Alternative: Build the native PHP extension
+### Alternative: Build the legacy native PHP extension
 
-The native extension provides the same API without FFI overhead. It links dynamically
-with the zvec SDK library, which `build_ext.sh` copies next to `modules/zvec.so`.
+The native extension is **frozen legacy support**. It builds on PHP 8.4 and PHP 8.6
+and keeps the existing global classes working. It does not promise FFI parity and
+gets no new classes: `ZVecIndexParams`, `ZVecGroupByVectorQuery`,
+`ZVecCollectionStats`, `ZVecFieldSchema` and `ZVecDocIterator` are available in
+FFI mode only. Use FFI mode for new code. The extension links dynamically with the
+zvec SDK library, which `build_ext.sh` copies next to `modules/zvec.so`.
 
 ```bash
 # 1. Fetch the zvec SDK first (if not already done)
@@ -113,7 +117,7 @@ echo "extension=$(pwd)/modules/zvec.so" >> $(php -r 'echo php_ini_loaded_file();
 php -r 'echo extension_loaded("zvec") ? "zvec extension loaded" : "not loaded";'
 ```
 
-When the extension is loaded, `require_once 'src/ZVec.php'` is a no-op (guard clause skips the FFI implementation), so existing code works without changes.
+When the extension is loaded, `require_once 'src/ZVec.php'` is a no-op (guard clause skips the FFI implementation), so existing code that uses the global classes works without changes. FFI-only classes stay unavailable in that mode. CI probes this guard, `bin/lint.sh` and one `.phpt` with `zvec.so` loaded from the main `php.ini` on PHP 8.4 and PHP 8.6.
 
 ## Upgrading from v0.4.x
 

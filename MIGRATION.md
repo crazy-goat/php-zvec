@@ -673,3 +673,13 @@ automatically; only custom CI that fetches assets by name needs updating.
 - `queryById()`, `queryMulti()`, `queryWithReranker()` and
   `groupByQuery()` signatures.
 
+## Legacy PHP extension (frozen)
+
+`php-ext/` is frozen legacy support: it keeps building on PHP 8.4 and PHP 8.6 and
+keeps the existing global classes working, without new extension classes or full
+FFI parity. `ZVecIndexParams`, `ZVecGroupByVectorQuery`, `ZVecCollectionStats`,
+`ZVecFieldSchema` and `ZVecDocIterator` exist in FFI mode only. The silent schema
+status handling in `php-ext/zvec_schema.cc` is also a known limitation. Use FFI
+mode for new code. When the extension is loaded, `require_once 'src/ZVec.php'`
+remains a documented no-op, so global-class code keeps working.
+

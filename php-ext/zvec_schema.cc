@@ -13,10 +13,10 @@ static zend_object *zvec_schema_create_object_handler(zend_class_entry *ce) {
     auto *intern = static_cast<zvec_schema_object *>(
         ecalloc(1, sizeof(zvec_schema_object) + zend_object_properties_size(ce)));
     intern->schema = nullptr;
-    zend_object_std_init(&intern->std, ce);
-    object_properties_init(&intern->std, ce);
-    intern->std.handlers = &zvec_schema_handlers;
-    return &intern->std;
+    zend_object_std_init(&intern->object, ce);
+    object_properties_init(&intern->object, ce);
+    intern->object.handlers = &zvec_schema_handlers;
+    return &intern->object;
 }
 
 static void zvec_schema_free_object(zend_object *obj) {
@@ -372,7 +372,7 @@ void zvec_register_schema(INIT_FUNC_ARGS) {
     zvec_schema_ce->create_object = zvec_schema_create_object_handler;
 
     memcpy(&zvec_schema_handlers, &std_object_handlers, sizeof(zend_object_handlers));
-    zvec_schema_handlers.offset = XtOffsetOf(zvec_schema_object, std);
+    zvec_schema_handlers.offset = offsetof(zvec_schema_object, object);
     zvec_schema_handlers.free_obj = zvec_schema_free_object;
 
     zend_declare_class_constant_long(zvec_schema_ce, "METRIC_L2", sizeof("METRIC_L2") - 1, 1);
