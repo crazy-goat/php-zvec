@@ -59,10 +59,10 @@ static zend_object *zvec_collection_create_object_handler(zend_class_entry *ce) 
     new (&intern->collection) Collection::Ptr(nullptr);
     intern->closed = true;
     intern->destroyed = false;
-    zend_object_std_init(&intern->std, ce);
-    object_properties_init(&intern->std, ce);
-    intern->std.handlers = &zvec_collection_handlers;
-    return &intern->std;
+    zend_object_std_init(&intern->object, ce);
+    object_properties_init(&intern->object, ce);
+    intern->object.handlers = &zvec_collection_handlers;
+    return &intern->object;
 }
 
 static void zvec_collection_free_object(zend_object *obj) {
@@ -263,12 +263,12 @@ PHP_METHOD(ZVec, createWith) {
     {
         zval *prop = zend_read_property(zvec_collection_options_ce, Z_OBJ_P(opts_zv), "readOnly",
                                         sizeof("readOnly") - 1, 0, nullptr);
-        read_only = prop ? zval_is_true(prop) : 0;
+        read_only = prop ? zend_is_true(prop) : 0;
     }
     {
         zval *prop = zend_read_property(zvec_collection_options_ce, Z_OBJ_P(opts_zv), "enableMmap",
                                         sizeof("enableMmap") - 1, 0, nullptr);
-        enable_mmap = prop ? zval_is_true(prop) : 1;
+        enable_mmap = prop ? zend_is_true(prop) : 1;
     }
     {
         zval *prop = zend_read_property(zvec_collection_options_ce, Z_OBJ_P(opts_zv),
@@ -306,12 +306,12 @@ PHP_METHOD(ZVec, openWith) {
     {
         zval *prop = zend_read_property(zvec_collection_options_ce, Z_OBJ_P(opts_zv), "readOnly",
                                         sizeof("readOnly") - 1, 0, nullptr);
-        read_only = prop ? zval_is_true(prop) : 0;
+        read_only = prop ? zend_is_true(prop) : 0;
     }
     {
         zval *prop = zend_read_property(zvec_collection_options_ce, Z_OBJ_P(opts_zv), "enableMmap",
                                         sizeof("enableMmap") - 1, 0, nullptr);
-        enable_mmap = prop ? zval_is_true(prop) : 1;
+        enable_mmap = prop ? zend_is_true(prop) : 1;
     }
     {
         zval *prop = zend_read_property(zvec_collection_options_ce, Z_OBJ_P(opts_zv),
@@ -2064,7 +2064,7 @@ void zvec_register_collection(INIT_FUNC_ARGS) {
     zvec_collection_ce->create_object = zvec_collection_create_object_handler;
 
     memcpy(&zvec_collection_handlers, &std_object_handlers, sizeof(zend_object_handlers));
-    zvec_collection_handlers.offset = XtOffsetOf(zvec_collection_object, std);
+    zvec_collection_handlers.offset = offsetof(zvec_collection_object, object);
     zvec_collection_handlers.free_obj = zvec_collection_free_object;
 
     zend_declare_class_constant_long(zvec_collection_ce, "QUERY_PARAM_NONE",

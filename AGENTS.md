@@ -353,7 +353,7 @@ binds a host port, so worktrees do not collide.
 
 CI (`.github/workflows/build.yml`) runs on pull requests and pushes to `main`. `changes`
 detects documentation-only changes and `docs` checks them fast. `lint`, the
-`ffi - <platform>` matrix and `ext - PHP 8.4` run only for code changes (README,
+`ffi - <platform>` matrix and `ext - PHP 8.4/8.6` run only for code changes (README,
 CHANGELOG, MIGRATION and AGENTS count as code because `tests/test_docs_consistency.phpt`
 reads them). `ci-ok` aggregates everything and is the single required check.
 

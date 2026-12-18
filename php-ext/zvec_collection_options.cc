@@ -27,14 +27,14 @@ PHP_METHOD(ZVecCollectionOptions, getReadOnly) {
     zval rv;
     zval *prop = zend_read_property(zvec_collection_options_ce, Z_OBJ_P(ZEND_THIS), "readOnly",
                                     sizeof("readOnly") - 1, 0, &rv);
-    RETURN_BOOL(zval_is_true(prop));
+    RETURN_BOOL(zend_is_true(prop));
 }
 
 PHP_METHOD(ZVecCollectionOptions, getEnableMmap) {
     zval rv;
     zval *prop = zend_read_property(zvec_collection_options_ce, Z_OBJ_P(ZEND_THIS), "enableMmap",
                                     sizeof("enableMmap") - 1, 0, &rv);
-    RETURN_BOOL(zval_is_true(prop));
+    RETURN_BOOL(zend_is_true(prop));
 }
 
 PHP_METHOD(ZVecCollectionOptions, getMaxBufferSize) {
