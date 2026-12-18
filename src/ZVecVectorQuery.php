@@ -145,8 +145,8 @@ class ZVecVectorQuery implements ZVecQueryInterface
      * radius on a sparse field compares against the sparse score directly and can
      * be negative. Without this, a query built for a sparse field carried a
      * dense payload, which upstream converted into a single 0-index entry — every
-     * document scored 0.0, above any -radius threshold, and radius filtering
-     * silently did nothing.
+     * document scored 0.0, so a radius could no longer distinguish
+     * matching documents from unrelated ones.
      *
      * Indices need not be sorted; upstream sorts them and rejects duplicates.
      *

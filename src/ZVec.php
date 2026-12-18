@@ -2087,10 +2087,9 @@ class ZVec
      * Pass the field and query vector of the radius query that caused the
      * leak; a throwaway topk-1 query with a maximum radius overwrites the
      * leaked threshold with the neutral FLT_MAX. Its result is meaningless
-     * and is discarded. For metrics that denormalize with a sign flip (IP)
-     * radius filters docs with similarity below -radius (e.g. opposite
-     * vectors), so the leak can occur there too — verified: this call
-     * restores the missing negative-similarity docs.
+     * and is discarded. For inner product (IP), Flat and IVF filter out
+     * scores below -radius. Clearing the leaked threshold restores the
+     * missing negative scores. HNSW uses +radius as its minimum score.
      *
      * Dense vector fields only: the purge query is always issued as a dense
      * fp32 vector; sparse fields cannot be purged through this method.
@@ -2383,6 +2382,8 @@ class ZVec
      * @param int $topk Number of results to return; must be positive
      * @param string|null $filter Optional filter expression
      * @param string[]|null $outputFields Fields to include in results
+     * @param float $radius Range threshold for the metric and index. Values <= 0 disable filtering. See ZVecVectorQuery::setRadius().
+     *        Ignored when $fieldName is a ZVecVectorQuery.
      * @return ZVecDoc[]|ZVecRerankedDoc[] Result documents; when the
      *        deprecated $reranker parameter is set, ZVecRerankedDoc[]
      *        results from queryWithReranker()
@@ -2540,6 +2541,7 @@ class ZVec
     /**
      * @param float[] $queryVector
      * @param string[]|null $outputFields
+     * @param float $radius Range threshold for the metric and index. Values <= 0 disable filtering. See ZVecVectorQuery::setRadius().
      * @return ZVecDoc[]|ZVecRerankedDoc[] Result documents; when the
      *        deprecated $reranker parameter is set, ZVecRerankedDoc[]
      *        results from queryWithRerankerFp64()
@@ -2613,6 +2615,8 @@ class ZVec
      *
      * @param float[] $queryVector
      * @param string[]|null $outputFields
+     * @param float $radius Range threshold for the metric and index. Values <= 0 disable filtering. See ZVecVectorQuery::setRadius().
+     *        Ignored when $fieldName is a ZVecVectorQuery.
      * @return ZVecRerankedDoc[] Reranked results sorted by combined score
      * @throws ZVecException On FFI error
      */
@@ -3048,7 +3052,7 @@ class ZVec
      * @param int $queryParamType Query parameter type (QUERY_PARAM_NONE, QUERY_PARAM_HNSW, etc.)
      * @param int $hnswEf HNSW ef parameter
      * @param int $ivfNprobe IVF nprobe parameter
-     * @param float $radius Search radius for range queries
+     * @param float $radius Range threshold for the metric and index. Values <= 0 disable filtering. See ZVecVectorQuery::setRadius().
      * @param bool $isLinear Use linear search
      * @param bool $isUsingRefiner Use refiner
      * @return ZVecDoc[]
@@ -3134,6 +3138,8 @@ class ZVec
      * @param int $groupTopk Results per group; must be positive
      * @param string|null $filter Optional filter expression
      * @param string[]|null $outputFields Fields to include in results
+     * @param float $radius Range threshold for the metric and index. Values <= 0 disable filtering. See ZVecVectorQuery::setRadius().
+     *        Ignored when $fieldName is a ZVecVectorQuery.
      * @return array<array{group_value: string, docs: ZVecDoc[]}>
      * @throws ZVecException On FFI error
      */
