@@ -340,7 +340,8 @@ $docs = $collection->fetch('pk1', includeVector: false);
 ```
 
 BC: the legacy variadic form `fetch('pk1', 'pk2')` still returns every field.
-Mixing scalar PKs with an output-fields array is rejected with a hint.
+The output-fields array may also follow scalar PKs: `fetch('pk1', ['name'])`
+is equivalent to `fetch(['pk1'], ['name'])`.
 
 ### Random rotation for INT8/INT4 quantization
 

@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `bin/lint.sh` now checks the full normalized declaration signatures of `ffi/zvec_ffi.h` and `ffi/zvec_ffi_php.h`, including multiplicity, with `.github/scripts/check-ffi-headers.php` and its `--self-test` cases. Signature drift, added or removed declarations, misordered or changed parameters, return type changes and duplicate declarations now fail lint instead of reaching `FFI::cdef()` at runtime (#204).
+- **`fetch()` accepts scalar PKs followed by an outputFields array** (#206)
+  - `fetch('doc1', ['name'])` previously failed with the confusing `PKs must be non-empty strings`; it now works like `fetch(['doc1'], ['name'])`. Multiple scalar PKs may precede the trailing array: `fetch('doc1', 'doc2', ['name'])` is equivalent to `fetch(['doc1', 'doc2'], ['name'])`.
+  - Invalid mixing still throws `ZVecException` with the supported forms: more than one outputFields array, an outputFields array that is not the last positional argument, or positional outputFields together with named `outputFields:`.
+  - Existing forms (`fetch('pk1', 'pk2')`, `fetch(['pk1', 'pk2'], ?array $outputFields)`, named `outputFields:` and `includeVector:`) are unchanged. Covered in `test_fetch_validation.phpt` and `test_fetch_include_vector.phpt`.
 
 ### Fixed
 
