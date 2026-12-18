@@ -59,7 +59,10 @@ A missing library or header raises `ZVecException` before any FFI call.
    on code 5 it catches the `close()` throw, erases the registry
    entry and marks the object closed without upstream
    `Collection::close()`; an open iterator then keeps the C++
-   object and its lock alive until the iterator ends.
+   object and its lock alive until the iterator ends. Remove, move or
+   delete the collection directory only after `close()` or `destroy()`
+   returns: with the handle still open, the RocksDB flush at process
+   shutdown fails and logs console ERROR lines.
 4. `ZVec::shutdown()` calls `zvec_ffi_shutdown()`, which only clears
    the adapter initialized flag. A later `init()` sets the flag again
    on success but cannot reapply a new upstream config.

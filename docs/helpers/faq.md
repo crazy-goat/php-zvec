@@ -97,18 +97,19 @@ any arg-count validation, then validate with `is_bool()`.
 
 ---
 
-### Call `close()`/`destroy()` before deleting the collection directory
+### Call `close()`/`destroy()` before deleting or moving the collection directory
 
-**Problem:** if the collection directory is `rm -rf`'d while the
-collection handle is still open (e.g. only in test `finally`), RocksDB
-flushes at process shutdown fail and spew ~10 lines of console ERROR
-output (rocksdb_context.cc, inverted_indexer.cc, id_map.cc) — failing
-`.phpt` output comparison.
+**Problem:** if the collection directory is removed or moved while the
+collection handle is still open (e.g. `rm -rf` only in test `finally`),
+RocksDB flushes at process shutdown fail and spew ~10 lines of console
+ERROR output (rocksdb_context.cc, inverted_indexer.cc, id_map.cc) —
+failing `.phpt` output comparison.
 
 **Solution:** call `$c->close()` (or `destroy()`) inside the test `try`
-block, before the `finally` cleanup removes the directory.
+block, before the `finally` cleanup removes the directory. See
+[README Collection Lifecycle](../../README.md#collection-lifecycle).
 
-**Reference:** issue #192 (new test initially failed on shutdown noise).
+**Reference:** issue #192 (new test initially failed on shutdown noise), #207.
 
 ---
 

@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Document collection lifecycle cleanup order in the README and `docs/ffi-bridge.md`: call `close()` or `destroy()` before deleting or moving the collection directory. Removing the directory while a handle is still open causes RocksDB flush ERROR lines at process shutdown (#207).
 - Updated the `AGENTS.md` FFI rules to document runtime declarations from `ffi/zvec_ffi_php.h`, header sync with `ffi/zvec_ffi.h` and `ffi/zvec_ffi.cc`, and the lint guard; removed stale `tasks/todo` and `tasks/done` planning instructions in favor of the issue workflow (#203).
 - Clarify index-specific inner-product radius thresholds and the sparse zero-score example (#269).
 - Corrected the `AGENTS.md` Composer autoload description: global `ZVec*` classes are aliases registered at the bottom of `src/ZVec.php`, not loaded via a Composer classmap (#282).

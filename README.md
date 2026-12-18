@@ -167,6 +167,27 @@ foreach ($results as $doc) {
 $collection->close();
 ```
 
+## Collection Lifecycle
+
+Close a collection before you delete or move its directory:
+
+```php
+$collection = ZVec::create($path, $schema);
+try {
+    // ... work with the collection ...
+} finally {
+    $collection->close();   // flushes data and releases files and lock
+}
+// Delete or move $path only after close() returns.
+```
+
+`close()` flushes data and releases the files and lock. `destroy()` deletes
+the collection data. If you remove the directory while a handle is still open
+(for example with `rm -rf` in cleanup), the handle cannot flush at process
+shutdown. RocksDB then logs console ERROR lines (about 10, from
+`rocksdb_context.cc`, `inverted_indexer.cc` and `id_map.cc`). Call
+`close()` or `destroy()` before the directory removal to prevent this output.
+
 ## API Reference
 
 ### ZVec (Collection)
