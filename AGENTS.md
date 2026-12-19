@@ -333,6 +333,9 @@ What `bin/lint.sh` does, and how to repeat it by hand:
 ```bash
 # The ini PHP is told to load instead of the machine's main php.ini.
 i="$(mktemp)"; printf 'extension_dir="%s"\n' "$(php -r 'echo ini_get("extension_dir");')" > "$i"
+if ! env PHPRC="$i" php -r 'exit(extension_loaded("FFI") ? 0 : 1);' 2>/dev/null; then
+    printf 'extension=ffi\n' >> "$i"
+fi
 
 env PHPRC="$i" php -d memory_limit=-1 vendor/bin/php-cs-fixer fix --dry-run --diff
 env PHPRC="$i" php -d memory_limit=-1 vendor/bin/phpstan analyse --no-progress
@@ -340,12 +343,13 @@ env PHPRC="$i" php -d memory_limit=-1 vendor/bin/rector process --dry-run
 ```
 
 `-d memory_limit=-1` replaces the built-in 128M, because the replaced `php.ini` is where
-the real limit usually is. Where the analysis would have no FFI at all, `extension=ffi`
-goes into the generated ini — `phpstan.neon` ignores undefined FFI methods and properties,
-not a missing FFI class, so without FFI the analysis reports errors on `src/`. The ini is
-what PHPStan's restarted processes load too, which is why FFI is not also passed as `-d`:
-PHP would load it twice and warn. The current PHP is asked whether it has FFI in exactly
-this environment first, so nothing is loaded twice on any machine.
+the real limit usually is. The conditional line adds `extension=ffi` to the generated ini
+only where the isolated environment has no FFI — `phpstan.neon` ignores undefined FFI
+methods and properties, not a missing FFI class, so without FFI the analysis reports errors
+on `src/`. The probe asks the current PHP whether it has FFI in exactly this environment
+first, so nothing is loaded twice on any machine. The ini is what PHPStan's restarted
+processes load too, which is why FFI is not also passed as `-d`: PHP would load it twice
+and warn.
 
 Setting up a fresh worktree: `bin/worktree.sh <issue>` runs `bin/worktree-setup.sh`
 (`composer install`, then `./build_zvec.sh` for the FFI adapter the tests load). Nothing
