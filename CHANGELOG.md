@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Linux v0.9.0 initialization no longer fails with `GlobalConfig::Instance symbol not found`** (#272)
+  - v0.9.0 `libzvec.so` on Linux no longer exports the inline `ailego::Singleton<GlobalConfig>::Instance()` function (the macOS dylib still does). The FFI adapter and the legacy extension now resolve the exported `GNU_UNIQUE` singleton object and run the local init guard from `libzvec.so`'s ELF `.symtab` with `__cxa_guard_acquire()` and placement new, preserving one-time construction, destructor registration and all `ZVec::init()` options.
+  - The official C API (`zvec_initialize()`, `zvec_config_data_*`) is shipped in a separate self-contained `libzvec_c_api.so` that embeds its own hidden copy of `GlobalConfig`; it cannot configure the C++ library state used by the adapter and extension. Documented in `AGENTS.md` and `docs/ffi-bridge.md`.
 - **Mixed HNSW metrics with `setRadius()` in one process now use each field's metric threshold** (#272)
   - Upstream zvec fixed the pooled HNSW search-context threshold bug: v0.9.0 calls `update_index_metric(metric)` and resets the quantizer/threshold per query. New one-process tests `tests/test_radius_semantics_hnsw_mixed_metrics.phpt` (L2 -> COSINE -> IP -> MIPSL2 and reverse) and `tests/test_radius_semantics_hnsw_mixed_metrics_ip_first.phpt` (IP first in a fresh process) assert the per-metric radius results.
   - Removed the per-process pooling caveat from `ZVecVectorQuery::setRadius()`, `ZVecGroupByVectorQuery::setRadius()` and the README radius note.

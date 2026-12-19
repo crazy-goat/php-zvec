@@ -225,12 +225,19 @@ static QuantizeType to_quantize_type(uint32_t v) {
 
 // Track initialization state for isInitialized/shutdown
 #include <atomic>
+#include <cstdio>
 #include <dlfcn.h>
+#include <new>
+#ifdef __linux__
+#include <elf.h>
+extern "C" int __cxa_guard_acquire(long long *guard);
+extern "C" void __cxa_guard_release(long long *guard);
+#endif
 static std::atomic<int> g_ffi_initialized{0};
 
 // GlobalConfig::Instance() (from zvec/db/config.h) is an inline function-local
 // static (Meyers singleton) defined via ailego::Singleton<GlobalConfig> and
-// already instantiated once inside libzvec itself. If we let the compiler
+// already instantiated inside libzvec itself. If we let the compiler
 // instantiate that same inline template here, this shared library ends up
 // with its OWN copy of the function, its OWN local initialization guard
 // variable, but shares the GNU_UNIQUE-deduplicated static object with
@@ -243,14 +250,123 @@ static std::atomic<int> g_ffi_initialized{0};
 // at process exit, corrupting the heap ("free(): chunks in smallbin
 // corrupted", SIGABRT). Verified with valgrind. To guarantee there is
 // exactly one instantiation process-wide, we never write
-// `GlobalConfig::Instance()` anywhere in this file; instead we resolve the
-// one instantiation that already lives inside libzvec via dlsym and call
-// through that function pointer.
+// `GlobalConfig::Instance()` anywhere in this file.
+//
+// v0.9.0 macOS still exports the Instance() function, so dlsym resolves it.
+// v0.9.0 Linux hides that inline function (it is not in .dynsym) and exports
+// only the GNU_UNIQUE singleton object plus a local init-guard variable in
+// the ELF .symtab. The official C API (zvec_initialize() + config_data_*) is
+// in a separate self-contained libzvec_c_api.so with its own hidden copy of
+// zvec/GlobalConfig, so it cannot configure the GlobalConfig used by
+// libzvec.so. On Linux we instead locate the guard in libzvec.so's .symtab
+// and run the same Itanium guard sequence as the inline Instance() on first
+// use: placement-new the singleton object into its exported storage and mark
+// the guard done. Later libzvec calls to the inline Instance() see the guard
+// and reuse the existing object.
+#ifdef __linux__
+static void *find_elf_symbol(void *anchor, const char *wanted) {
+    Dl_info info;
+    if (!anchor || !dladdr(anchor, &info) || !info.dli_fbase || !info.dli_fname) {
+        return nullptr;
+    }
+    FILE *file = fopen(info.dli_fname, "rb");
+    if (!file) {
+        return nullptr;
+    }
+    Elf64_Ehdr ehdr;
+    bool valid = fread(&ehdr, sizeof(ehdr), 1, file) == 1 &&
+                 memcmp(ehdr.e_ident, ELFMAG, SELFMAG) == 0 &&
+                 ehdr.e_ident[EI_CLASS] == ELFCLASS64 && ehdr.e_shnum > 0 && ehdr.e_shoff != 0;
+    if (!valid) {
+        fclose(file);
+        return nullptr;
+    }
+    std::vector<Elf64_Shdr> sections(ehdr.e_shnum);
+    if (fseek(file, static_cast<long>(ehdr.e_shoff), SEEK_SET) != 0 ||
+        fread(sections.data(), sizeof(Elf64_Shdr), sections.size(), file) != sections.size()) {
+        fclose(file);
+        return nullptr;
+    }
+    void *result = nullptr;
+    const size_t wanted_len = strlen(wanted);
+    for (const auto &section : sections) {
+        if (section.sh_type != SHT_SYMTAB || section.sh_link >= sections.size() ||
+            section.sh_entsize != sizeof(Elf64_Sym) || section.sh_size == 0) {
+            continue;
+        }
+        const Elf64_Shdr &strtab = sections[section.sh_link];
+        std::vector<char> names(strtab.sh_size);
+        if (fseek(file, static_cast<long>(strtab.sh_offset), SEEK_SET) != 0 ||
+            fread(names.data(), 1, names.size(), file) != names.size()) {
+            continue;
+        }
+        std::vector<Elf64_Sym> symbols(section.sh_size / sizeof(Elf64_Sym));
+        if (fseek(file, static_cast<long>(section.sh_offset), SEEK_SET) != 0 ||
+            fread(symbols.data(), sizeof(Elf64_Sym), symbols.size(), file) != symbols.size()) {
+            continue;
+        }
+        for (const auto &symbol : symbols) {
+            if (symbol.st_shndx == SHN_UNDEF || symbol.st_value == 0 ||
+                symbol.st_name >= names.size() || wanted_len >= names.size() - symbol.st_name ||
+                memcmp(names.data() + symbol.st_name, wanted, wanted_len) != 0 ||
+                names[static_cast<size_t>(symbol.st_name) + wanted_len] != '\0') {
+                continue;
+            }
+            result = static_cast<char *>(info.dli_fbase) + symbol.st_value;
+            break;
+        }
+        if (result) {
+            break;
+        }
+    }
+    fclose(file);
+    return result;
+}
+
+static GlobalConfig *g_linux_global_config = nullptr;
+
+static void destroy_linux_global_config() {
+    if (g_linux_global_config) {
+        g_linux_global_config->~GlobalConfig();
+        g_linux_global_config = nullptr;
+    }
+}
+
+static GlobalConfig *linux_global_config_ptr() {
+    static GlobalConfig *instance = []() -> GlobalConfig * {
+        static const char kObjectSymbol[] =
+            "_ZZN4zvec6ailego9SingletonINS_12GlobalConfigEE8InstanceEvE3obj";
+        static const char kGuardSymbol[] =
+            "_ZGVZN4zvec6ailego9SingletonINS_12GlobalConfigEE8InstanceEvE3obj";
+        void *object = dlsym(RTLD_DEFAULT, kObjectSymbol);
+        void *guard_memory = find_elf_symbol(object, kGuardSymbol);
+        if (!guard_memory) {
+            return nullptr;
+        }
+        auto *guard = static_cast<long long *>(guard_memory);
+        if (__cxa_guard_acquire(guard)) {
+            g_linux_global_config = ::new (object) GlobalConfig();
+            std::atexit(destroy_linux_global_config);
+            __cxa_guard_release(guard);
+        }
+        return static_cast<GlobalConfig *>(object);
+    }();
+    return instance;
+}
+#endif
+
 static GlobalConfig *global_config_ptr() {
     using Fn = GlobalConfig &(*)();
     static Fn fn = reinterpret_cast<Fn>(
         dlsym(RTLD_DEFAULT, "_ZN4zvec6ailego9SingletonINS_12GlobalConfigEE8InstanceEv"));
-    return fn ? &fn() : nullptr;
+    if (fn) {
+        return &fn();
+    }
+#ifdef __linux__
+    return linux_global_config_ptr();
+#else
+    return nullptr;
+#endif
 }
 
 // zvec v0.8.0 removed the process-wide jieba dictionary setting from

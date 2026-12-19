@@ -24,10 +24,11 @@ extern "C" {
  * @section lifecycle Lifecycle
  * 1. zvec_ffi_initialize() (or legacy zvec_init()) once per process,
  *    before any other call. The adapter has no once-guard: it forwards
- *    every call to upstream GlobalConfig::initialize(), which can be
- *    called only once per process: a repeat call still reports success
- *    upstream but does not reapply config (the first config stays in
- *    effect). zvec_ffi_is_initialized()
+ *    every call to the upstream GlobalConfig singleton's initialize(),
+ *    which can be called only once per process: a repeat call still
+ *    reports success upstream but does not reapply config (the first
+ *    config stays in effect). The singleton is resolved inside libzvec
+ *    by global_config_ptr() (see "Thread safety"). zvec_ffi_is_initialized()
  *    reports the adapter flag, set only on a successful initialize.
  * 2. Build a schema with zvec_schema_create() / zvec_schema_add_field_*(),
  *    then zvec_collection_create(); or zvec_collection_open() directly.
@@ -75,8 +76,12 @@ extern "C" {
  *   registry is protected by g_collections_mutex in zvec_ffi.cc.
  * - Never call zvec::GlobalConfig::Instance() inline in the adapter:
  *   libzvec keeps its own instantiation and an inline copy corrupts
- *   the heap at exit. Resolve it via dlsym instead (global_config_ptr()
- *   in zvec_ffi.cc; rule #215 in AGENTS.md).
+ *   the heap at exit. Resolve it in libzvec instead (global_config_ptr()
+ *   in zvec_ffi.cc; rule #215 in AGENTS.md). On Linux v0.9.0 libzvec
+ *   hides the inline Instance() symbol, so the adapter runs the local
+ *   init guard from libzvec's ELF .symtab with placement new; the
+ *   official C API lives in a separate self-contained libzvec_c_api.so
+ *   and cannot configure libzvec.so's GlobalConfig.
  *
  * Pointer lifetime and null-safety guarantees (scoped, per function):
  *

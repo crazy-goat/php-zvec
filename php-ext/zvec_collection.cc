@@ -20,10 +20,18 @@
 
 #pragma pop_macro("IS_NULL")
 
+#include <cstdio>
+#include <cstdlib>
 #include <dlfcn.h>
+#include <new>
 #include <vector>
 #include <string>
 #include <cstring>
+#ifdef __linux__
+#include <elf.h>
+extern "C" int __cxa_guard_acquire(long long *guard);
+extern "C" void __cxa_guard_release(long long *guard);
+#endif
 
 using namespace zvec;
 
@@ -36,19 +44,119 @@ using namespace zvec;
 // linker would give our module its own guard variable, causing the
 // function-local static to be constructed a second time in our address
 // space (silently resetting global config) and destroyed a second time at
-// process exit (double-destruction -> heap corruption / SIGABRT). To avoid
-// instantiating the template here, resolve the already-instantiated
-// function inside libzvec.so via dlsym and call through it instead.
+// process exit (double-destruction -> heap corruption / SIGABRT).
+//
+// v0.9.0 macOS still exports the Instance() function, so dlsym resolves it.
+// v0.9.0 Linux hides that inline function and exports only the unique
+// singleton object plus a local init-guard variable in the ELF .symtab.
+// The official C API (zvec_initialize()) lives in a separate self-contained
+// libzvec_c_api.so with its own hidden GlobalConfig, so it cannot configure
+// libzvec.so. On Linux locate the guard in libzvec.so's .symtab and run the
+// same Itanium guard sequence as the inline Instance() on first use.
+#ifdef __linux__
+static void *find_elf_symbol(void *anchor, const char *wanted) {
+    Dl_info info;
+    if (!anchor || !dladdr(anchor, &info) || !info.dli_fbase || !info.dli_fname) {
+        return nullptr;
+    }
+    FILE *file = fopen(info.dli_fname, "rb");
+    if (!file) {
+        return nullptr;
+    }
+    Elf64_Ehdr ehdr;
+    bool valid = fread(&ehdr, sizeof(ehdr), 1, file) == 1 &&
+                 memcmp(ehdr.e_ident, ELFMAG, SELFMAG) == 0 &&
+                 ehdr.e_ident[EI_CLASS] == ELFCLASS64 && ehdr.e_shnum > 0 && ehdr.e_shoff != 0;
+    if (!valid) {
+        fclose(file);
+        return nullptr;
+    }
+    std::vector<Elf64_Shdr> sections(ehdr.e_shnum);
+    if (fseek(file, static_cast<long>(ehdr.e_shoff), SEEK_SET) != 0 ||
+        fread(sections.data(), sizeof(Elf64_Shdr), sections.size(), file) != sections.size()) {
+        fclose(file);
+        return nullptr;
+    }
+    void *result = nullptr;
+    const size_t wanted_len = strlen(wanted);
+    for (const auto &section : sections) {
+        if (section.sh_type != SHT_SYMTAB || section.sh_link >= sections.size() ||
+            section.sh_entsize != sizeof(Elf64_Sym) || section.sh_size == 0) {
+            continue;
+        }
+        const Elf64_Shdr &strtab = sections[section.sh_link];
+        std::vector<char> names(strtab.sh_size);
+        if (fseek(file, static_cast<long>(strtab.sh_offset), SEEK_SET) != 0 ||
+            fread(names.data(), 1, names.size(), file) != names.size()) {
+            continue;
+        }
+        std::vector<Elf64_Sym> symbols(section.sh_size / sizeof(Elf64_Sym));
+        if (fseek(file, static_cast<long>(section.sh_offset), SEEK_SET) != 0 ||
+            fread(symbols.data(), sizeof(Elf64_Sym), symbols.size(), file) != symbols.size()) {
+            continue;
+        }
+        for (const auto &symbol : symbols) {
+            if (symbol.st_shndx == SHN_UNDEF || symbol.st_value == 0 ||
+                symbol.st_name >= names.size() || wanted_len >= names.size() - symbol.st_name ||
+                memcmp(names.data() + symbol.st_name, wanted, wanted_len) != 0 ||
+                names[static_cast<size_t>(symbol.st_name) + wanted_len] != '\0') {
+                continue;
+            }
+            result = static_cast<char *>(info.dli_fbase) + symbol.st_value;
+            break;
+        }
+        if (result) {
+            break;
+        }
+    }
+    fclose(file);
+    return result;
+}
+
+static GlobalConfig *g_linux_global_config = nullptr;
+
+static void destroy_linux_global_config() {
+    if (g_linux_global_config) {
+        g_linux_global_config->~GlobalConfig();
+        g_linux_global_config = nullptr;
+    }
+}
+
 static GlobalConfig *global_config() {
     using Fn = GlobalConfig &(*)();
     static Fn fn = reinterpret_cast<Fn>(
         dlsym(RTLD_DEFAULT, "_ZN4zvec6ailego9SingletonINS_12GlobalConfigEE8InstanceEv"));
-    if (!fn) {
-        zvec_throw_exception(0, "Failed to resolve zvec::GlobalConfig::Instance()");
-        return nullptr;
+    if (fn) {
+        return &fn();
     }
-    return &fn();
+    static GlobalConfig *instance = []() -> GlobalConfig * {
+        static const char kObjectSymbol[] =
+            "_ZZN4zvec6ailego9SingletonINS_12GlobalConfigEE8InstanceEvE3obj";
+        static const char kGuardSymbol[] =
+            "_ZGVZN4zvec6ailego9SingletonINS_12GlobalConfigEE8InstanceEvE3obj";
+        void *object = dlsym(RTLD_DEFAULT, kObjectSymbol);
+        void *guard_memory = find_elf_symbol(object, kGuardSymbol);
+        if (!guard_memory) {
+            return nullptr;
+        }
+        auto *guard = static_cast<long long *>(guard_memory);
+        if (__cxa_guard_acquire(guard)) {
+            g_linux_global_config = ::new (object) GlobalConfig();
+            std::atexit(destroy_linux_global_config);
+            __cxa_guard_release(guard);
+        }
+        return static_cast<GlobalConfig *>(object);
+    }();
+    return instance;
 }
+#else
+static GlobalConfig *global_config() {
+    using Fn = GlobalConfig &(*)();
+    static Fn fn = reinterpret_cast<Fn>(
+        dlsym(RTLD_DEFAULT, "_ZN4zvec6ailego9SingletonINS_12GlobalConfigEE8InstanceEv"));
+    return fn ? &fn() : nullptr;
+}
+#endif
 
 zend_class_entry *zvec_collection_ce = nullptr;
 static zend_object_handlers zvec_collection_handlers;
@@ -183,8 +291,10 @@ PHP_METHOD(ZVec, init) {
         config.memory_limit_bytes = static_cast<uint64_t>(memory_limit) * 1024ULL * 1024ULL;
 
     auto *gc = global_config();
-    if (!gc)
+    if (!gc) {
+        zvec_throw_exception(0, "Failed to resolve zvec::GlobalConfig::Instance()");
         RETURN_THROWS();
+    }
     check_status(gc->initialize(config));
 }
 

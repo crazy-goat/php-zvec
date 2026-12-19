@@ -98,8 +98,14 @@ Never call `zvec::GlobalConfig::Instance()` (or any other
 `ailego::Singleton<T>::Instance()`) inline from our code. libzvec exports the
 singleton object but keeps its init guard local, so an inline instantiation
 in our module constructs a second copy and double-destroys it at exit (heap
-corruption, SIGABRT). Resolve the instance from libzvec with `dlsym` instead
-(see `global_config_ptr()` in `ffi/zvec_ffi.cc`).
+corruption, SIGABRT). Resolve the instance inside libzvec instead (see
+`global_config_ptr()` in `ffi/zvec_ffi.cc`). On v0.9.0 macOS `dlsym`
+resolves the exported `Instance()`; Linux v0.9.0 hides `Instance()` and
+exports only the singleton object, so the adapter locates the local init
+guard in libzvec.so's ELF `.symtab` and runs the guard sequence with
+placement new. The official C API (`zvec_initialize()`) is in a separate
+self-contained `libzvec_c_api.so` with its own copy of `GlobalConfig`; it
+cannot configure `libzvec.so`.
 
 Linux builds embed libstdc++ by default (`-DZVEC_FFI_STATIC_LIBSTDCXX=ON`);
 keep `-Wl,--exclude-libs,ALL` in `ffi/CMakeLists.txt`. Without it the embedded
