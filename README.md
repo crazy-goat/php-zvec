@@ -716,14 +716,18 @@ $groups = $collection->groupByVectorQuery($query);
 > index type before comparing: for L2/COSINE the radius compares against
 > the `getScore()` value itself (squared L2 distance `<= radius`;
 > `1 - cosine <= radius`), while for IP/MIPSL2 the sign handling differs
-> per index type (Flat keeps inner product `>= -radius`, so no positive
-> radius keeps only `>= 0.5`; HNSW keeps inner product `>= radius`).
-> With a unit-norm query vector and unit-norm documents, Flat radius
-> `1.0` or more keeps every document and HNSW radius `100.0` keeps
-> none. `radius <= 0` disables filtering. Upstream pools the HNSW
-> context per process and denormalizes the radius with the first HNSW
-> metric seen, so mixing HNSW distance metrics in one process can filter
-> with a wrong threshold. See `ZVecVectorQuery::setRadius()`.
+> per index type (Flat keeps inner product `>= -radius`, so a positive
+> radius `r` keeps inner products `>= -r`, not `>= r`; HNSW keeps
+> inner product `>= radius`). The IP/MIPSL2 `getScore()` value is the
+> raw inner product, so these rules hold for unit and non-unit vectors
+> alike; upstream answers MIPSL2 queries with the InnerProduct metric,
+> so MIPSL2 matches IP. With a unit-norm query vector and unit-norm
+> documents, Flat radius `1.0` or more keeps every document and HNSW
+> radius `100.0` keeps none. `radius <= 0` disables filtering.
+> Upstream pools the HNSW context per process and denormalizes the
+> radius with the first HNSW metric seen, so mixing HNSW distance
+> metrics in one process can filter with a wrong threshold. See
+> `ZVecVectorQuery::setRadius()`.
 
 ### ZVecGroupByVectorQuery
 
