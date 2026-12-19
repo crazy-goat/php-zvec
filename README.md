@@ -757,8 +757,9 @@ $query->setHnswPrefetch(int $prefetchOffset, int $prefetchLines): self  // HNSW 
 $query->setVamanaPrefetch(int $prefetchOffset, int $prefetchLines): self  // Vamana prefetch, 0 disables
 
 // Note: setTopk() throws ZVecException for group-by queries; use setGroupTopk() instead.
-// Upstream group-by search itself supports Flat and HNSW fields only: on an
-// IVF, Vamana or DiskANN field groupByVectorQuery() throws even without params.
+// Upstream group-by search rejects IVF, Vamana and DiskANN fields even
+// without params; Flat, HNSW, HNSW-RaBitQ and IVF-RaBitQ fields work (RaBitQ
+// on Linux x86_64 only).
 // setRadius() means the same per metric/index as on ZVecVectorQuery (see the
 // radius note above) — on HNSW/METRIC_IP radius 100.0 keeps only inner
 // products >= 100.0.
@@ -1124,7 +1125,7 @@ For production deployments, build the FFI adapter yourself with `./build_zvec.sh
 - **GroupByQuery**: The C++ API has this method but it returns all documents in a single group with empty group value. This is a known issue in upstream zvec (marked as "Coming Soon" in zvec docs).
 - **Platform**: Pre-built for Linux x86_64/aarch64 (glibc and musl) and macOS arm64 (macOS 15 or newer — the upstream SDK is built for 15.0). No macOS x86_64 build (upstream ships no SDK for it).
 - **alterColumn()**: Requires `nullable` to be explicitly specified when changing data type. Cannot rename AND change type in one call. Only scalar numeric types (INT32, INT64, UINT32, UINT64, FLOAT, DOUBLE) are supported for type changes.
-- **GroupByVectorQuery**: `setTopk()` throws ZVecException (use `setGroupTopk()`); the index-specific setters (`setHnswParams()`, `setIvfParams()`, etc.) mirror `ZVecVectorQuery`. Upstream group-by search supports Flat and HNSW fields only — on IVF, Vamana or DiskANN fields `groupByVectorQuery()` throws even without query params.
+- **GroupByVectorQuery**: `setTopk()` throws ZVecException (use `setGroupTopk()`); the index-specific setters (`setHnswParams()`, `setIvfParams()`, etc.) mirror `ZVecVectorQuery`. Upstream group-by search rejects IVF, Vamana and DiskANN fields — on them `groupByVectorQuery()` throws even without query params. Flat, HNSW, HNSW-RaBitQ and IVF-RaBitQ fields work (RaBitQ on Linux x86_64 only).
 - **queryById()** and **`ZVecVectorQuery::fromId()`**: both fetch the source document's vector client-side and then run a normal query, because upstream has no native "query by document id" — the Python SDK does the same. So neither is a single round-trip to the C++ layer. The source document is normally the first result but is not removed from it. `fromId()` works with `query()`, `queryVector()`, `queryWithReranker()`, `queryMulti()` and `groupByQuery()`; FP16 fields need `queryById()`, which has a dedicated half-precision path.
 
 ### Known Security Limitations
