@@ -133,3 +133,27 @@ path.
 by issue #279.
 
 **Reference:** issues #277, #278, #279.
+
+---
+
+### Legacy extension guard: keep the documented no-op
+
+**Decision:** option 1 from issue #278. When the legacy `zvec` extension is
+loaded, `src/ZVec.php` and its 18 guarded sibling `src/` files keep the early
+return `if (extension_loaded('zvec')) { return; }`. The FFI implementation does
+not load in that mode: the barrel returns before its `require_once` calls, the
+global alias block at the bottom of `src/ZVec.php` does not run, and FFI-only
+classes such as `ZVecIndexParams` stay unavailable. PHP still early-binds the
+top-level `CrazyGoat\ZVec\ZVec` class declaration from `src/ZVec.php`, but it
+has no loaded FFI implementation and must not be used. Existing global-class
+code keeps working. `src/Installer.php` has no guard: it stays namespaced
+(`CrazyGoat\ZVec\Installer`) without a global alias because it does not
+collide with extension globals, and it remains loadable in legacy mode.
+
+**Rationale:** maintainer decision on 2026-12-19. Failing loudly would break
+existing extension users. Dual-loading would require every sibling file to stop
+returning and the alias block to skip colliding globals. README, MIGRATION and
+AGENTS document both modes; `.github/scripts/probe-extension.sh` and the
+`test_legacy_extension_guard*` tests cover the extension loaded and absent.
+
+**Reference:** issue #278.

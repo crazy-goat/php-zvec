@@ -117,7 +117,31 @@ echo "extension=$(pwd)/modules/zvec.so" >> $(php -r 'echo php_ini_loaded_file();
 php -r 'echo extension_loaded("zvec") ? "zvec extension loaded" : "not loaded";'
 ```
 
-When the extension is loaded, `require_once 'src/ZVec.php'` is a no-op (guard clause skips the FFI implementation), so existing code that uses the global classes works without changes. FFI-only classes stay unavailable in that mode. CI probes this guard, `bin/lint.sh` and one `.phpt` with `zvec.so` loaded from the main `php.ini` on PHP 8.4 and PHP 8.6. The probe records PASS, FAIL or SKIP for each step: `bin/lint.sh` runs on PHP 8.4 and records SKIP on PHP 8.6, because PHP-CS-Fixer 3.95 supports only up to PHP 8.5.
+> **Legacy extension mode is not FFI mode.** When the legacy `zvec` extension
+> is loaded, `require_once 'src/ZVec.php'` is a documented no-op. The guard
+> `if (extension_loaded('zvec')) { return; }` in `src/ZVec.php` and in 18
+> sibling `src/` files returns early. Existing code that uses the global
+> classes registered by the extension keeps working without changes.
+>
+> The FFI implementation does not load in that mode. The barrel returns
+> before its `require_once` calls, and the global alias block at the bottom of
+> `src/ZVec.php` does not run. PHP still early-binds the top-level
+> `CrazyGoat\ZVec\ZVec` class declaration from `src/ZVec.php`, but it has no
+> loaded FFI implementation and must not be used. Other namespaced FFI
+> classes and FFI-only classes (`ZVecIndexParams`,
+> `ZVecGroupByVectorQuery`, `ZVecCollectionStats`, `ZVecFieldSchema`,
+> `ZVecDocIterator`) stay unavailable. Disable the extension and use FFI mode
+> to use them. `src/Installer.php` (`CrazyGoat\ZVec\Installer`) is the only
+> `src/` file without the guard: it stays namespaced without a global alias
+> because it does not collide with extension globals, and it remains loadable
+> in legacy mode.
+>
+> CI probes this guard, `bin/lint.sh` and one `.phpt` with `zvec.so` loaded
+> from the main `php.ini` on PHP 8.4 and PHP 8.6. The probe records PASS, FAIL
+> or SKIP for each step: `bin/lint.sh` runs on PHP 8.4 and records SKIP on
+> PHP 8.6, because PHP-CS-Fixer 3.95 supports only up to PHP 8.5. The probe
+> checks both modes: with the extension loaded (guard skips FFI classes and
+> aliases) and without it (FFI classes and global aliases load).
 
 ## Upgrading from v0.4.x
 
