@@ -341,10 +341,11 @@ elif [ -n "${HOME:-}" ]; then lint_tmp="$HOME/tmp"
 else lint_tmp="$PWD/tmp"; fi
 mkdir -p "$lint_tmp"
 # The ini PHP is told to load instead of the machine's main php.ini.
-i="$(mktemp "$lint_tmp/zvec-lint-ini.XXXXXX")"
+i=""; d=""
+trap 'rm -rf "${i:-}" "${d:-}"' EXIT
+i="$(mktemp "$lint_tmp/zvec-lint-ini.XXXXXX")" || exit 1
 # The private scan directory that replaces conf.d and PHP_INI_SCAN_DIR.
-d="$(mktemp -d "$lint_tmp/zvec-lint-scan.XXXXXX")"
-trap 'rm -rf "$i" "$d"' EXIT
+d="$(mktemp -d "$lint_tmp/zvec-lint-scan.XXXXXX")" || exit 1
 printf 'extension_dir="%s"\n' "$(php -r 'echo ini_get("extension_dir");')" > "$i"
 php -r '
     $outDir = $argv[1];
@@ -354,8 +355,12 @@ php -r '
     foreach (explode(",", $scanned) as $path) {
         $path = trim($path);
         if ($path === "") { continue; }
+        $contents = @file_get_contents($path);
+        if ($contents === false) {
+            fwrite(STDERR, "bin/lint.sh: cannot read scanned ini file: $path\n"); exit(1);
+        }
         $kept = [];
-        foreach (preg_split("/\r\n|\n|\r/", (string) file_get_contents($path)) as $line) {
+        foreach (preg_split("/\r\n|\n|\r/", $contents) as $line) {
             if (preg_match("/^\s*(?:zend_)?extension\s*=\s*(.*)$/i", $line, $m)) {
                 $v = trim($m[1]);
                 if ($v !== "" && ($v[0] === "\"" || $v[0] === "\x27")) {
@@ -370,11 +375,19 @@ php -r '
             $kept[] = $line;
         }
         $name = sprintf("%03d-%s", $index++, basename($path));
-        file_put_contents($outDir . "/" . $name, implode("\n", $kept) . "\n");
+        if (file_put_contents($outDir . "/" . $name, implode("\n", $kept) . "\n") === false) {
+            fwrite(STDERR, "bin/lint.sh: cannot write filtered ini file: $name\n"); exit(1);
+        }
     }
-' "$d"
-if ! env PHPRC="$i" PHP_INI_SCAN_DIR="$d" php -r 'exit(extension_loaded("zvec") ? 1 : 0);' 2>/dev/null; then
-    echo "zvec is still loaded in the analysis environment" >&2; exit 1
+' "$d" || { echo "bin/lint.sh: failed to prepare the isolated PHP scan directory" >&2; exit 1; }
+zvec_probe="$(env PHPRC="$i" PHP_INI_SCAN_DIR="$d" php -r 'echo "\n" . (extension_loaded("zvec") ? "1" : "0");' 2>/dev/null | tail -n 1)" || zvec_probe=""
+if [ "$zvec_probe" = "1" ]; then
+    echo "bin/lint.sh: the zvec extension is still loaded in the analysis environment;" >&2
+    echo "remove or disable it in conf.d or PHP_INI_SCAN_DIR and retry" >&2
+    exit 1
+fi
+if [ "$zvec_probe" != "0" ]; then
+    echo "bin/lint.sh: cannot start PHP in the analysis environment" >&2; exit 1
 fi
 if ! env PHPRC="$i" PHP_INI_SCAN_DIR="$d" php -r 'exit(extension_loaded("FFI") ? 0 : 1);' 2>/dev/null; then
     printf 'extension=ffi\n' >> "$i"
@@ -420,7 +433,7 @@ PHP 8.1+ required. Always use `declare(strict_types=1);` at the top of every fil
 
 ### Namespaces & Imports
 
-- Composer PSR-4 autoloading is configured for `CrazyGoat\ZVec` namespace in `src/`.
+- Composer PSR-4 autoloading is configured for `CrazyGoat\ZVec\` namespace in `src/`.
 - Global `ZVec*` class names are aliases registered at the bottom of
   `src/ZVec.php` (there is no Composer classmap) — no `require_once` needed
   when using Composer.

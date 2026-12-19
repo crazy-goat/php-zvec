@@ -77,9 +77,11 @@ else
     lint_tmp="$PWD/tmp"
 fi
 mkdir -p "$lint_tmp" || exit 1
+ANALYSIS_INI=""
+ANALYSIS_SCAN_DIR=""
+trap 'rm -rf "${ANALYSIS_INI:-}" "${ANALYSIS_SCAN_DIR:-}"' EXIT
 ANALYSIS_INI="$(mktemp "$lint_tmp/zvec-lint-ini.XXXXXX")" || exit 1
 ANALYSIS_SCAN_DIR="$(mktemp -d "$lint_tmp/zvec-lint-scan.XXXXXX")" || exit 1
-trap 'rm -rf "$ANALYSIS_INI" "$ANALYSIS_SCAN_DIR"' EXIT
 : >"$ANALYSIS_INI"
 php_extension_dir="$(php -r 'echo (string) ini_get("extension_dir");' 2>/dev/null || true)"
 # Quoted, so a path with a space is fine; a quote or a newline cannot be expressed in an
@@ -144,7 +146,7 @@ analysis_env() {
     env PHPRC="$ANALYSIS_INI" PHP_INI_SCAN_DIR="$ANALYSIS_SCAN_DIR" "$@"
 }
 
-zvec_probe="$(analysis_env php -r 'echo extension_loaded("zvec") ? "1" : "0";' 2>/dev/null)" || zvec_probe=""
+zvec_probe="$(analysis_env php -r 'echo "\n" . (extension_loaded("zvec") ? "1" : "0");' 2>/dev/null | tail -n 1)" || zvec_probe=""
 if [ "$zvec_probe" = "1" ]; then
     echo "bin/lint.sh: the zvec extension is still loaded in the analysis environment;" >&2
     echo "remove or disable it in conf.d or PHP_INI_SCAN_DIR and retry" >&2
