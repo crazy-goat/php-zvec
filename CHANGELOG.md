@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Shared the ensure-params switch between `VectorQueryHolder` and `GroupByVectorQueryHolder` in `ffi/zvec_ffi.cc`; the group-by query path now calls the shared `ensure_query_params_for_field()` helper, so index-type params are built in one place with no behaviour change (#267).
 - Corrected the documented group-by index limitation: upstream rejects IVF, Vamana and DiskANN fields, not RaBitQ fields. A Linux x86_64 probe shows HNSW-RaBitQ and IVF-RaBitQ index fields return groups for plain and parametrised queries; pinned by `tests/test_groupby_query_params_rabitq.phpt` (#265).
 - Documented `php-ext/` as frozen legacy support in the README and MIGRATION guide: it keeps the existing global classes building and usable on PHP 8.4 and PHP 8.6, gets no new classes, and FFI-only classes (`ZVecIndexParams`, `ZVecGroupByVectorQuery`, `ZVecCollectionStats`, `ZVecFieldSchema`, `ZVecDocIterator`) remain FFI-only. FFI mode is the recommended path (#277, #279).
 - Document collection lifecycle cleanup order in the README and `docs/ffi-bridge.md`: call `close()` or `destroy()` before deleting or moving the collection directory. Removing the directory while a handle is still open causes RocksDB flush ERROR lines at process shutdown (#207).
