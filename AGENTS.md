@@ -297,16 +297,25 @@ every tracked shell script and hadolint on Dockerfiles (none today). A missing t
 `hadolint`. Rector skips are documented in `rector.php`; do not "fix" them (for example
 `ZVecDocIterator::$collection` is never read on purpose).
 
-PHP-CS-Fixer, PHPStan and Rector are run with the machine's **main** `php.ini` replaced
-by a generated one, for the same reason the test suite needs `-n` (#188): this repository also
-builds a PHP extension (`php-ext/`, the legacy `zvec`), and a copy of it can be installed
-locally and enabled in `php.ini`. All three tools work inside a PHP process, so whatever
-that process has loaded is what they see — without the isolation the lint result depends
-on the machine instead of on the working tree, which is how a Rector finding in #246
-showed up in CI but not locally. PHP-CS-Fixer tokenizes files and never resolves the
-project's classes, but it still runs in a PHP process, so it uses the same generated ini.
-This is main-`php.ini` independence only: conf.d is still scanned (see below), so a
-`zvec` extension enabled from conf.d still reaches all three tools.
+PHP-CS-Fixer, PHPStan and Rector run with the machine's **main** `php.ini` replaced
+by a generated one, and with a private `PHP_INI_SCAN_DIR` scan directory. This isolation
+has the same reason as the test suite's `-n` (#188): this repository also builds a PHP
+extension (`php-ext/`, the legacy `zvec`), and a copy of it can be installed locally.
+A copy can be enabled in `php.ini`, in `conf.d`, or in a directory named by
+`PHP_INI_SCAN_DIR`. All three tools work inside a PHP process, so whatever that process
+loads is what they see. Without the isolation, the lint result depends on the machine
+instead of on the working tree, which is how a Rector finding in #246 showed up in CI
+but not locally. PHP-CS-Fixer tokenizes files and never resolves the project's classes,
+but it still runs in a PHP process, so it uses the same isolated environment (#280).
+
+`bin/lint.sh` copies each currently scanned ini file to the private scan directory. The
+copies keep the order and all other directives, so conf.d extensions such as `Phar`,
+tokenizer and FFI stay available. The copies remove only `extension` and
+`zend_extension` lines that name `zvec` (bare name, `.so`, `.dll` or a path to it). As
+a result, a `zvec` extension enabled in `php.ini`, `conf.d` or `PHP_INI_SCAN_DIR` does
+not reach the three tools. If `zvec` is still loaded after the isolation (for example
+from a scan file that enables a renamed file), `bin/lint.sh` fails fast with a clear
+message.
 
 `php -n` is **not** how this is done, for two reasons:
 
@@ -316,30 +325,64 @@ This is main-`php.ini` independence only: conf.d is still scanned (see below), s
   `Class "PhpToken" not found`.
 - `-n` does not reach the processes PHPStan starts for itself. It restarts with
   `PHP_BINARY -d …` and starts parallel workers, and those load the machine's
-  `php.ini` again — verified with `ps` while it runs. `PHPRC` is an environment
-  variable, so it is inherited.
+  `php.ini` again — verified with `ps` while it runs. `PHPRC` and
+  `PHP_INI_SCAN_DIR` are environment variables, so they are inherited.
 
-conf.d is still scanned, so an extension installed that way stays available — **as long
-as the generated ini carries `extension_dir`**, because those entries name their
+The generated ini copies `extension_dir`, because the scanned entries name their
 extension without a path and on a Homebrew/pecl setup `extension_dir` is set in
-`php.ini`. `bin/lint.sh` copies it, which is also what makes the FFI fallback work for a
-shared `ffi.so`.
-
-An `extension=zvec.so` line in `php.ini` — the #188 case of a `make install` plus a manual
-line — no longer reaches the tools; one enabled from conf.d still reaches the tools.
+`php.ini`. This also makes the FFI fallback work for a shared `ffi.so`.
 
 What `bin/lint.sh` does, and how to repeat it by hand:
 
 ```bash
+# Use the same scratch directory rule as bin/lint.sh (#283): no /tmp fallback.
+if [ -n "${TMPDIR:-}" ]; then lint_tmp="$TMPDIR"
+elif [ -n "${HOME:-}" ]; then lint_tmp="$HOME/tmp"
+else lint_tmp="$PWD/tmp"; fi
+mkdir -p "$lint_tmp"
 # The ini PHP is told to load instead of the machine's main php.ini.
-i="$(mktemp)"; printf 'extension_dir="%s"\n' "$(php -r 'echo ini_get("extension_dir");')" > "$i"
-if ! env PHPRC="$i" php -r 'exit(extension_loaded("FFI") ? 0 : 1);' 2>/dev/null; then
+i="$(mktemp "$lint_tmp/zvec-lint-ini.XXXXXX")"
+# The private scan directory that replaces conf.d and PHP_INI_SCAN_DIR.
+d="$(mktemp -d "$lint_tmp/zvec-lint-scan.XXXXXX")"
+trap 'rm -rf "$i" "$d"' EXIT
+printf 'extension_dir="%s"\n' "$(php -r 'echo ini_get("extension_dir");')" > "$i"
+php -r '
+    $outDir = $argv[1];
+    $scanned = php_ini_scanned_files();
+    if ($scanned === false) { exit(0); }
+    $index = 0;
+    foreach (explode(",", $scanned) as $path) {
+        $path = trim($path);
+        if ($path === "") { continue; }
+        $kept = [];
+        foreach (preg_split("/\r\n|\n|\r/", (string) file_get_contents($path)) as $line) {
+            if (preg_match("/^\s*(?:zend_)?extension\s*=\s*(.*)$/i", $line, $m)) {
+                $v = trim($m[1]);
+                if ($v !== "" && ($v[0] === "\"" || $v[0] === "\x27")) {
+                    $q = $v[0]; $p = strpos($v, $q, 1);
+                    $v = $p === false ? substr($v, 1) : substr($v, 1, $p - 1);
+                } else {
+                    $v = trim(preg_split("/[;#]/", $v, 2)[0]);
+                }
+                $base = strtolower(basename($v));
+                if ($base === "zvec" || $base === "zvec.so" || $base === "zvec.dll") { continue; }
+            }
+            $kept[] = $line;
+        }
+        $name = sprintf("%03d-%s", $index++, basename($path));
+        file_put_contents($outDir . "/" . $name, implode("\n", $kept) . "\n");
+    }
+' "$d"
+if ! env PHPRC="$i" PHP_INI_SCAN_DIR="$d" php -r 'exit(extension_loaded("zvec") ? 1 : 0);' 2>/dev/null; then
+    echo "zvec is still loaded in the analysis environment" >&2; exit 1
+fi
+if ! env PHPRC="$i" PHP_INI_SCAN_DIR="$d" php -r 'exit(extension_loaded("FFI") ? 0 : 1);' 2>/dev/null; then
     printf 'extension=ffi\n' >> "$i"
 fi
 
-env PHPRC="$i" php -d memory_limit=-1 vendor/bin/php-cs-fixer fix --dry-run --diff
-env PHPRC="$i" php -d memory_limit=-1 vendor/bin/phpstan analyse --no-progress
-env PHPRC="$i" php -d memory_limit=-1 vendor/bin/rector process --dry-run
+env PHPRC="$i" PHP_INI_SCAN_DIR="$d" php -d memory_limit=-1 vendor/bin/php-cs-fixer fix --dry-run --diff
+env PHPRC="$i" PHP_INI_SCAN_DIR="$d" php -d memory_limit=-1 vendor/bin/phpstan analyse --no-progress
+env PHPRC="$i" PHP_INI_SCAN_DIR="$d" php -d memory_limit=-1 vendor/bin/rector process --dry-run
 ```
 
 `-d memory_limit=-1` replaces the built-in 128M, because the replaced `php.ini` is where
@@ -347,9 +390,9 @@ the real limit usually is. The conditional line adds `extension=ffi` to the gene
 only where the isolated environment has no FFI — `phpstan.neon` ignores undefined FFI
 methods and properties, not a missing FFI class, so without FFI the analysis reports errors
 on `src/`. The probe asks the current PHP whether it has FFI in exactly this environment
-first, so nothing is loaded twice on any machine. The ini is what PHPStan's restarted
-processes load too, which is why FFI is not also passed as `-d`: PHP would load it twice
-and warn.
+first, so nothing is loaded twice on any machine. The ini and the scan directory are what
+PHPStan's restarted processes load too, which is why FFI is not also passed as `-d`: PHP
+would load it twice and warn.
 
 Setting up a fresh worktree: `bin/worktree.sh <issue>` runs `bin/worktree-setup.sh`
 (`composer install`, then `./build_zvec.sh` for the FFI adapter the tests load). Nothing
@@ -377,7 +420,7 @@ PHP 8.1+ required. Always use `declare(strict_types=1);` at the top of every fil
 
 ### Namespaces & Imports
 
-- Composer PSR-4 autoloading is configured for `CrazyGoat\ZVec\` namespace in `src/`.
+- Composer PSR-4 autoloading is configured for `CrazyGoat\ZVec` namespace in `src/`.
 - Global `ZVec*` class names are aliases registered at the bottom of
   `src/ZVec.php` (there is no Composer classmap) — no `require_once` needed
   when using Composer.

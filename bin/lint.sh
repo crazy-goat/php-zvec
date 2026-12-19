@@ -36,20 +36,22 @@ shell_scripts() {
 # Isolation for PHP-CS-Fixer, PHPStan and Rector. All three run inside a PHP process,
 # so they see whatever that process has loaded — and this repository also builds a PHP
 # extension (php-ext/, the legacy `zvec`), which a contributor can have installed and
-# enabled in php.ini. The lint result would then depend on the machine instead of on the
-# working tree, which is what happened in #246. PHP-CS-Fixer tokenizes files and never
-# resolves the project's classes, but it still runs in a PHP process, so it goes through
-# the same generated ini (#188). conf.d is still scanned, so a `zvec` extension
-# enabled from conf.d still reaches all three tools — this is main-`php.ini`
-# independence only.
+# enabled in php.ini, conf.d, or a directory named by `PHP_INI_SCAN_DIR`. The lint
+# result would then depend on the machine instead of on the working tree, which is what
+# happened in #246. PHP-CS-Fixer tokenizes files and never resolves the project's
+# classes, but it still runs in a PHP process, so it goes through the same isolated
+# environment (#188, #280).
 #
 # `-n` is not usable here. PHPStan needs the Phar class and Rector needs `PhpToken` from
 # the tokenizer extension, and on the CI image those come from conf.d inis, which `-n`
 # drops: `lint` failed in #259 with `Class "Phar" not found` and `Class "PhpToken" not
-# found`. So instead of dropping every ini, the machine's php.ini is replaced by one that
-# is generated per run and holds what the analysis needs. `PHPRC` is an environment
-# variable and is inherited, so this also reaches the processes PHPStan starts for itself
-# — it restarts with `PHP_BINARY -d ...` and starts parallel workers, which drop `-n`.
+# found`. So instead of dropping every ini, the machine's php.ini is replaced by one
+# generated per run, and the scanned ini files (conf.d and `PHP_INI_SCAN_DIR`) are
+# copied to a private scan directory with `zvec` extension lines removed. All other
+# scanned ini lines stay, so the extensions the tools need (Phar, tokenizer, FFI, ...)
+# keep loading. `PHPRC` and `PHP_INI_SCAN_DIR` are environment variables and are
+# inherited, so this also reaches the processes PHPStan starts for itself — it restarts
+# with `PHP_BINARY -d ...` and starts parallel workers, which drop `-n`.
 #
 # What the replaced php.ini took with it has to be put back explicitly:
 #   - extension_dir: on a Homebrew/pecl setup it is set in php.ini, while the conf.d
@@ -62,6 +64,9 @@ shell_scripts() {
 #     analysis reports errors on src/. Probed in the same isolated environment the tools
 #     run in, and then written to the ini — which every one of those processes loads, so
 #     it is not also passed as `-d`, or PHP would load it twice and warn.
+# If `zvec` is still loaded after the isolation (for example a scan file enables it
+# under a different filename), the script fails fast with a clear message instead of
+# running the analysis with the machine's extension.
 # Scratch files never fall back to /tmp: use TMPDIR when it is set, otherwise
 # ~/tmp (created on demand), and the ignored repo-local tmp/ if HOME is unset too.
 if [ -n "${TMPDIR:-}" ]; then
@@ -73,7 +78,8 @@ else
 fi
 mkdir -p "$lint_tmp" || exit 1
 ANALYSIS_INI="$(mktemp "$lint_tmp/zvec-lint-ini.XXXXXX")" || exit 1
-trap 'rm -f "$ANALYSIS_INI"' EXIT
+ANALYSIS_SCAN_DIR="$(mktemp -d "$lint_tmp/zvec-lint-scan.XXXXXX")" || exit 1
+trap 'rm -rf "$ANALYSIS_INI" "$ANALYSIS_SCAN_DIR"' EXIT
 : >"$ANALYSIS_INI"
 php_extension_dir="$(php -r 'echo (string) ini_get("extension_dir");' 2>/dev/null || true)"
 # Quoted, so a path with a space is fine; a quote or a newline cannot be expressed in an
@@ -84,13 +90,77 @@ esac
 if [ -n "$php_extension_dir" ]; then
     printf 'extension_dir="%s"\n' "$php_extension_dir" >"$ANALYSIS_INI"
 fi
+# Copy every currently scanned ini file into the private scan directory, dropping
+# extension lines that name zvec. The copies keep the order reported by PHP and their
+# other directives, so conf.d extensions such as Phar and tokenizer stay available.
+# shellcheck disable=SC2016 # Single-quoted PHP code: dollar signs are PHP variables.
+if ! php -r '
+    $outDir = $argv[1];
+    $scanned = php_ini_scanned_files();
+    if ($scanned === false) {
+        exit(0);
+    }
+    $index = 0;
+    foreach (explode(",", $scanned) as $path) {
+        $path = trim($path);
+        if ($path === "") {
+            continue;
+        }
+        $contents = @file_get_contents($path);
+        if ($contents === false) {
+            fwrite(STDERR, "bin/lint.sh: cannot read scanned ini file: $path\n");
+            exit(1);
+        }
+        $kept = [];
+        foreach (preg_split("/\r\n|\n|\r/", $contents) as $line) {
+            if (preg_match("/^\s*(?:zend_)?extension\s*=\s*(.*)$/i", $line, $match)) {
+                $value = trim($match[1]);
+                if ($value !== "" && ($value[0] === "\"" || $value[0] === "\x27")) {
+                    $quote = $value[0];
+                    $end = strpos($value, $quote, 1);
+                    $value = $end === false ? substr($value, 1) : substr($value, 1, $end - 1);
+                } else {
+                    $value = trim(preg_split("/[;#]/", $value, 2)[0]);
+                }
+                $base = strtolower(basename($value));
+                if ($base === "zvec" || $base === "zvec.so" || $base === "zvec.dll") {
+                    continue;
+                }
+            }
+            $kept[] = $line;
+        }
+        $name = sprintf("%03d-%s", $index++, basename($path));
+        if (file_put_contents($outDir . "/" . $name, implode("\n", $kept) . "\n") === false) {
+            fwrite(STDERR, "bin/lint.sh: cannot write filtered ini file: $name\n");
+            exit(1);
+        }
+    }
+' "$ANALYSIS_SCAN_DIR"; then
+    echo "bin/lint.sh: failed to prepare the isolated PHP scan directory" >&2
+    exit 1
+fi
+
+analysis_env() {
+    env PHPRC="$ANALYSIS_INI" PHP_INI_SCAN_DIR="$ANALYSIS_SCAN_DIR" "$@"
+}
+
+zvec_probe="$(analysis_env php -r 'echo extension_loaded("zvec") ? "1" : "0";' 2>/dev/null)" || zvec_probe=""
+if [ "$zvec_probe" = "1" ]; then
+    echo "bin/lint.sh: the zvec extension is still loaded in the analysis environment;" >&2
+    echo "remove or disable it in conf.d or PHP_INI_SCAN_DIR and retry" >&2
+    exit 1
+fi
+if [ "$zvec_probe" != "0" ]; then
+    echo "bin/lint.sh: cannot start PHP in the analysis environment" >&2
+    exit 1
+fi
 PHP_ANALYSIS_FLAGS=(-d memory_limit=-1)
-if ! env PHPRC="$ANALYSIS_INI" php -r 'exit(extension_loaded("FFI") ? 0 : 1);' 2>/dev/null; then
+if ! analysis_env php -r 'exit(extension_loaded("FFI") ? 0 : 1);' 2>/dev/null; then
     printf 'extension=ffi\n' >>"$ANALYSIS_INI"
 fi
 
 php_analysis() {
-    env PHPRC="$ANALYSIS_INI" php "${PHP_ANALYSIS_FLAGS[@]}" "$@"
+    analysis_env php "${PHP_ANALYSIS_FLAGS[@]}" "$@"
 }
 
 if [ "$FIX" = 1 ]; then
