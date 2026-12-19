@@ -2,6 +2,7 @@
 
 #include <array>
 #include <algorithm>
+#include <cstdlib>
 #include <cstring>
 #include <optional>
 #include <string>
@@ -128,9 +129,9 @@ const char *zvec_error_code_to_string(int error_code) {
 // Version information — sourced from zvec zvec_version.h (build-time generated)
 // When updating the zvec version, update these constants to match.
 static constexpr int kVersionMajor = 0;
-static constexpr int kVersionMinor = 7;
+static constexpr int kVersionMinor = 9;
 static constexpr int kVersionPatch = 0;
-static constexpr const char *kVersionString = "v0.7.0";
+static constexpr const char *kVersionString = "v0.9.0";
 
 const char *zvec_get_version(void) {
     return kVersionString;
@@ -225,7 +226,6 @@ static QuantizeType to_quantize_type(uint32_t v) {
 // Track initialization state for isInitialized/shutdown
 #include <atomic>
 #include <dlfcn.h>
-#include <sys/stat.h>
 static std::atomic<int> g_ffi_initialized{0};
 
 // GlobalConfig::Instance() (from zvec/db/config.h) is an inline function-local
@@ -253,30 +253,26 @@ static GlobalConfig *global_config_ptr() {
     return fn ? &fn() : nullptr;
 }
 
-// The SDK ships an FTS jieba dictionary at sdk/data/jieba_dict, which
-// build_ffi.sh copies next to libzvec_ffi as zvec_data/jieba_dict. Wire it up
-// as the process-wide lowest-priority fallback (see GlobalConfig::ConfigData
-// ::jieba_dict_dir doc in config.h: per-field config > ZVEC_JIEBA_DICT_DIR
-// env var > this) so FTS jieba tokenization works out-of-the-box without the
-// caller having to know where the adapter's shared library lives. Locate our
-// own .so via dladdr instead of a relative/CWD-based path since PHP's FFI
-// loader may resolve libzvec_ffi from an arbitrary working directory.
-static void set_default_jieba_dict_dir_if_available(GlobalConfig *gc) {
-    if (!gc)
-        return;
-    Dl_info info;
-    if (!dladdr(reinterpret_cast<void *>(&set_default_jieba_dict_dir_if_available), &info) ||
-        !info.dli_fname) {
+// zvec v0.8.0 removed the process-wide jieba dictionary setting from
+// GlobalConfig; v0.9.0 embeds the default dictionary and reads
+// ZVEC_JIEBA_DICT_DIR or the per-field jieba_dict_dir extra param instead.
+// Keep our config API by mapping jiebaDictDir to ZVEC_JIEBA_DICT_DIR (when the
+// caller has not set it already, which keeps env > init option priority) and
+// report the effective value from the getter.
+static std::string g_jieba_dict_dir;
+
+static void apply_jieba_dict_dir(const std::string &dir) {
+    const char *env = std::getenv("ZVEC_JIEBA_DICT_DIR");
+    if (env && *env) {
+        g_jieba_dict_dir = env;
         return;
     }
-    std::string self_path = info.dli_fname;
-    auto pos = self_path.find_last_of('/');
-    std::string dir = (pos != std::string::npos) ? self_path.substr(0, pos) : ".";
-    std::string jieba_dir = dir + "/zvec_data/jieba_dict";
-    struct stat st;
-    if (stat(jieba_dir.c_str(), &st) == 0 && S_ISDIR(st.st_mode)) {
-        gc->set_default_jieba_dict_dir(jieba_dir);
+    if (!dir.empty()) {
+        setenv("ZVEC_JIEBA_DICT_DIR", dir.c_str(), 1);
+        g_jieba_dict_dir = dir;
+        return;
     }
+    g_jieba_dict_dir = "embedded";
 }
 
 struct LogConfigHolder {
@@ -285,6 +281,7 @@ struct LogConfigHolder {
 
 struct ConfigDataHolder {
     GlobalConfig::ConfigData config;
+    std::string jieba_dict_dir;
 };
 
 zvec_status_t zvec_init(int log_type, int log_level, const char *log_dir, const char *log_basename,
@@ -322,9 +319,7 @@ zvec_status_t zvec_init(int log_type, int log_level, const char *log_dir, const 
         SET_FFI_ERROR(st);
         return st;
     }
-    if (config.jieba_dict_dir.empty()) {
-        set_default_jieba_dict_dir_if_available(gc);
-    }
+    apply_jieba_dict_dir("");
     auto st = MAKE_STATUS(gc->initialize(config));
     if (st.code == 0) {
         g_ffi_initialized.store(1, std::memory_order_release);
@@ -414,7 +409,7 @@ void zvec_config_data_set_fts_brute_force_by_keys_ratio(zvec_config_data_t confi
 
 void zvec_config_data_set_jieba_dict_dir(zvec_config_data_t config, const char *dir) {
     if (config) {
-        static_cast<ConfigDataHolder *>(config)->config.jieba_dict_dir = dir ? dir : "";
+        static_cast<ConfigDataHolder *>(config)->jieba_dict_dir = dir ? dir : "";
     }
 }
 
@@ -435,8 +430,7 @@ zvec_status_t zvec_global_config_get_jieba_dict_dir(char *buf, size_t buf_size) 
         SET_FFI_ERROR(st);
         return st;
     }
-    std::string dir = gc->jieba_dict_dir();
-    strncpy(buf, dir.c_str(), buf_size - 1);
+    strncpy(buf, g_jieba_dict_dir.c_str(), buf_size - 1);
     buf[buf_size - 1] = '\0';
     return ok_status();
 }
@@ -450,9 +444,7 @@ zvec_status_t zvec_ffi_initialize(zvec_config_data_t config) {
     }
     if (!config) {
         auto *holder = new ConfigDataHolder();
-        if (holder->config.jieba_dict_dir.empty()) {
-            set_default_jieba_dict_dir_if_available(gc);
-        }
+        apply_jieba_dict_dir(holder->jieba_dict_dir);
         auto st = MAKE_STATUS(gc->initialize(holder->config));
         delete holder;
         if (st.code == 0) {
@@ -461,9 +453,7 @@ zvec_status_t zvec_ffi_initialize(zvec_config_data_t config) {
         return st;
     }
     auto *holder = static_cast<ConfigDataHolder *>(config);
-    if (holder->config.jieba_dict_dir.empty()) {
-        set_default_jieba_dict_dir_if_available(gc);
-    }
+    apply_jieba_dict_dir(holder->jieba_dict_dir);
     auto st = MAKE_STATUS(gc->initialize(holder->config));
     if (st.code == 0) {
         g_ffi_initialized.store(1, std::memory_order_release);
@@ -2841,8 +2831,8 @@ struct VectorQueryHolder {
     bool is_using_refiner_ = false;
     // HNSW prefetch, stored so it survives the query_params_ replacement that
     // every set*Params() call performs.
-    uint32_t prefetch_offset_ = core_interface::kDefaultPrefetchOffset;
-    uint32_t prefetch_lines_ = core_interface::kDefaultPrefetchLines;
+    uint32_t prefetch_offset_ = core_interface::kDefaultHnswPrefetchOffset;
+    uint32_t prefetch_lines_ = core_interface::kDefaultHnswPrefetchLines;
 };
 
 struct GroupByVectorQueryHolder {
@@ -2852,8 +2842,8 @@ struct GroupByVectorQueryHolder {
     bool is_using_refiner_ = false;
     // HNSW/Vamana prefetch, stored so it survives the query_params_ replacement
     // that every set*Params() call performs, as in VectorQueryHolder.
-    uint32_t prefetch_offset_ = core_interface::kDefaultPrefetchOffset;
-    uint32_t prefetch_lines_ = core_interface::kDefaultPrefetchLines;
+    uint32_t prefetch_offset_ = core_interface::kDefaultHnswPrefetchOffset;
+    uint32_t prefetch_lines_ = core_interface::kDefaultHnswPrefetchLines;
 };
 
 // Merge radius/is_linear/is_using_refiner set before a set*Params() call into

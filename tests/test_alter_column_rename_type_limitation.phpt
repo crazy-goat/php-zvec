@@ -63,7 +63,7 @@ try {
 }
 ?>
 --EXPECTF--
-Correctly rejected rename+type in one call: cannot specify both rename and new column schema
+Correctly rejected rename+type in one call: Invalid schema: cannot specify both rename and new column schema
 Original column unchanged after failed alter OK
 Rename in separate call OK
 Type change in separate call OK

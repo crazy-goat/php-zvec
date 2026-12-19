@@ -3,13 +3,7 @@ ZVec::init(): jiebaDictDir and ftsBruteForceByKeysRatio options, with getters
 --SKIPIF--
 <?php
 if (!extension_loaded('ffi')) die('skip FFI extension not available');
-
-$found = false;
-foreach (['/../ffi/build/zvec_data/jieba_dict', '/../lib/zvec_data/jieba_dict'] as $d) {
-    if (is_file(__DIR__ . $d . '/jieba.dict.utf8')) { $found = true; break; }
-}
-if (!$found) die('skip bundled jieba dictionary not found');
-if (getenv('ZVEC_JIEBA_DICT_DIR') !== false) die('skip ZVEC_JIEBA_DICT_DIR overrides the bundled dictionary');
+if (getenv('ZVEC_JIEBA_DICT_DIR') !== false) die('skip ZVEC_JIEBA_DICT_DIR overrides the init option');
 ?>
 --FILE--
 <?php
@@ -61,18 +55,13 @@ try {
 
 echo 'pre-init: ' . (ZVec::isInitialized() ? '1' : '0') . "\n";
 
-// Now init for real with a *copy* of the bundled dictionary, so the test proves
-// a custom folder is honoured rather than the bundled default.
+// zvec v0.9.0 embeds the default dictionary and reads ZVEC_JIEBA_DICT_DIR for
+// a global override. The init option maps to that variable when it is unset.
+// The files only need to pass PHP validation; no jieba query runs here.
 $customDir = __DIR__ . '/../test_dbs/jieba_custom_' . uniqid();
 mkdir($customDir, 0777, true);
-$source = is_file(__DIR__ . '/../lib/zvec_data/jieba_dict/jieba.dict.utf8')
-    ? __DIR__ . '/../lib/zvec_data/jieba_dict'
-    : __DIR__ . '/../ffi/build/zvec_data/jieba_dict';
-foreach (['jieba.dict.utf8', 'hmm_model.utf8'] as $file) {
-    copy("{$source}/{$file}", "{$customDir}/{$file}");
-}
-
-$path = __DIR__ . '/../test_dbs/init_fts_' . uniqid();
+file_put_contents($customDir . '/jieba.dict.utf8', '');
+file_put_contents($customDir . '/hmm_model.utf8', '');
 try {
     ZVec::init(
         logType: ZVec::LOG_CONSOLE,
@@ -84,28 +73,8 @@ try {
     // The value is stored as a C float, so compare as a string, not with ===.
     echo 'ratio: ' . sprintf('%.2f', ZVec::getFtsBruteForceByKeysRatio()) . "\n";
     echo 'dir matches: ' . (ZVec::getJiebaDictDir() === $customDir ? 'yes' : 'no') . "\n";
-
-    // End to end: an FTS index using the jieba tokenizer without a per-field
-    // jieba_dict_dir, so the global value is what actually resolves it.
-    $schema = new ZVecSchema('jieba_init_test');
-    $schema->addString('body')
-        ->addVectorFp32('vec', dimension: 4, metricType: ZVecSchema::METRIC_IP);
-
-    $collection = ZVec::create($path, $schema);
-    $collection->createIndex('body', ZVecIndexParams::forFts(tokenizer: 'jieba', filters: []));
-    $collection->insert(
-        (new ZVecDoc('j1'))->setString('body', '我来到北京清华大学')->setVectorFp32('vec', [1.0, 0.0, 0.0, 0.0])
-    );
-    $collection->insert(
-        (new ZVecDoc('j2'))->setString('body', '他来到了网易杭研大厦')->setVectorFp32('vec', [0.0, 1.0, 0.0, 0.0])
-    );
-    $collection->flush();
-
-    $query = (new ZVecVectorQuery('body', []))->setTopk(10)->setFts('body', '北京');
-    $hits = array_map(static fn(ZVecDoc $d): string => $d->getPk(), $collection->queryVector($query));
-    echo 'fts hit: ' . implode(',', $hits) . "\n";
+    echo 'env dir: ' . (getenv('ZVEC_JIEBA_DICT_DIR') === $customDir ? 'set' : 'missing') . "\n";
 } finally {
-    exec('rm -rf ' . escapeshellarg($path));
     exec('rm -rf ' . escapeshellarg($customDir));
 }
 ?>
@@ -119,4 +88,4 @@ incomplete dir: rejected
 pre-init: 0
 ratio: 0.20
 dir matches: yes
-fts hit: j1
+env dir: set

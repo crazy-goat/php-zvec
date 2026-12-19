@@ -28,9 +28,9 @@ commands live in `AGENTS.md` and are not repeated here.
    passes the declarations plus the library path to `FFI::cdef()`.
    Comments in that header therefore never reach FFI; put contract
    text in `ffi/zvec_ffi.h`.
-3. `libzvec` and `zvec_data/` (jieba dictionary) must sit next to
-   `libzvec_ffi`: the adapter finds `libzvec` through rpath `$ORIGIN`
-   on Linux and `@loader_path` on macOS (see `ffi/CMakeLists.txt`).
+3. `libzvec` must sit next to `libzvec_ffi`: the adapter finds it
+   through rpath `$ORIGIN` on Linux and `@loader_path` on macOS (see
+   `ffi/CMakeLists.txt`). The jieba dictionary is embedded in zvec v0.9.0.
 
 A missing library or header raises `ZVecException` before any FFI call.
 

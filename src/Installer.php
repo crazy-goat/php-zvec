@@ -14,13 +14,13 @@ class Installer
 
     /** Official prebuilt zvec SDK the FFI adapter is compiled against. Keep in sync with fetch_zvec_sdk.sh. */
     public const ZVEC_SDK_REPO = 'alibaba/zvec';
-    public const ZVEC_SDK_VERSION = 'v0.7.0';
+    public const ZVEC_SDK_VERSION = 'v0.9.0';
     private const ZVEC_SDK_SHA256 = [
-        'zvec-sdk-linux-amd64.tar.gz' => 'db9472ef2146b8f435b45b47a644eb7a75eb84b9946334debfcfc21112cec7f9',
-        'zvec-sdk-linux-arm64.tar.gz' => '9a2a2867fb6ddb53212029b7f50eac288ad86bebfccb6ea6d52b3f35c4e026a8',
-        'zvec-sdk-linux-musl-amd64.tar.gz' => '8d863da76921cb46cf3799236cb83ee026cc94a76e97b1cd697129b64a89dd3d',
-        'zvec-sdk-linux-musl-arm64.tar.gz' => '6385fe59639639fb60163649d8b1ce137e1c6f5428af57cc7d47d8d0e655d4ce',
-        'zvec-sdk-osx-arm64.tar.gz' => 'ac909c57e084bb39f7f98ef89b28db322df88348254158eedefa9c00e2c34dfc',
+        'zvec-sdk-linux-amd64.tar.gz' => '0cd86dc933617d0e7936f9119bbcba70bbe2462a840263ae97a8a65b651c1689',
+        'zvec-sdk-linux-arm64.tar.gz' => '70c33edbf4226153506e937d578f1165a98b968ba6278a6aed4ab4523fd9c519',
+        'zvec-sdk-linux-musl-amd64.tar.gz' => 'fe29ff3d4c7d6ee1a71408decfc07661bcfde8eaccc22f9126e4387c06529fdd',
+        'zvec-sdk-linux-musl-arm64.tar.gz' => '8343032520068fded1117cb531716041adf1e40378e274a0db299b814b47f184',
+        'zvec-sdk-osx-arm64.tar.gz' => 'c2ebce22a65a4abe11b8e4003d746bfa88e4ba5f3f94b8f5675dea3c5e4482f8',
     ];
 
     /**
@@ -28,8 +28,8 @@ class Installer
      *
      * Two archives are installed into lib/:
      *  - libzvec_ffi (our adapter) from this package's GitHub release, verified against its checksums.sha256;
-     *  - libzvec + data/ (jieba dictionary) from the official alibaba/zvec SDK release, verified against
-     *    the SHA-256 values pinned in ZVEC_SDK_SHA256.
+     *  - libzvec from the official alibaba/zvec SDK release, verified against
+     *    the SHA-256 values pinned in ZVEC_SDK_SHA256 (the jieba dictionary is embedded since v0.9.0).
      *
      * Uses cryptographically random temp directories (created 0700, removed in finally blocks) to prevent
      * symlink race attacks. Concurrent installations are serialized via flock(); the installed state is

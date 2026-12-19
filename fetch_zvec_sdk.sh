@@ -7,7 +7,7 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$SCRIPT_DIR"
 
-ZVEC_VERSION="${1:-v0.7.0}"
+ZVEC_VERSION="${1:-v0.9.0}"
 SDK_DIR="${ZVEC_SDK_DIR:-$SCRIPT_DIR/sdk}"
 STAMP_FILE="$SDK_DIR/.zvec_sdk_version"
 
@@ -64,11 +64,11 @@ esac
 # Take new values from: gh release view <version> -R alibaba/zvec --json assets
 expected_sha256() {
     case "$1" in
-        v0.7.0/zvec-sdk-linux-amd64.tar.gz)      echo db9472ef2146b8f435b45b47a644eb7a75eb84b9946334debfcfc21112cec7f9 ;;
-        v0.7.0/zvec-sdk-linux-arm64.tar.gz)      echo 9a2a2867fb6ddb53212029b7f50eac288ad86bebfccb6ea6d52b3f35c4e026a8 ;;
-        v0.7.0/zvec-sdk-linux-musl-amd64.tar.gz) echo 8d863da76921cb46cf3799236cb83ee026cc94a76e97b1cd697129b64a89dd3d ;;
-        v0.7.0/zvec-sdk-linux-musl-arm64.tar.gz) echo 6385fe59639639fb60163649d8b1ce137e1c6f5428af57cc7d47d8d0e655d4ce ;;
-        v0.7.0/zvec-sdk-osx-arm64.tar.gz)        echo ac909c57e084bb39f7f98ef89b28db322df88348254158eedefa9c00e2c34dfc ;;
+        v0.9.0/zvec-sdk-linux-amd64.tar.gz)      echo 0cd86dc933617d0e7936f9119bbcba70bbe2462a840263ae97a8a65b651c1689 ;;
+        v0.9.0/zvec-sdk-linux-arm64.tar.gz)      echo 70c33edbf4226153506e937d578f1165a98b968ba6278a6aed4ab4523fd9c519 ;;
+        v0.9.0/zvec-sdk-linux-musl-amd64.tar.gz) echo fe29ff3d4c7d6ee1a71408decfc07661bcfde8eaccc22f9126e4387c06529fdd ;;
+        v0.9.0/zvec-sdk-linux-musl-arm64.tar.gz) echo 8343032520068fded1117cb531716041adf1e40378e274a0db299b814b47f184 ;;
+        v0.9.0/zvec-sdk-osx-arm64.tar.gz)        echo c2ebce22a65a4abe11b8e4003d746bfa88e4ba5f3f94b8f5675dea3c5e4482f8 ;;
         *) echo "${ZVEC_SDK_SHA256:-}" ;;
     esac
 }

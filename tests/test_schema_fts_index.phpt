@@ -86,7 +86,7 @@ try {
         ZVec::create($hnswPath, $hnswSchema);
         echo "hnsw on string: NOT REJECTED\n";
     } catch (ZVecException $e) {
-        echo 'hnsw on string: ' . (str_contains($e->getMessage(), 'does not support vector index params')
+        echo 'hnsw on string: ' . (str_contains($e->getMessage(), 'do not support vector index params')
             ? 'rejected' : $e->getMessage()) . "\n";
     }
 

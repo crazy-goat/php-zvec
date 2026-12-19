@@ -14,11 +14,9 @@ ZVec::init(logType: ZVec::LOG_CONSOLE, logLevel: ZVec::LOG_FATAL);
 $base = __DIR__ . '/../test_dbs/radius_hnsw_mips_' . uniqid();
 $qv = [1.0, 0.0];
 
-// Separate file on purpose: upstream pools the HNSW search context per
-// process and denormalizes the radius with the first HNSW metric seen,
-// so MIPSL2/HNSW after another HNSW metric in the same process can
-// filter with the wrong threshold. Here MIPSL2 is the first (only) HNSW
-// metric, which pins the standalone behaviour. Query [1,0] inner
+// Standalone HNSW/MIPSL2 pin; the mixed-metric one-process case is
+// covered by test_radius_semantics_hnsw_mixed_metrics.phpt.
+// Query [1,0] inner
 // products: same [1,0] = 1, scaled [2,0] = 2, diag [0.6,0.8] = 0.6,
 // ortho [0,1] = 0, opposite [-1,0] = -1.
 function sortedPks(array $docs): string

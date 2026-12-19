@@ -172,14 +172,13 @@ class ZVecGroupByVectorQuery implements ZVecQueryInterface
      * compares the radius against an internal distance, so its meaning
      * depends on the field's metric and index type (Flat and HNSW
      * fields). Group-by supports Flat, HNSW, HNSW-RaBitQ and IVF-RaBitQ
-     * fields (RaBitQ on Linux x86_64 only). On an
-     * HNSW/METRIC_IP field a radius of 100.0 keeps only documents with
+     * fields (RaBitQ on Linux x86_64 only). On a METRIC_IP or
+     * METRIC_MIPSL2 field a radius of 100.0 keeps only documents with
      * inner product >= 100.0 — for a unit-norm query vector and
      * unit-norm documents no document qualifies, so no groups are
      * returned. This is the case found in
      * #199 / PR #263, where the grouped HNSW/IP probe with
-     * setRadius(100.0) returned zero documents. The per-process HNSW
-     * pooling caveat in ZVecVectorQuery::setRadius() applies here too.
+     * setRadius(100.0) returned zero documents.
      *
      * A $radius <= 0 disables radius filtering.
      *

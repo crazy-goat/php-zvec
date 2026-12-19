@@ -50,5 +50,4 @@ set_target_properties(zvec_ffi PROPERTIES BUILD_WITH_INSTALL_RPATH ON)
 
 add_custom_command(TARGET zvec_ffi POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${ZVEC_SDK_LIB}" "$<TARGET_FILE_DIR:zvec_ffi>"
-    COMMAND ${CMAKE_COMMAND} -E copy_directory "${ZVEC_SDK_DIR}/data" "$<TARGET_FILE_DIR:zvec_ffi>/zvec_data"
 )

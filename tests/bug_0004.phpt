@@ -24,7 +24,7 @@ try {
         echo "FAIL: bug_0004 - Should reject max_doc_count_per_segment=500\n";
         exit(1);
     } catch (ZVecException $e) {
-        if (strpos($e->getMessage(), 'max_doc_count_per_segment must >= 1000') !== false) {
+        if (strpos($e->getMessage(), 'max_doc_count_per_segment must be in [1000, 2147483647]') !== false) {
             echo "Correctly rejected value below 1000\n";
         } else {
             echo "FAIL: bug_0004 - Wrong error message: " . $e->getMessage() . "\n";

@@ -14,11 +14,9 @@ ZVec::init(logType: ZVec::LOG_CONSOLE, logLevel: ZVec::LOG_FATAL);
 $base = __DIR__ . '/../test_dbs/radius_mipsl2_large_hnsw_' . uniqid();
 $qv = [10.0, 0.0];
 
-// Separate file on purpose: upstream pools the HNSW search context per
-// process and denormalizes the radius with the first HNSW metric seen,
-// so MIPSL2/HNSW after another HNSW metric in the same process can
-// filter with the wrong threshold. Here MIPSL2 is the first (only) HNSW
-// metric, which pins the standalone behaviour. Large/non-unit vectors:
+// Standalone HNSW/MIPSL2 large-vector pin; the mixed-metric one-process
+// case is covered by test_radius_semantics_hnsw_mixed_metrics.phpt.
+// Large/non-unit vectors:
 // query norm 10, document norms 10 to 20. Raw inner products:
 // large [20,0] = 200, diag [6,8] = 60, ortho [0,10] = 0,
 // opposite [-10,0] = -100. Upstream answers METRIC_MIPSL2 with the

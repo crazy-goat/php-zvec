@@ -262,7 +262,8 @@ typedef void *zvec_config_data_t;
  * @param bytes (zvec_config_data_set_memory_limit) Memory limit in bytes.
  * @param count (thread-count setters) Thread count.
  * @param ratio (ratio setters) Ratio value.
- * @param dir (zvec_config_data_set_jieba_dict_dir) Jieba dictionary dir.
+ * @param dir (zvec_config_data_set_jieba_dict_dir) Jieba dictionary dir;
+ *   mapped to ZVEC_JIEBA_DICT_DIR at init when the env var is unset.
  * @return (the *_create functions) a caller-owned handle; the
  *   setters and frees return void.
  */
@@ -290,6 +291,8 @@ float zvec_global_config_get_fts_brute_force_by_keys_ratio(void);
 /**
  * @brief Copy the effective jieba dictionary directory into a caller buffer.
  *
+ * Returns the ZVEC_JIEBA_DICT_DIR value (or the init option mapped to it),
+ * or "embedded" when zvec's built-in dictionary is used (v0.9.0+).
  * Same strncpy truncation contract as the collection inspectors.
  *
  * @param buf Destination buffer; NUL-terminated, truncated at buf_size - 1.
@@ -307,9 +310,8 @@ zvec_status_t zvec_global_config_get_jieba_dict_dir(char *buf, size_t buf_size);
  * repeat call (including after zvec_ffi_shutdown(), which clears only
  * the adapter flag) reports success upstream but does not reapply
  * config; the first config stays in effect. A NULL config uses
- * upstream defaults (with the jieba
- * dictionary shipped next to the adapter wired in). The caller keeps
- * ownership of config.
+ * upstream defaults (including zvec's embedded jieba dictionary). The
+ * caller keeps ownership of config.
  *
  * @param config Handle from zvec_config_data_create(), or NULL.
  * @return zvec_status_t; code 0 on success.

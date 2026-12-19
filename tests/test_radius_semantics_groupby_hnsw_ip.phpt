@@ -17,9 +17,7 @@ $qv = [1.0, 0.0];
 // Grouped pin for the HNSW/METRIC_IP radius semantics found in #199
 // (PR #263): with setHnswParams() the radius keeps inner product
 // >= radius, so 0.5 keeps only the electronics group and 100.0 keeps
-// nothing (max inner product here is 1). Separate file so IP is the
-// first (only) HNSW metric in this process — upstream pools the HNSW
-// context per process and denormalizes with the first metric seen.
+// nothing (max inner product here is 1).
 function groupSummary(array $groups): string
 {
     $parts = [];

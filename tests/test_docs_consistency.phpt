@@ -183,11 +183,11 @@ foreach ([
     }
 }
 
-// 4. The zvec SDK version pin is v0.7.0 everywhere it is declared.
+// 4. The zvec SDK version pin is v0.9.0 everywhere it is declared.
 foreach (['build_zvec.sh', 'fetch_zvec_sdk.sh', 'src/Installer.php'] as $f) {
     $c = file_get_contents("$root/$f");
-    $ok = str_contains($c, 'v0.7.0');
-    echo pad($f, 22) . ' ' . ($ok ? 'v0.7.0' : 'WRONG') . "\n";
+    $ok = str_contains($c, 'v0.9.0');
+    echo pad($f, 22) . ' ' . ($ok ? 'v0.9.0' : 'WRONG') . "\n";
     if (!$ok) {
         $failures++;
     }
@@ -231,9 +231,9 @@ jiebaDictDir               documented
 ftsBruteForceByKeysRatio   documented
 getIoBackendType           documented
 indexParams                documented
-build_zvec.sh          v0.7.0
-fetch_zvec_sdk.sh      v0.7.0
-src/Installer.php      v0.7.0
+build_zvec.sh          v0.9.0
+fetch_zvec_sdk.sh      v0.9.0
+src/Installer.php      v0.9.0
 INDEX_TYPE_HNSW           =1 documented
 INDEX_TYPE_IVF            =2 documented
 INDEX_TYPE_FLAT           =3 documented

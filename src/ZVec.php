@@ -1902,9 +1902,10 @@ class ZVec
     /**
      * Effective jieba dictionary directory used by the jieba FTS tokenizer.
      *
-     * Lookup order is per-field extraParams jieba_dict_dir, then the
-     * ZVEC_JIEBA_DICT_DIR environment variable, then this value, then the
-     * dictionary shipped next to the library.
+     * zvec v0.9.0 embeds the default dictionary. Lookup order is per-field
+     * extraParams jieba_dict_dir, then the ZVEC_JIEBA_DICT_DIR environment
+     * variable (ZVec::init(jiebaDictDir:) sets it when unset), then the
+     * embedded default. Returns the configured directory or "embedded".
      *
      * @throws ZVecException On FFI error
      */
@@ -2103,21 +2104,15 @@ class ZVec
     }
 
     /**
-     * Clear a stale radius threshold leaked into the thread-local search
-     * context by an earlier radius-filtered Flat/IVF query (issue #200).
+     * Clear a stale radius threshold in the thread-local search context.
      *
-     * Upstream zvec caches the threshold on a thread-local context shared by
-     * every index of the same type in the process, and its Flat/IVF context
-     * reset() is a no-op — so one setRadius() > 0 query makes all later
-     * radius-less queries on that thread (refiner, plain, any field with the
-     * same index type) return only the radius-filtered subset.
-     *
-     * Pass the field and query vector of the radius query that caused the
-     * leak; a throwaway topk-1 query with a maximum radius overwrites the
-     * leaked threshold with the neutral FLT_MAX. Its result is meaningless
-     * and is discarded. For inner product (IP), Flat and IVF filter out
-     * scores below -radius. Clearing the leaked threshold restores the
-     * missing negative scores. HNSW uses +radius as its minimum score.
+     * Older zvec releases cached the threshold on a thread-local context
+     * shared by every index of the same type, so one setRadius() > 0 query
+     * made later radius-less queries on that thread return only the
+     * radius-filtered subset (issue #200). Upstream zvec v0.9.0 no longer
+     * leaks the threshold; this method stays as a harmless compatibility
+     * helper. It runs a throwaway topk-1 query with a maximum radius that
+     * overwrites any stale threshold with FLT_MAX; its result is discarded.
      *
      * Dense vector fields only: the purge query is always issued as a dense
      * fp32 vector; sparse fields cannot be purged through this method.

@@ -4,7 +4,7 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$SCRIPT_DIR"
 
-ZVEC_VERSION="${1:-v0.7.0}"
+ZVEC_VERSION="${1:-v0.9.0}"
 
 echo "=== Step 1/2: Fetch zvec SDK ${ZVEC_VERSION} ==="
 ./fetch_zvec_sdk.sh "$ZVEC_VERSION"

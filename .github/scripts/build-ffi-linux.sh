@@ -5,7 +5,7 @@
 set -euo pipefail
 
 LIBC="$1"
-ZVEC_VERSION="${2:-v0.7.0}"
+ZVEC_VERSION="${2:-v0.9.0}"
 ARCH="$(uname -m)"
 # Linux defaults to statically linked libstdc++/libgcc (ffi/CMakeLists.txt, #228),
 # so this exercises the same configuration as a local ./build_zvec.sh.
