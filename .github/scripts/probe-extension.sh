@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Probes the legacy zvec extension guard in both modes (README.md, #278):
 # 1. with zvec loaded from the main php.ini: src/ZVec.php returns early, so
-#    global ZVec is the extension class while FFI-only classes, aliases and the
-#    Installer stay absent (PHP still early-binds CrazyGoat\ZVec\ZVec),
+#    global ZVec is the extension class while FFI-only classes and aliases stay
+#    absent; the Installer stays loadable and namespaced, and PHP still
+#    early-binds CrazyGoat\ZVec\ZVec (no loaded FFI implementation),
 # 2. without zvec (-n): src/ZVec.php loads the FFI classes and global aliases,
 # 3. bin/lint.sh stays independent of the main php.ini (runs on PHP 8.4,
 #    records SKIP on PHP 8.6 because PHP-CS-Fixer 3.95 supports only up to PHP 8.5),

@@ -8,9 +8,11 @@ starting a task, append after finishing. See `README.md` for rules.
 ### Run tests with `-n -d extension=ffi.so`
 
 **Problem:** a legacy pre-installed `zvec` PHP extension (v0.4.10) in
-`php.ini` makes `src/ZVec.php` return early by design (#278). Namespaced FFI
-classes, global aliases, and FFI-only classes like `ZVecIndexParams` never
-load, so tests fail en masse.
+`php.ini` makes `src/ZVec.php` return early by design (#278). The FFI
+implementation does not load. PHP still early-binds `CrazyGoat\ZVec\ZVec`,
+but that class has no loaded FFI implementation and must not be used. Other
+namespaced FFI classes, global aliases, and FFI-only classes like
+`ZVecIndexParams` never load, so tests fail en masse.
 
 **Solution:** run the suite as `php run-tests.php -n -d extension=ffi.so
 tests/`. `-n` disables the legacy extension, and `-d extension=ffi.so` keeps
