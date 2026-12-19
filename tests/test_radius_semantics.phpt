@@ -133,6 +133,10 @@ try {
 
     echo "PASS\n";
 } finally {
+    unset($c);
+    foreach (glob($base . '_*') ?: [] as $dir) {
+        exec('rm -rf ' . escapeshellarg($dir));
+    }
     exec('rm -rf ' . escapeshellarg($base));
 }
 ?>
