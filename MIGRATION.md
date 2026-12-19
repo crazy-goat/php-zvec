@@ -681,6 +681,19 @@ keeps the existing global classes working, without new extension classes or full
 FFI parity. `ZVecIndexParams`, `ZVecGroupByVectorQuery`, `ZVecCollectionStats`,
 `ZVecFieldSchema` and `ZVecDocIterator` exist in FFI mode only. The silent schema
 status handling in `php-ext/zvec_schema.cc` is also a known limitation. Use FFI
-mode for new code. When the extension is loaded, `require_once 'src/ZVec.php'`
-remains a documented no-op, so global-class code keeps working.
+mode for new code.
+
+When the extension is loaded, `require_once 'src/ZVec.php'` is a documented
+no-op: the guard returns early, so global-class code keeps working. The FFI
+implementation does not load in that mode. The barrel returns before its
+`require_once` calls, and the global alias block at the bottom of
+`src/ZVec.php` does not run. PHP still early-binds the top-level
+`CrazyGoat\ZVec\ZVec` class declaration from `src/ZVec.php`, but it has no
+loaded FFI implementation and must not be used. Other namespaced FFI classes
+and FFI-only classes (`ZVecIndexParams`, `ZVecGroupByVectorQuery`,
+`ZVecCollectionStats`, `ZVecFieldSchema`, `ZVecDocIterator`) stay
+unavailable. Disable the extension and use FFI mode to use them.
+`src/Installer.php` (`CrazyGoat\ZVec\Installer`) has no guard and no global
+alias because it does not collide with extension globals, and it remains
+loadable in legacy mode.
 

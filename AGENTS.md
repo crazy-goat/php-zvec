@@ -131,8 +131,18 @@ php run-tests.php -n -d extension=ffi.so tests/
 >
 > - Without `-n`, a machine with the legacy `zvec` PHP extension (v0.4.10,
 >   `php-ext/`) loaded from `php.ini` shadows the FFI classes: `src/ZVec.php`
->   bails out early (`if (extension_loaded('zvec')) return;`) and FFI-only
->   classes like `ZVecIndexParams` never load (#188).
+>   and its 18 guarded sibling `src/` files return early
+>   (`if (extension_loaded('zvec')) return;`). The no-op is intentional and
+>   documented (#278): existing global-class code keeps working, while the
+>   barrel returns before its `require_once` calls, the global alias block does
+>   not run, and FFI-only classes like `ZVecIndexParams` never load. PHP still
+>   early-binds the top-level `CrazyGoat\ZVec\ZVec` class declaration from
+>   `src/ZVec.php`, but it has no loaded FFI implementation and must not be
+>   used. This is legacy extension mode, not FFI mode. `src/Installer.php` is
+>   the only `src/` file without the guard; it stays namespaced
+>   (`CrazyGoat\ZVec\Installer`) with no global alias because it does not
+>   collide with extension globals, and it remains loadable in legacy mode
+>   (#188, #278).
 > - With `-n` alone, FFI is **also** lost wherever it comes from a conf.d ini
 >   rather than being compiled in. Every test then reports SKIP with
 >   `reason: FFI extension not available` — on a machine where FFI is
