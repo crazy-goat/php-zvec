@@ -16,8 +16,9 @@ $qv = [1.0, 0.0];
 
 // Separate file on purpose: upstream pools the HNSW search context per
 // process and denormalizes the radius with the first HNSW metric it sees,
-// so a second distance metric in the same process would filter with the
-// wrong threshold (see test_radius_semantics.phpt for IP/MIPSL2 on HNSW).
+// so a second distance metric in the same process can filter with the
+// wrong threshold. See test_radius_semantics.phpt for IP on HNSW and
+// test_radius_semantics_hnsw_mipsl2.phpt for MIPSL2 on HNSW.
 function sortedPks(array $docs): string
 {
     $pks = array_map(static fn(ZVecDoc $d): string => $d->getPk(), $docs);
@@ -52,6 +53,10 @@ try {
 
     echo 'COSINE/HNSW baseline: ', $run(null), "\n";
     echo 'COSINE/HNSW radius=0.5: ', $run(0.5), "\n";
+    // Tight boundaries around diag's 1 - cosine = 0.4: 0.39 drops diag,
+    // 0.41 keeps it.
+    echo 'COSINE/HNSW radius=0.39: ', $run(0.39), "\n";
+    echo 'COSINE/HNSW radius=0.41: ', $run(0.41), "\n";
     echo 'COSINE/HNSW radius=100: ', $run(100.0), "\n";
     $c->close();
     echo "PASS\n";
@@ -62,5 +67,7 @@ try {
 --EXPECT--
 COSINE/HNSW baseline: diag,opposite,ortho,same,scaled
 COSINE/HNSW radius=0.5: diag,same,scaled
+COSINE/HNSW radius=0.39: same,scaled
+COSINE/HNSW radius=0.41: diag,same,scaled
 COSINE/HNSW radius=100: diag,opposite,ortho,same,scaled
 PASS
