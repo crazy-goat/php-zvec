@@ -56,7 +56,7 @@ our adapter (`ffi/zvec_ffi.cc`) against it.
 ./fetch_zvec_sdk.sh [version]
 ```
 
-Default version is `v0.7.0`. The SDK lands in `sdk/`; the stamp
+Default version is `v0.9.0`. The SDK lands in `sdk/`; the stamp
 `sdk/.zvec_sdk_version` skips the download when it already matches. Each
 version/asset needs a SHA-256 in `expected_sha256()` (or `ZVEC_SDK_SHA256`).
 Upstream ships SDKs for Linux x86_64/aarch64 (glibc and musl) and macOS arm64.
@@ -77,7 +77,7 @@ different interpreter. If you switch SDKs, delete `sdk/` and
 ```
 
 This builds `ffi/build/libzvec_ffi.{so,dylib}` and copies `libzvec.{so,dylib}`
-and `zvec_data/` (jieba dictionary) next to it. The adapter finds libzvec via
+next to it (the jieba dictionary is embedded in zvec v0.9.0). The adapter finds libzvec via
 rpath `$ORIGIN` / `@loader_path`. Linux builds link `libstdc++`/`libgcc`
 statically by default (`ZVEC_FFI_STATIC_LIBSTDCXX=ON`), matching the SDK's local
 `operator new`/`operator delete` (#228); macOS uses the shared system libc++.
@@ -98,8 +98,14 @@ Never call `zvec::GlobalConfig::Instance()` (or any other
 `ailego::Singleton<T>::Instance()`) inline from our code. libzvec exports the
 singleton object but keeps its init guard local, so an inline instantiation
 in our module constructs a second copy and double-destroys it at exit (heap
-corruption, SIGABRT). Resolve the instance from libzvec with `dlsym` instead
-(see `global_config_ptr()` in `ffi/zvec_ffi.cc`).
+corruption, SIGABRT). Resolve the instance inside libzvec instead (see
+`global_config_ptr()` in `ffi/zvec_ffi.cc`). On v0.9.0 macOS `dlsym`
+resolves the exported `Instance()`; Linux v0.9.0 hides `Instance()` and
+exports only the singleton object, so the adapter locates the local init
+guard in libzvec.so's ELF `.symtab` and runs the guard sequence with
+placement new. The official C API (`zvec_initialize()`) is in a separate
+self-contained `libzvec_c_api.so` with its own copy of `GlobalConfig`; it
+cannot configure `libzvec.so`.
 
 Linux builds embed libstdc++ by default (`-DZVEC_FFI_STATIC_LIBSTDCXX=ON`);
 keep `-Wl,--exclude-libs,ALL` in `ffi/CMakeLists.txt`. Without it the embedded
@@ -205,7 +211,7 @@ Before opening a pull request:
 1. **Build the FFI library** (if C++ changes):
    ```bash
    # If zvec version changed (add its SHA-256 to fetch_zvec_sdk.sh and src/Installer.php):
-   ./fetch_zvec_sdk.sh v0.7.0
+   ./fetch_zvec_sdk.sh v0.9.0
 
    # Rebuild FFI wrapper (always if ffi/*.cc or ffi/*.h changed):
    ./build_ffi.sh
@@ -605,12 +611,13 @@ and runner output.
 
 - Pre-built FFI adapters: `linux-x86_64`, `linux-aarch64` (manylinux_2_28, glibc 2.28+),
   `linux-musl-x86_64`, `linux-musl-aarch64` (Alpine) and `darwin-aarch64`. No macOS x86_64.
-- Release assets hold only `libzvec_ffi`; `zvec-install` downloads `libzvec` and
-  `zvec_data/` from the upstream SDK release (SHA-256 pinned in `src/Installer.php`).
+- Release assets hold only `libzvec_ffi`; `zvec-install` downloads `libzvec`
+  from the upstream SDK release (SHA-256 pinned in `src/Installer.php`; the jieba
+  dictionary is embedded since zvec v0.9.0).
 - The FFI shared library is resolved from two locations (in order):
   1. `__DIR__ . '/../lib/libzvec_ffi.so'` — Composer-installed (via `vendor/bin/zvec-install`)
   2. `__DIR__ . '/../ffi/build/libzvec_ffi.so'` — locally built (via `./build_zvec.sh`)
-- `libzvec.{so,dylib}` and `zvec_data/` must sit in the same directory as `libzvec_ffi`.
+- `libzvec.{so,dylib}` must sit in the same directory as `libzvec_ffi`.
 
 ### Memory Management
 

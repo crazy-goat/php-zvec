@@ -1,21 +1,15 @@
 --TEST--
-FTS tokenizer "jieba": bundled dictionary, cut modes, user dictionary, and errors
+FTS tokenizer "jieba": embedded dictionary, cut modes, user dictionary, and errors
 --SKIPIF--
 <?php
 if (!extension_loaded('ffi')) die('skip FFI extension not available');
-
-$found = false;
-foreach (['/../lib/zvec_data/jieba_dict', '/../ffi/build/zvec_data/jieba_dict'] as $d) {
-    if (is_file(__DIR__ . $d . '/jieba.dict.utf8')) { $found = true; break; }
-}
-if (!$found) die('skip bundled jieba dictionary not found');
-if (getenv('ZVEC_JIEBA_DICT_DIR') !== false) die('skip ZVEC_JIEBA_DICT_DIR overrides the bundled dictionary');
+if (getenv('ZVEC_JIEBA_DICT_DIR') !== false) die('skip ZVEC_JIEBA_DICT_DIR overrides the embedded dictionary');
 ?>
 --FILE--
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../src/ZVec.php';
-// The jieba dictionary is found automatically at init(); no jieba_dict_dir needed.
+// zvec v0.9.0 embeds the jieba dictionary; no jieba_dict_dir is needed.
 // LOG_FATAL because the rejected case below is expected to fail and upstream logs
 // it at ERROR on stderr.
 ZVec::init(logType: ZVec::LOG_CONSOLE, logLevel: ZVec::LOG_FATAL);

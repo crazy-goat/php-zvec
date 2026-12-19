@@ -18,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Linux v0.9.0 initialization no longer fails with `GlobalConfig::Instance symbol not found`** (#272)
+  - v0.9.0 `libzvec.so` on Linux no longer exports the inline `ailego::Singleton<GlobalConfig>::Instance()` function (the macOS dylib still does). The FFI adapter and the legacy extension now resolve the exported `GNU_UNIQUE` singleton object and run the local init guard from `libzvec.so`'s ELF `.symtab` with `__cxa_guard_acquire()` and placement new, preserving one-time construction, destructor registration and all `ZVec::init()` options.
+  - The official C API (`zvec_initialize()`, `zvec_config_data_*`) is shipped in a separate self-contained `libzvec_c_api.so` that embeds its own hidden copy of `GlobalConfig`; it cannot configure the C++ library state used by the adapter and extension. Documented in `AGENTS.md` and `docs/ffi-bridge.md`.
+- **Mixed HNSW metrics with `setRadius()` in one process now use each field's metric threshold** (#272)
+  - Upstream zvec fixed the pooled HNSW search-context threshold bug: v0.9.0 calls `update_index_metric(metric)` and resets the quantizer/threshold per query. New one-process tests `tests/test_radius_semantics_hnsw_mixed_metrics.phpt` (L2 -> COSINE -> IP -> MIPSL2 and reverse) and `tests/test_radius_semantics_hnsw_mixed_metrics_ip_first.phpt` (IP first in a fresh process) assert the per-metric radius results.
+  - Removed the per-process pooling caveat from `ZVecVectorQuery::setRadius()`, `ZVecGroupByVectorQuery::setRadius()` and the README radius note.
 - `bin/lint.sh` now isolates the scanned PHP ini files (conf.d and `PHP_INI_SCAN_DIR`) for PHP-CS-Fixer, PHPStan and Rector: it copies them to a private scan directory and removes only `extension`/`zend_extension` lines for `zvec`, so a legacy `zvec` enabled from conf.d or a scan directory no longer reaches the tools (#280). Other scanned extensions such as `Phar`, tokenizer and FFI stay available, and the script fails fast with a clear message if `zvec` is still loaded.
 - `php-ext/` now builds on PHP 8.6 and stays compatible with PHP 8.4: `zval_is_true` is replaced with `zend_is_true`, `XtOffsetOf` with `offsetof`, and the `std` object members with `object` (#279). CI builds the extension on PHP 8.4 and PHP 8.6.
 - The release workflow now passes `--repo "${{ github.repository }}"` to every `gh release` command, including the `checksums` job upload, which has no checkout and previously failed with "not a git repository" (#288).
@@ -26,6 +32,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Bundled zvec SDK bumped from v0.7.0 to v0.9.0** (#272)
+  - Updated the version pins and SHA-256 checksums in `fetch_zvec_sdk.sh`, `src/Installer.php`, `build_zvec.sh`, `.github/scripts/build-ffi-linux.sh`, the CI workflows and the adapter version constants.
+  - Upstream v0.9.0 no longer ships `sdk/data/jieba_dict` or a global jieba dictionary setting; the default dictionary is embedded and `ZVEC_JIEBA_DICT_DIR` (or per-field `jieba_dict_dir`) overrides it. `ZVec::init(jiebaDictDir:)` maps to `ZVEC_JIEBA_DICT_DIR` when the variable is unset, `ZVec::getJiebaDictDir()` returns the configured directory or `embedded`, and the adapter build no longer copies `zvec_data/`.
+  - Adapted to upstream API renames: `GlobalConfig` lost the jieba fields and the prefetch default constants gained the `Hnsw` name. Upstream validation error wording changes are reflected in the tests.
+  - **Radius semantics changed for IP/MIPSL2 on Flat**: upstream v0.9.0 now keeps inner product `>= radius` on Flat as well as HNSW (previously Flat kept `>= -radius`). Docs and the radius tests are updated (#201, #275).
+  - **Radius threshold leak fixed upstream**: v0.9.0 no longer leaks the threshold into later radius-less Flat/sparse queries. `resetRadiusThreshold()` stays as a harmless compatibility helper; `tests/test_radius_threshold_leak.phpt` and `tests/test_sparse_query_vector.phpt` now pin the non-leaking results (#200).
 - `bin/lint.sh` no longer falls back to `/tmp` when `TMPDIR` is unset: the generated PHP analysis ini goes to `$TMPDIR`, or to `~/tmp` created on demand, and the exit trap still removes it (#283). `bin/pick-issue.sh:353` keeps the shared `${TMPDIR:-/tmp}` idiom unchanged because it is a verbatim copy of `standard/pick-issue.sh` in `crazy-goat/.github` (#283).
 - Shared the ensure-params switch between `VectorQueryHolder` and `GroupByVectorQueryHolder` in `ffi/zvec_ffi.cc`; the group-by query path now calls the shared `ensure_query_params_for_field()` helper, so index-type params are built in one place with no behaviour change (#267).
 - Corrected the documented group-by index limitation: upstream rejects IVF, Vamana and DiskANN fields, not RaBitQ fields. A Linux x86_64 probe shows HNSW-RaBitQ and IVF-RaBitQ index fields return groups for plain and parametrised queries; pinned by `tests/test_groupby_query_params_rabitq.phpt` (#265).

@@ -6,7 +6,7 @@ Two binding modes are available:
 - **FFI bindings** (`src/` + `ffi/`) — pure PHP via FFI, no compilation needed beyond the shared library (recommended)
 - **Native PHP extension** (`php-ext/`) — compiled C++ extension, no FFI overhead; legacy, frozen support (existing global classes only)
 
-**Bundled zvec version: `v0.7.0`.** zvec itself is not compiled from source — we
+**Bundled zvec version: `v0.9.0`.** zvec itself is not compiled from source — we
 link against the official prebuilt SDK published by
 [alibaba/zvec](https://github.com/alibaba/zvec/releases) and compile only our
 adapter. See [MIGRATION.md](MIGRATION.md#migration-guide-v060--v070) for what
@@ -212,7 +212,7 @@ ZVec::init(
     int $memoryLimitMb = 0,
     ?string $allowedBasePath = null,
     bool $verboseErrors = false,
-    ?string $jiebaDictDir = null,          // folder with jieba.dict.utf8 + hmm_model.utf8
+    ?string $jiebaDictDir = null,          // folder with jieba.dict.utf8 + hmm_model.utf8 (maps to ZVEC_JIEBA_DICT_DIR)
     ?float $ftsBruteForceByKeysRatio = null  // 0.0-1.0, upstream default 0.05
 ): void
 ZVec::isInitialized(): bool
@@ -588,13 +588,14 @@ $params = ZVecIndexParams::forFts(
 // Filters:   "lowercase", "ascii_folding", "stemmer"
 // extraParams is a JSON object, e.g. '{"stemmer_lang":"english"}',
 //             '{"ngram_min":2,"ngram_max":3}' or '{"cut_mode":"mix"}'
-// The jieba dictionary ships in zvec_data/jieba_dict next to the library and is
-// used automatically. Lookup order: per-field extraParams jieba_dict_dir, then
-// ZVEC_JIEBA_DICT_DIR, then ZVec::init(jiebaDictDir:), then the bundled copy.
+// zvec v0.9.0 embeds the default jieba dictionary in the native library, so it
+// works without extra files. Lookup order: per-field extraParams jieba_dict_dir,
+// then ZVEC_JIEBA_DICT_DIR (ZVec::init(jiebaDictDir:) sets it when unset), then
+// the embedded default.
 //
 // A bad jieba dictionary path is not a catchable error: cppjieba calls abort(),
-// which kills the process with exit code 134. The bundled copy avoids this, and
-// ZVec::init(jiebaDictDir:) validates that both dictionary files exist.
+// which kills the process with exit code 134. The embedded default avoids this,
+// and ZVec::init(jiebaDictDir:) validates that both dictionary files exist.
 
 // Invert — keyword-based inverted index
 $params = ZVecIndexParams::forInvert(
@@ -711,22 +712,18 @@ $results = $collection->queryVector($query);
 $groups = $collection->groupByVectorQuery($query);
 ```
 
-> **Radius semantics depend on metric and index type (Flat and HNSW
-> fields).** Upstream denormalizes the radius threshold per metric and
-> index type before comparing: for L2/COSINE the radius compares against
-> the `getScore()` value itself (squared L2 distance `<= radius`;
-> `1 - cosine <= radius`), while for IP/MIPSL2 the sign handling differs
-> per index type (Flat keeps inner product `>= -radius`, so a positive
-> radius `r` keeps inner products `>= -r`, not `>= r`; HNSW keeps
-> inner product `>= radius`). The IP/MIPSL2 `getScore()` value is the
-> raw inner product, so these rules hold for unit and non-unit vectors
-> alike; upstream answers MIPSL2 queries with the InnerProduct metric,
-> so MIPSL2 matches IP. With a unit-norm query vector and unit-norm
-> documents, Flat radius `1.0` or more keeps every document and HNSW
-> radius `100.0` keeps none. `radius <= 0` disables filtering.
-> Upstream pools the HNSW context per process and denormalizes the
-> radius with the first HNSW metric seen, so mixing HNSW distance
-> metrics in one process can filter with a wrong threshold. See
+> **Radius semantics depend on metric (Flat and HNSW fields).** Upstream
+> compares the radius against the `getScore()` value: for L2/COSINE the
+> radius keeps scores `<= radius` (squared L2 distance; `1 - cosine`),
+> while for IP/MIPSL2 it keeps inner products `>= radius` on both Flat
+> and HNSW. The IP/MIPSL2 `getScore()` value is the raw inner product,
+> so these rules hold for unit and non-unit vectors alike; upstream
+> answers MIPSL2 queries with the InnerProduct metric, so MIPSL2 matches
+> IP. With a unit-norm query vector and unit-norm documents, radius
+> `100.0` keeps no IP/MIPSL2 document, and a radius of `1.0` keeps only
+> inner products `>= 1.0`. `radius <= 0` disables filtering. Since zvec
+> v0.9.0 each query uses its own field's metric threshold, so HNSW fields
+> with different metrics can share one process. See
 > `ZVecVectorQuery::setRadius()`.
 
 ### ZVecGroupByVectorQuery
@@ -765,7 +762,7 @@ $query->setVamanaPrefetch(int $prefetchOffset, int $prefetchLines): self  // Vam
 // without params; Flat, HNSW, HNSW-RaBitQ and IVF-RaBitQ fields work (RaBitQ
 // on Linux x86_64 only).
 // setRadius() means the same per metric/index as on ZVecVectorQuery (see the
-// radius note above) — on HNSW/METRIC_IP radius 100.0 keeps only inner
+// radius note above) — on METRIC_IP radius 100.0 keeps only inner
 // products >= 100.0.
 
 // Usage:

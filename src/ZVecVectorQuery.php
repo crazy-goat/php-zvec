@@ -451,17 +451,12 @@ class ZVecVectorQuery implements ZVecQueryInterface
      *   value; squared, not Euclidean).
      * - METRIC_COSINE, Flat or HNSW: keep documents whose 1 - cosine
      *   distance is <= $radius (the getScore() value, range 0 to 2).
-     * - METRIC_IP or METRIC_MIPSL2 on a Flat index: keep documents
-     *   whose inner product is >= -$radius. The getScore() value is the
-     *   raw inner product, so the rule holds for unit and non-unit
-     *   vectors alike. A positive radius r keeps inner products >= -r;
-     *   for example radius 0.5 keeps ortho (0) but drops opposite
-     *   (-1), and with unit-norm query and documents a radius of 1.0
-     *   or more keeps every document.
-     * - METRIC_IP or METRIC_MIPSL2 on an HNSW index: keep documents
-     *   whose inner product is >= $radius. The getScore() value is also
-     *   the raw inner product for any vector norm; with unit-norm query
-     *   and documents, a radius such as 100.0 keeps no document.
+     * - METRIC_IP or METRIC_MIPSL2 on a Flat or HNSW index: keep
+     *   documents whose inner product is >= $radius. The getScore()
+     *   value is the raw inner product, so the rule holds for unit and
+     *   non-unit vectors alike. With unit-norm query and documents, a
+     *   radius of 1.0 or more keeps only vectors with inner product
+     *   >= 1.0, and a radius such as 100.0 keeps no document.
      *
      * Upstream answers METRIC_MIPSL2 queries with the InnerProduct
      * metric, so MIPSL2 reports the raw inner product and handles the
@@ -469,10 +464,8 @@ class ZVecVectorQuery implements ZVecQueryInterface
      *
      * A $radius <= 0 disables radius filtering.
      *
-     * Upstream pools the HNSW search context per process and
-     * denormalizes the radius with the first HNSW metric seen, so
-     * mixing HNSW distance metrics in one process can filter with a
-     * wrong threshold.
+     * Since zvec v0.9.0 each query uses its own field's metric threshold,
+     * so HNSW fields with different metrics can share one process.
      *
      * @param float $radius Radius in the metric/index space above
      *

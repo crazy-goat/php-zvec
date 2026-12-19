@@ -65,7 +65,7 @@ try {
 ?>
 --EXPECT--
 d1 active=true (expected: true)
-addColumnBool correctly rejected: Only support basic numeric data type [int32, int64, uint32, uint64, float, double]: FieldSchema{name:'flag',data_type:BOOL,nullable:true,dimension:0,index_params:null}
+addColumnBool correctly rejected: Invalid schema: this operation requires a numeric field; field[flag] has type BOOL
 d2 active=false (expected: false)
 Query with outputFields returned 2 results
 PASS: addColumnBool limitation verified; BOOL works via schema

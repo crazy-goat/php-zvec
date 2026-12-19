@@ -14,11 +14,8 @@ ZVec::init(logType: ZVec::LOG_CONSOLE, logLevel: ZVec::LOG_FATAL);
 $base = __DIR__ . '/../test_dbs/radius_hnsw_l2_' . uniqid();
 $qv = [1.0, 0.0];
 
-// Separate file on purpose: upstream pools the HNSW search context per
-// process and denormalizes the radius with the first HNSW metric it sees,
-// so a second distance metric in the same process can filter with the
-// wrong threshold. See test_radius_semantics.phpt for IP on HNSW and
-// test_radius_semantics_hnsw_mipsl2.phpt for MIPSL2 on HNSW.
+// Standalone HNSW/L2 pin; the mixed-metric one-process case is covered by
+// test_radius_semantics_hnsw_mixed_metrics.phpt.
 function sortedPks(array $docs): string
 {
     $pks = array_map(static fn(ZVecDoc $d): string => $d->getPk(), $docs);

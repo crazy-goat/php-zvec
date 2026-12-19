@@ -24,10 +24,11 @@ extern "C" {
  * @section lifecycle Lifecycle
  * 1. zvec_ffi_initialize() (or legacy zvec_init()) once per process,
  *    before any other call. The adapter has no once-guard: it forwards
- *    every call to upstream GlobalConfig::initialize(), which can be
- *    called only once per process: a repeat call still reports success
- *    upstream but does not reapply config (the first config stays in
- *    effect). zvec_ffi_is_initialized()
+ *    every call to the upstream GlobalConfig singleton's initialize(),
+ *    which can be called only once per process: a repeat call still
+ *    reports success upstream but does not reapply config (the first
+ *    config stays in effect). The singleton is resolved inside libzvec
+ *    by global_config_ptr() (see "Thread safety"). zvec_ffi_is_initialized()
  *    reports the adapter flag, set only on a successful initialize.
  * 2. Build a schema with zvec_schema_create() / zvec_schema_add_field_*(),
  *    then zvec_collection_create(); or zvec_collection_open() directly.
@@ -75,8 +76,12 @@ extern "C" {
  *   registry is protected by g_collections_mutex in zvec_ffi.cc.
  * - Never call zvec::GlobalConfig::Instance() inline in the adapter:
  *   libzvec keeps its own instantiation and an inline copy corrupts
- *   the heap at exit. Resolve it via dlsym instead (global_config_ptr()
- *   in zvec_ffi.cc; rule #215 in AGENTS.md).
+ *   the heap at exit. Resolve it in libzvec instead (global_config_ptr()
+ *   in zvec_ffi.cc; rule #215 in AGENTS.md). On Linux v0.9.0 libzvec
+ *   hides the inline Instance() symbol, so the adapter runs the local
+ *   init guard from libzvec's ELF .symtab with placement new; the
+ *   official C API lives in a separate self-contained libzvec_c_api.so
+ *   and cannot configure libzvec.so's GlobalConfig.
  *
  * Pointer lifetime and null-safety guarantees (scoped, per function):
  *
@@ -262,7 +267,8 @@ typedef void *zvec_config_data_t;
  * @param bytes (zvec_config_data_set_memory_limit) Memory limit in bytes.
  * @param count (thread-count setters) Thread count.
  * @param ratio (ratio setters) Ratio value.
- * @param dir (zvec_config_data_set_jieba_dict_dir) Jieba dictionary dir.
+ * @param dir (zvec_config_data_set_jieba_dict_dir) Jieba dictionary dir;
+ *   mapped to ZVEC_JIEBA_DICT_DIR at init when the env var is unset.
  * @return (the *_create functions) a caller-owned handle; the
  *   setters and frees return void.
  */
@@ -290,6 +296,8 @@ float zvec_global_config_get_fts_brute_force_by_keys_ratio(void);
 /**
  * @brief Copy the effective jieba dictionary directory into a caller buffer.
  *
+ * Returns the ZVEC_JIEBA_DICT_DIR value (or the init option mapped to it),
+ * or "embedded" when zvec's built-in dictionary is used (v0.9.0+).
  * Same strncpy truncation contract as the collection inspectors.
  *
  * @param buf Destination buffer; NUL-terminated, truncated at buf_size - 1.
@@ -307,9 +315,8 @@ zvec_status_t zvec_global_config_get_jieba_dict_dir(char *buf, size_t buf_size);
  * repeat call (including after zvec_ffi_shutdown(), which clears only
  * the adapter flag) reports success upstream but does not reapply
  * config; the first config stays in effect. A NULL config uses
- * upstream defaults (with the jieba
- * dictionary shipped next to the adapter wired in). The caller keeps
- * ownership of config.
+ * upstream defaults (including zvec's embedded jieba dictionary). The
+ * caller keeps ownership of config.
  *
  * @param config Handle from zvec_config_data_create(), or NULL.
  * @return zvec_status_t; code 0 on success.

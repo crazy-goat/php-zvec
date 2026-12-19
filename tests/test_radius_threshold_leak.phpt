@@ -1,5 +1,5 @@
 --TEST--
-Radius threshold leak: radius query poisons subsequent refiner/plain queries, resetRadiusThreshold() restores them (#200)
+Radius threshold no longer leaks into later refiner/plain queries on zvec v0.9.0; resetRadiusThreshold() remains harmless (#200)
 --SKIPIF--
 <?php
 if (extension_loaded('zvec')) die('skip Native zvec extension loaded (use FFI)');
@@ -45,15 +45,16 @@ try {
     $q = (new ZVecVectorQuery('vf', $qv))->setTopk(10)->setFlatParams()->setRadius(0.3);
     echo 'radius 0.3:            ', pks($c->queryVector($q)), "\n";
 
-    // The leak (#200): after a radius query, refiner and plain queries on the
-    // same thread return only the radius-filtered subset.
+    // The old leak (#200): a radius query used to poison refiner and plain
+    // queries on the same thread. zvec v0.9.0 fixed it; these lines pin the
+    // unfiltered result set.
     $q = (new ZVecVectorQuery('vf', $qv))->setTopk(10)->setFlatParams()->setUsingRefiner(true);
     echo 'refiner after radius:  ', pks($c->queryVector($q)), "\n";
 
     $q = (new ZVecVectorQuery('vf', $qv))->setTopk(10)->setFlatParams();
     echo 'plain after radius:    ', pks($c->queryVector($q)), "\n";
 
-    // resetRadiusThreshold() purges the stale threshold
+    // resetRadiusThreshold() stays callable and does not change results
     $c->resetRadiusThreshold('vf', $qv);
 
     $q = (new ZVecVectorQuery('vf', $qv))->setTopk(10)->setFlatParams()->setUsingRefiner(true);
@@ -66,7 +67,7 @@ try {
     $q = (new ZVecVectorQuery('vf', $qv))->setTopk(10)->setFlatParams()->setRadius(0.3);
     echo 'radius after reset:    ', pks($c->queryVector($q)), "\n";
 
-    // ... and the reset clears a fresh leak again
+    // A second radius query also leaves later radius-less queries unfiltered
     $q = (new ZVecVectorQuery('vf', $qv))->setTopk(10)->setFlatParams();
     echo 'plain after 2nd leak:  ', pks($c->queryVector($q)), "\n";
 
@@ -82,11 +83,11 @@ try {
 ?>
 --EXPECT--
 radius 0.3:            doc1,doc2
-refiner after radius:  doc1,doc2
-plain after radius:    doc1,doc2
+refiner after radius:  doc1,doc2,doc3
+plain after radius:    doc1,doc2,doc3
 refiner after reset:   doc1,doc2,doc3
 plain after reset:     doc1,doc2,doc3
 radius after reset:    doc1,doc2
-plain after 2nd leak:  doc1,doc2
+plain after 2nd leak:  doc1,doc2,doc3
 plain after 2nd reset: doc1,doc2,doc3
 ALL TESTS PASSED

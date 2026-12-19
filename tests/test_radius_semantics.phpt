@@ -1,5 +1,5 @@
 --TEST--
-setRadius() semantics per metric/index: L2 squared, COSINE 1-cos, IP/MIPSL2 Flat >= -radius vs HNSW >= radius (#201)
+setRadius() semantics per metric/index: L2 squared, COSINE 1-cos, IP/MIPSL2 >= radius on Flat and HNSW (#201)
 --SKIPIF--
 <?php
 if (extension_loaded('zvec')) die('skip Native zvec extension loaded (use FFI)');
@@ -75,9 +75,8 @@ function runRadius(ZVec $c, ?float $radius, array $qv): string
 
 try {
     // Flat first: every baseline runs before that collection's radius
-    // queries, and resetRadiusThreshold() purges the Flat thread-local
-    // threshold (#200) before the next Flat baseline. HNSW does not leak
-    // (verified by probe), but baselines still run first there too.
+    // queries. The old Flat thread-local threshold leak (#200) no longer
+    // reproduces on zvec v0.9.0; resetRadiusThreshold() stays harmless.
     $c = makeCollection($base . '_l2_flat', ZVecSchema::METRIC_L2, false, $vecs);
     echo 'L2/Flat scores: ', scoreLine($c->queryVector((new ZVecVectorQuery('v', $qv))->setTopk(10))), "\n";
     echo 'L2/Flat radius=0.25: ', runRadius($c, 0.25, $qv), "\n";
@@ -127,9 +126,8 @@ try {
     $c->close();
 
     // L2/HNSW, COSINE/HNSW and MIPSL2/HNSW each live in their own .phpt
-    // file: upstream pools the HNSW context per process and denormalizes
-    // the radius with the first HNSW metric seen, so mixing HNSW metrics
-    // here can filter with the wrong threshold.
+    // file; the mixed-metric one-process case is pinned by
+    // test_radius_semantics_hnsw_mixed_metrics.phpt.
 
     echo "PASS\n";
 } finally {
@@ -149,15 +147,15 @@ L2/Flat radius=100: diag,opposite,ortho,same,scaled
 IP/Flat scores: diag=0.6,opposite=-1,ortho=0,same=1,scaled=2
 IP/Flat radius=0: diag,opposite,ortho,same,scaled
 IP/Flat radius=-0.5: diag,opposite,ortho,same,scaled
-IP/Flat radius=0.5: diag,ortho,same,scaled
-IP/Flat radius=0.99: diag,ortho,same,scaled
-IP/Flat radius=1: diag,opposite,ortho,same,scaled
-IP/Flat radius=100: diag,opposite,ortho,same,scaled
+IP/Flat radius=0.5: diag,same,scaled
+IP/Flat radius=0.99: same,scaled
+IP/Flat radius=1: same,scaled
+IP/Flat radius=100: (none)
 COSINE/Flat scores: diag=0.4,opposite=2,ortho=1,same=0,scaled=0
 COSINE/Flat radius=0.5: diag,same,scaled
 COSINE/Flat radius=100: diag,opposite,ortho,same,scaled
 MIPSL2/Flat baseline: diag,opposite,ortho,same,scaled
-MIPSL2/Flat radius=0.5: diag,ortho,same,scaled
+MIPSL2/Flat radius=0.5: diag,same,scaled
 IP/HNSW baseline: diag,opposite,ortho,same,scaled
 IP/HNSW radius=0: diag,opposite,ortho,same,scaled
 IP/HNSW radius=-0.5: diag,opposite,ortho,same,scaled

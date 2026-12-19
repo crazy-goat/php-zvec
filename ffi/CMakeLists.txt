@@ -18,7 +18,7 @@ endif()
 add_library(zvec_ffi SHARED zvec_ffi.cc)
 
 target_include_directories(zvec_ffi PRIVATE "${ZVEC_SDK_DIR}/include")
-# ${CMAKE_DL_LIBS} provides dlsym(), used by global_config_ptr() (#215).
+# ${CMAKE_DL_LIBS} provides dlsym()/dladdr(), used by global_config_ptr() (#215).
 target_link_libraries(zvec_ffi PRIVATE "${ZVEC_SDK_LIB}" ${CMAKE_DL_LIBS})
 
 # Linux builds embed libstdc++/libgcc like the SDK itself does, so the adapter
@@ -50,5 +50,4 @@ set_target_properties(zvec_ffi PROPERTIES BUILD_WITH_INSTALL_RPATH ON)
 
 add_custom_command(TARGET zvec_ffi POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${ZVEC_SDK_LIB}" "$<TARGET_FILE_DIR:zvec_ffi>"
-    COMMAND ${CMAKE_COMMAND} -E copy_directory "${ZVEC_SDK_DIR}/data" "$<TARGET_FILE_DIR:zvec_ffi>/zvec_data"
 )

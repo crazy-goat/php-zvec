@@ -1,5 +1,5 @@
 --TEST--
-setRadius() semantics: METRIC_MIPSL2 on Flat with large/non-unit vectors keeps inner product >= -radius (#275)
+setRadius() semantics: METRIC_MIPSL2 on Flat with large/non-unit vectors keeps inner product >= radius (#275)
 --SKIPIF--
 <?php
 if (extension_loaded('zvec')) die('skip Native zvec extension loaded (use FFI)');
@@ -18,7 +18,7 @@ $qv = [10.0, 0.0];
 // Raw inner products: large [20,0] = 200, diag [6,8] = 60,
 // ortho [0,10] = 0, opposite [-10,0] = -100.
 // Upstream answers METRIC_MIPSL2 with the InnerProduct metric, so the
-// score is the raw inner product and Flat keeps score >= -radius.
+// score is the raw inner product and Flat keeps score >= radius (v0.9.0).
 $vecs = [
     'large' => [20.0, 0.0],
     'diag' => [6.0, 8.0],
@@ -76,20 +76,20 @@ try {
     echo 'MIPSL2/Flat baseline: ', runRadius($c, null, $qv), "\n";
     // radius <= 0 disables filtering.
     echo 'MIPSL2/Flat radius=0: ', runRadius($c, 0.0, $qv), "\n";
-    // Flat threshold is -radius: radius 0.5 keeps >= -0.5, dropping
-    // opposite (-100) but keeping ortho (0).
+    // Flat threshold is radius: 0.5 keeps diag (60) and large (200),
+    // dropping ortho (0) and opposite (-100).
     echo 'MIPSL2/Flat radius=0.5: ', runRadius($c, 0.5, $qv), "\n";
-    // Tight boundary around opposite's -100: 99 drops it, 100 keeps it.
-    echo 'MIPSL2/Flat radius=99: ', runRadius($c, 99.0, $qv), "\n";
-    echo 'MIPSL2/Flat radius=100: ', runRadius($c, 100.0, $qv), "\n";
+    // Bounds around diag's 60: 60 keeps it, 61 drops it.
+    echo 'MIPSL2/Flat radius=60: ', runRadius($c, 60.0, $qv), "\n";
+    echo 'MIPSL2/Flat radius=61: ', runRadius($c, 61.0, $qv), "\n";
     $c->resetRadiusThreshold('v', $qv);
     $c->close();
 
     $c = makeCollection($base . '_ip', ZVecSchema::METRIC_IP, $vecs);
     echo 'IP/Flat scores: ', scoreLine($c, $qv), "\n";
     echo 'IP/Flat radius=0.5: ', runRadius($c, 0.5, $qv), "\n";
-    echo 'IP/Flat radius=99: ', runRadius($c, 99.0, $qv), "\n";
-    echo 'IP/Flat radius=100: ', runRadius($c, 100.0, $qv), "\n";
+    echo 'IP/Flat radius=60: ', runRadius($c, 60.0, $qv), "\n";
+    echo 'IP/Flat radius=61: ', runRadius($c, 61.0, $qv), "\n";
     $c->resetRadiusThreshold('v', $qv);
     $c->close();
 
@@ -106,11 +106,11 @@ try {
 MIPSL2/Flat scores: diag=60,large=200,opposite=-100,ortho=0
 MIPSL2/Flat baseline: diag,large,opposite,ortho
 MIPSL2/Flat radius=0: diag,large,opposite,ortho
-MIPSL2/Flat radius=0.5: diag,large,ortho
-MIPSL2/Flat radius=99: diag,large,ortho
-MIPSL2/Flat radius=100: diag,large,opposite,ortho
+MIPSL2/Flat radius=0.5: diag,large
+MIPSL2/Flat radius=60: diag,large
+MIPSL2/Flat radius=61: large
 IP/Flat scores: diag=60,large=200,opposite=-100,ortho=0
-IP/Flat radius=0.5: diag,large,ortho
-IP/Flat radius=99: diag,large,ortho
-IP/Flat radius=100: diag,large,opposite,ortho
+IP/Flat radius=0.5: diag,large
+IP/Flat radius=60: diag,large
+IP/Flat radius=61: large
 PASS

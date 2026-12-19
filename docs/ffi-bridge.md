@@ -28,9 +28,9 @@ commands live in `AGENTS.md` and are not repeated here.
    passes the declarations plus the library path to `FFI::cdef()`.
    Comments in that header therefore never reach FFI; put contract
    text in `ffi/zvec_ffi.h`.
-3. `libzvec` and `zvec_data/` (jieba dictionary) must sit next to
-   `libzvec_ffi`: the adapter finds `libzvec` through rpath `$ORIGIN`
-   on Linux and `@loader_path` on macOS (see `ffi/CMakeLists.txt`).
+3. `libzvec` must sit next to `libzvec_ffi`: the adapter finds it
+   through rpath `$ORIGIN` on Linux and `@loader_path` on macOS (see
+   `ffi/CMakeLists.txt`). The jieba dictionary is embedded in zvec v0.9.0.
 
 A missing library or header raises `ZVecException` before any FFI call.
 
@@ -168,8 +168,19 @@ contracts. The header groups state which one applies.
 Never call `zvec::GlobalConfig::Instance()` inline in the adapter.
 libzvec owns the one instantiation; an inline copy in our module gets a
 second init guard, resets config values, and double-destroys the object
-at exit. The adapter resolves the instance inside libzvec with `dlsym`
-(`global_config_ptr()` in `ffi/zvec_ffi.cc`). Linux builds embed
+at exit. The adapter resolves the instance inside libzvec
+(`global_config_ptr()` in `ffi/zvec_ffi.cc`, duplicated in
+`php-ext/zvec_collection.cc`). On v0.9.0 macOS the `Instance()` function is
+exported and `dlsym` calls it. Linux v0.9.0 hides `Instance()` and exports
+only the `GNU_UNIQUE` object symbol, so the adapter reads the guard symbol
+from `libzvec.so`'s ELF `.symtab`, acquires it with
+`__cxa_guard_acquire()`, placement-news `GlobalConfig` into the exported
+object, registers its destructor with `std::atexit`, and releases the guard.
+The official C API (`zvec_initialize()`, `zvec_config_data_*`) does not
+replace this: v0.9.0 ships it in a separate self-contained
+`libzvec_c_api.so` that embeds its own hidden `GlobalConfig` copy, so
+initializing it does not configure the `GlobalConfig` used by
+`libzvec.so`'s C++ API. Linux builds embed
 libstdc++ by default (`-DZVEC_FFI_STATIC_LIBSTDCXX=ON`); keep
 `-Wl,--exclude-libs,ALL` in `ffi/CMakeLists.txt` so the embedded runtime
 stays private. Embedding it also matches the SDK's local `operator new` /
@@ -184,7 +195,7 @@ entry points only. The full list is `ffi/zvec_ffi.h`.
 
 | PHP | FFI adapter | Upstream C++ |
 |---|---|---|
-| `ZVec::init()` | `zvec_config_data_*`, `zvec_log_config_*`, `zvec_ffi_initialize` | `GlobalConfig::initialize()` (via `dlsym` handle) |
+| `ZVec::init()` | `zvec_config_data_*`, `zvec_log_config_*`, `zvec_ffi_initialize` | `GlobalConfig::initialize()` (via `global_config_ptr()`) |
 | `ZVec::create()` | `zvec_collection_create` | `Collection::CreateAndOpen()` |
 | `ZVec::open()` | `zvec_collection_open` | `Collection::Open()` |
 | `ZVec::close()` | `zvec_collection_close`, then `zvec_collection_free` (skipped on code 5) | `Collection::close()` |

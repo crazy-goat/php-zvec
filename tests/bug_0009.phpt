@@ -80,6 +80,6 @@ PASS: alterColumn(newDataType) without nullable throws ZVecException
 PASS: alterColumn(newDataType, nullable: true) works
 PASS: alterColumn(newDataType, nullable: false) correctly rejected true→false
 PASS: rename-only without nullable works
-PASS: nullable-only rejected (C++ requires newDataType): New column schema is null
+PASS: nullable-only rejected (C++ requires newDataType): Invalid schema: field schema must not be null
 PASS: data integrity verified after all operations
 ALL TESTS PASSED

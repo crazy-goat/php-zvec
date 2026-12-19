@@ -46,13 +46,11 @@ try {
     echo 'scores non-zero: ' . (array_sum(array_map('abs', $scores)) > 0.0 ? 'yes' : 'no') . "\n";
 
     // The point of the change: radius now filters. With scores 0.5 / 0.5 / -0.5
-    // and the IP threshold at -radius, radius 0.25 excludes d2.
+    // and the IP threshold at radius (zvec v0.9.0), radius 0.25 excludes d2.
     //
-    // Everything radius-free runs first, on purpose: upstream caches the radius
-    // threshold on a thread_local search context, so the first radius query
-    // changes the result set of every later query in the same process (#200).
-    // assertNoLeak below pins that down rather than working around it silently.
-    // Without a radius everything comes back, including d2.
+    // Without a radius everything comes back, including d2. The old
+    // thread-local threshold leak (#200) no longer reproduces on v0.9.0;
+    // the trailing check pins that down.
     $noRadius = $pks($c->queryVector($query()));
     echo 'no radius keeps d2: ' . (str_contains($noRadius, 'd2') ? 'yes' : 'no') . "\n";
 
@@ -85,16 +83,15 @@ try {
     $expect('non-numeric value', static fn() => (new ZVecVectorQuery('sv', []))->setSparseVector([0], ['x']));
 
     // resetRadiusThreshold() takes a dense vector, so it cannot build a query for
-    // a sparse field at all. Recorded here because it is the natural reflex when
-    // the leak below bites.
+    // a sparse field at all; upstream now rejects the empty dense vector.
     try {
         $c->resetRadiusThreshold('sv', []);
         echo "resetRadiusThreshold on sparse: accepted\n";
     } catch (ZVecException $e) {
-        echo 'resetRadiusThreshold on sparse: ' . (str_contains($e->getMessage(), 'missing query clause') ? 'unsupported' : 'other error') . "\n";
+        echo 'resetRadiusThreshold on sparse: ' . (str_contains($e->getMessage(), 'query vector must not be empty') ? 'rejected' : 'other error') . "\n";
     }
 
-    // Radius cases last, and the leak they cause is asserted rather than hidden.
+    // Radius cases last.
     $radiusQuery = static function () use ($query): ZVecVectorQuery {
         $q = $query();
         $q->setRadius(0.25);
@@ -106,8 +103,7 @@ try {
     $viaQuery = $query();
     $viaQuery->setRadius(0.25);
     echo 'query() radius 0.25: ' . $pks($c->query($viaQuery)) . "\n";
-    // Threshold stays cached for the rest of the process (#200): the same
-    // radius-free query now returns the filtered set.
+    // The radius threshold must not poison later radius-free queries (#200).
     echo 'threshold leaks after radius: ' . (str_contains($pks($c->queryVector($query())), 'd2') ? 'no' : 'yes') . "\n";
 } finally {
     exec('rm -rf ' . escapeshellarg($path));
@@ -125,8 +121,8 @@ empty indices: rejected
 mismatched lengths: rejected
 negative index: rejected
 non-numeric value: rejected
-resetRadiusThreshold on sparse: unsupported
+resetRadiusThreshold on sparse: rejected
 radius 0.25: d1,d3
 d2 excluded: yes
 query() radius 0.25: d1,d3
-threshold leaks after radius: yes
+threshold leaks after radius: no
