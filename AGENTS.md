@@ -792,64 +792,20 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html):
 
 ### Release Command (`/release`)
 
-When user requests a release:
+When the user asks for a release, follow
+[docs/release-workflow.md](docs/release-workflow.md). It is the single source for
+the release steps; in short:
 
-1. **Ask for version type** if not specified:
-   - "Patch/small" = patch (0.0.1 increment)
-   - "Minor/large" = minor (0.1.0 increment)
-   - Breaking changes = major (1.0.0 increment)
-
-2. **Calculate new version** based on current git tags:
-   ```bash
-   git describe --tags --abbrev=0  # get current version
-   ```
-
-3. **Update CHANGELOG.md**:
-   - Add new section with version and date
-   - List all changes since last tag
-   - Categorize: Added, Changed, Deprecated, Removed, Fixed, Security
-
-4. **Write descriptive commit message**:
-   - Commit message should describe WHAT changed, not just version bump
-   - Good: `feat: add quantize type support for HNSW and Flat indexes`
-   - Bad: `chore: release v0.3.0` (this is just the tag message)
-   - For releases with multiple changes, use a summary commit or list major changes
-
-5. **Create git commit**:
-   ```bash
-   git add CHANGELOG.md [and any other files]
-   git commit -m "feat: add quantize type support for HNSW and Flat indexes"
-   # or for multiple features:
-   git commit -m "feat: add quantize type and test planning tasks
-   
-   - Add quantize_type parameter to createHnswIndex and createFlatIndex
-   - Add QUANTIZE_* constants (FP16, INT8, INT4)
-   - Create test migration planning tasks (#18-23)"
-   ```
-
-6. **Create git tag**:
-   ```bash
-   git tag -a vX.Y.Z -m "Release vX.Y.Z"
-   ```
-
-7. **NEVER do `git push`** - user must push manually
-
-### Example Release Flow
-
-```bash
-# User: "patch release"
-# Current: v0.2.0
-# New: v0.2.1
-
-git describe --tags --abbrev=0  # v0.2.0
-
-# Update CHANGELOG.md with changes since v0.2.0
-# Commit with descriptive message
-git add CHANGELOG.md
-git commit -m "fix: resolve issue with delete store recovery"
-
-# Create tag
-git tag -a v0.2.1 -m "Release v0.2.1"
-
-# Done - user pushes manually
-```
+1. **Check the release gate**: the milestone `vX.Y.Z` has no open issues and the
+   default branch has a green `ci-ok`.
+2. **Choose the version** from the milestone title and the kind of changes (see
+   "Choose the version" there; before `1.0.0`, breaking changes bump the minor version).
+3. **Prepare `CHANGELOG.md` in a pull request** from a `chore/release-vX.Y.Z` branch:
+   rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD`, add a fresh `## [Unreleased]`,
+   and keep the compare links in step. Push the branch and open the PR as in
+   [docs/workflow.md](docs/workflow.md) (`git push -u origin HEAD`), titled
+   `chore: release vX.Y.Z`; wait for `ci-ok` and squash merge.
+4. **Tag the merge commit** on the default branch with an annotated tag and push it:
+   `git tag -a vX.Y.Z -m "Release vX.Y.Z"`, then `git push origin vX.Y.Z`. Pushing the
+   tag starts the `Release PHP Extension` workflow, which creates the GitHub Release and
+   uploads the binaries.
