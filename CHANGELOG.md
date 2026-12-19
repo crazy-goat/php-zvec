@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `bin/lint.sh` no longer falls back to `/tmp` when `TMPDIR` is unset: the generated PHP analysis ini goes to `$TMPDIR`, or to `~/tmp` created on demand, and the exit trap still removes it (#283). `bin/pick-issue.sh:353` keeps the shared `${TMPDIR:-/tmp}` idiom unchanged because it is a verbatim copy of `standard/pick-issue.sh` in `crazy-goat/.github` (#283).
 - Shared the ensure-params switch between `VectorQueryHolder` and `GroupByVectorQueryHolder` in `ffi/zvec_ffi.cc`; the group-by query path now calls the shared `ensure_query_params_for_field()` helper, so index-type params are built in one place with no behaviour change (#267).
 - Corrected the documented group-by index limitation: upstream rejects IVF, Vamana and DiskANN fields, not RaBitQ fields. A Linux x86_64 probe shows HNSW-RaBitQ and IVF-RaBitQ index fields return groups for plain and parametrised queries; pinned by `tests/test_groupby_query_params_rabitq.phpt` (#265).
 - Documented `php-ext/` as frozen legacy support in the README and MIGRATION guide: it keeps the existing global classes building and usable on PHP 8.4 and PHP 8.6, gets no new classes, and FFI-only classes (`ZVecIndexParams`, `ZVecGroupByVectorQuery`, `ZVecCollectionStats`, `ZVecFieldSchema`, `ZVecDocIterator`) remain FFI-only. FFI mode is the recommended path (#277, #279).
