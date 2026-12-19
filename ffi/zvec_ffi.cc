@@ -3292,73 +3292,72 @@ void zvec_group_by_vector_query_set_flat_mode(zvec_group_by_vector_query_t q) {
 
 static void fill_doc_list(const DocPtrList &doc_list, zvec_query_result_t *result);
 
-static void ensure_query_params_for_field(Collection *c, SearchQuery &query,
-                                          const VectorQueryHolder *holder) {
+// Builds query params for the field's index type when only radius, linear or
+// refiner were set. Shared by SearchQuery (VectorQueryHolder) and
+// GroupByVectorQuery (GroupByVectorQueryHolder).
+template <typename Query, typename Holder>
+static void ensure_query_params_for_field(Collection *c, Query &query, const Holder *holder) {
+    auto &target = query.target_;
     // If query_params_ already set (via setHnswParams, setIvfParams, etc.), keep it
-    if (query.target_.query_params_)
+    if (target.query_params_)
         return;
 
     // If radius, is_linear, or is_using_refiner has non-default value, create params
-    if (holder->radius_ != 0.0f || holder->is_linear_ || holder->is_using_refiner_) {
-        // Try to determine the field's index type from schema
-        auto schema_res = c->schema();
-        if (schema_res.has_value()) {
-            const FieldSchema *field =
-                schema_res.value().get_field(query.target_.field_name_.c_str());
-            if (field) {
-                IndexType idx_type = field->index_type();
-                switch (idx_type) {
-                    case IndexType::HNSW:
-                        query.target_.query_params_ = std::make_shared<HnswQueryParams>(
-                            200, holder->radius_, holder->is_linear_, holder->is_using_refiner_);
-                        return;
-                    case IndexType::IVF:
-                        query.target_.query_params_ =
-                            std::make_shared<IVFQueryParams>(10, holder->is_using_refiner_);
-                        query.target_.query_params_->set_radius(holder->radius_);
-                        query.target_.query_params_->set_is_linear(holder->is_linear_);
-                        return;
-                    case IndexType::FLAT:
-                        query.target_.query_params_ =
-                            std::make_shared<FlatQueryParams>(holder->is_using_refiner_);
-                        query.target_.query_params_->set_radius(holder->radius_);
-                        query.target_.query_params_->set_is_linear(holder->is_linear_);
-                        return;
-                    case IndexType::HNSW_RABITQ:
-                        query.target_.query_params_ = std::make_shared<HnswRabitqQueryParams>(
-                            200, holder->radius_, holder->is_linear_, holder->is_using_refiner_);
-                        return;
-                    case IndexType::IVF_RABITQ:
-                        query.target_.query_params_ = std::make_shared<IvfRabitqQueryParams>(
-                            10, holder->radius_, holder->is_linear_, holder->is_using_refiner_);
-                        return;
-                    case IndexType::VAMANA:
-                        query.target_.query_params_ = std::make_shared<VamanaQueryParams>(
-                            200, holder->radius_, holder->is_linear_, holder->is_using_refiner_);
-                        return;
-                    case IndexType::DISKANN:
-                        // DiskAnnQueryParams only takes list_size; radius and the
-                        // flags come from the common QueryParams base.
-                        query.target_.query_params_ = std::make_shared<DiskAnnQueryParams>();
-                        query.target_.query_params_->set_radius(holder->radius_);
-                        query.target_.query_params_->set_is_linear(holder->is_linear_);
-                        query.target_.query_params_->set_is_using_refiner(
-                            holder->is_using_refiner_);
-                        return;
-                    default:
-                        // An index type we do not handle. Leaving query_params_ null
-                        // lets upstream use its own defaults and skip its params-type
-                        // check, which fails far less often than guessing HNSW: the
-                        // guess was rejected outright for DISKANN before this case
-                        // existed, and for any index type added upstream later.
-                        // Trade-off: radius/linear/refiner are not applied in that
-                        // case. Each new index type needs its own branch here.
-                        return;
-                }
-            }
-        }
-        // Could not read the schema or the field. Same reasoning as above: no
-        // params beats the wrong ones.
+    if (holder->radius_ == 0.0f && !holder->is_linear_ && !holder->is_using_refiner_)
+        return;
+
+    // Try to determine the field's index type from schema
+    auto schema_res = c->schema();
+    if (!schema_res.has_value())
+        return;
+    const FieldSchema *field = schema_res.value().get_field(target.field_name_.c_str());
+    if (!field)
+        return;
+
+    switch (field->index_type()) {
+        case IndexType::HNSW:
+            target.query_params_ = std::make_shared<HnswQueryParams>(
+                200, holder->radius_, holder->is_linear_, holder->is_using_refiner_);
+            return;
+        case IndexType::IVF:
+            target.query_params_ = std::make_shared<IVFQueryParams>(10, holder->is_using_refiner_);
+            target.query_params_->set_radius(holder->radius_);
+            target.query_params_->set_is_linear(holder->is_linear_);
+            return;
+        case IndexType::FLAT:
+            target.query_params_ = std::make_shared<FlatQueryParams>(holder->is_using_refiner_);
+            target.query_params_->set_radius(holder->radius_);
+            target.query_params_->set_is_linear(holder->is_linear_);
+            return;
+        case IndexType::HNSW_RABITQ:
+            target.query_params_ = std::make_shared<HnswRabitqQueryParams>(
+                200, holder->radius_, holder->is_linear_, holder->is_using_refiner_);
+            return;
+        case IndexType::IVF_RABITQ:
+            target.query_params_ = std::make_shared<IvfRabitqQueryParams>(
+                10, holder->radius_, holder->is_linear_, holder->is_using_refiner_);
+            return;
+        case IndexType::VAMANA:
+            target.query_params_ = std::make_shared<VamanaQueryParams>(
+                200, holder->radius_, holder->is_linear_, holder->is_using_refiner_);
+            return;
+        case IndexType::DISKANN:
+            // DiskAnnQueryParams only takes list_size; radius and the
+            // flags come from the common QueryParams base.
+            target.query_params_ = std::make_shared<DiskAnnQueryParams>();
+            target.query_params_->set_radius(holder->radius_);
+            target.query_params_->set_is_linear(holder->is_linear_);
+            target.query_params_->set_is_using_refiner(holder->is_using_refiner_);
+            return;
+        default:
+            // An index type we do not handle. Leaving query_params_ null
+            // lets upstream use its own defaults and skip its params-type
+            // check, which fails far less often than guessing HNSW: the
+            // guess was rejected outright for DISKANN before this case
+            // existed, and for any index type added upstream later.
+            // Trade-off: radius/linear/refiner are not applied in that
+            // case. Each new index type needs its own branch here.
+            return;
     }
 }
 
@@ -3398,63 +3397,7 @@ zvec_status_t zvec_collection_group_by_query_vector(zvec_collection_t coll,
     auto *holder = static_cast<GroupByVectorQueryHolder *>(q);
 
     // Ensure query params match the field's index type if radius/linear/refiner are set
-    if (!holder->query.target_.query_params_ &&
-        (holder->radius_ != 0.0f || holder->is_linear_ || holder->is_using_refiner_)) {
-        auto schema_res = c->schema();
-        if (schema_res.has_value()) {
-            const FieldSchema *field =
-                schema_res.value().get_field(holder->query.target_.field_name_.c_str());
-            if (field) {
-                IndexType idx_type = field->index_type();
-                switch (idx_type) {
-                    case IndexType::HNSW:
-                        holder->query.target_.query_params_ = std::make_shared<HnswQueryParams>(
-                            200, holder->radius_, holder->is_linear_, holder->is_using_refiner_);
-                        break;
-                    case IndexType::IVF:
-                        holder->query.target_.query_params_ =
-                            std::make_shared<IVFQueryParams>(10, holder->is_using_refiner_);
-                        holder->query.target_.query_params_->set_radius(holder->radius_);
-                        holder->query.target_.query_params_->set_is_linear(holder->is_linear_);
-                        break;
-                    case IndexType::FLAT:
-                        holder->query.target_.query_params_ =
-                            std::make_shared<FlatQueryParams>(holder->is_using_refiner_);
-                        holder->query.target_.query_params_->set_radius(holder->radius_);
-                        holder->query.target_.query_params_->set_is_linear(holder->is_linear_);
-                        break;
-                    case IndexType::HNSW_RABITQ:
-                        holder->query.target_.query_params_ =
-                            std::make_shared<HnswRabitqQueryParams>(200, holder->radius_,
-                                                                    holder->is_linear_,
-                                                                    holder->is_using_refiner_);
-                        break;
-                    case IndexType::IVF_RABITQ:
-                        holder->query.target_.query_params_ =
-                            std::make_shared<IvfRabitqQueryParams>(
-                                10, holder->radius_, holder->is_linear_, holder->is_using_refiner_);
-                        break;
-                    case IndexType::VAMANA:
-                        holder->query.target_.query_params_ = std::make_shared<VamanaQueryParams>(
-                            200, holder->radius_, holder->is_linear_, holder->is_using_refiner_);
-                        break;
-                    case IndexType::DISKANN:
-                        holder->query.target_.query_params_ =
-                            std::make_shared<DiskAnnQueryParams>();
-                        holder->query.target_.query_params_->set_radius(holder->radius_);
-                        holder->query.target_.query_params_->set_is_linear(holder->is_linear_);
-                        holder->query.target_.query_params_->set_is_using_refiner(
-                            holder->is_using_refiner_);
-                        break;
-                    default:
-                        // See ensure_query_params_for_field(): an unhandled index
-                        // type gets no params rather than wrong ones, so the user
-                        // sees upstream's real "not supported" message.
-                        break;
-                }
-            }
-        }
-    }
+    ensure_query_params_for_field(c, holder->query, holder);
 
     auto res = c->group_by_query(holder->query);
     if (!res.has_value()) {
