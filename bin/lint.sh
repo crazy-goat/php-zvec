@@ -62,7 +62,17 @@ shell_scripts() {
 #     analysis reports errors on src/. Probed in the same isolated environment the tools
 #     run in, and then written to the ini — which every one of those processes loads, so
 #     it is not also passed as `-d`, or PHP would load it twice and warn.
-ANALYSIS_INI="$(mktemp "${TMPDIR:-/tmp}/zvec-lint-ini.XXXXXX")"
+# Scratch files never fall back to /tmp: use TMPDIR when it is set, otherwise
+# ~/tmp (created on demand), and the ignored repo-local tmp/ if HOME is unset too.
+if [ -n "${TMPDIR:-}" ]; then
+    lint_tmp="$TMPDIR"
+elif [ -n "${HOME:-}" ]; then
+    lint_tmp="$HOME/tmp"
+else
+    lint_tmp="$PWD/tmp"
+fi
+mkdir -p "$lint_tmp" || exit 1
+ANALYSIS_INI="$(mktemp "$lint_tmp/zvec-lint-ini.XXXXXX")" || exit 1
 trap 'rm -f "$ANALYSIS_INI"' EXIT
 : >"$ANALYSIS_INI"
 php_extension_dir="$(php -r 'echo (string) ini_get("extension_dir");' 2>/dev/null || true)"
