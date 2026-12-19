@@ -128,8 +128,8 @@ try {
 
     // L2/HNSW, COSINE/HNSW and MIPSL2/HNSW each live in their own .phpt
     // file: upstream pools the HNSW context per process and denormalizes
-    // the radius with the first HNSW metric seen, so any second HNSW
-    // metric here would filter with the wrong threshold.
+    // the radius with the first HNSW metric seen, so mixing HNSW metrics
+    // here can filter with the wrong threshold.
 
     echo "PASS\n";
 } finally {

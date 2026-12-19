@@ -16,7 +16,7 @@ $qv = [1.0, 0.0];
 
 // Separate file on purpose: upstream pools the HNSW search context per
 // process and denormalizes the radius with the first HNSW metric seen,
-// so MIPSL2/HNSW after another HNSW metric in the same process would
+// so MIPSL2/HNSW after another HNSW metric in the same process can
 // filter with the wrong threshold. Here MIPSL2 is the first (only) HNSW
 // metric, which pins the standalone behaviour. Query [1,0] inner
 // products: same [1,0] = 1, scaled [2,0] = 2, diag [0.6,0.8] = 0.6,

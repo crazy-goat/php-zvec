@@ -16,8 +16,9 @@ $qv = [1.0, 0.0];
 
 // Separate file on purpose: upstream pools the HNSW search context per
 // process and denormalizes the radius with the first HNSW metric it sees,
-// so a second distance metric in the same process would filter with the
-// wrong threshold (see test_radius_semantics.phpt for IP/MIPSL2 on HNSW).
+// so a second distance metric in the same process can filter with the
+// wrong threshold. See test_radius_semantics.phpt for IP on HNSW and
+// test_radius_semantics_hnsw_mipsl2.phpt for MIPSL2 on HNSW.
 function sortedPks(array $docs): string
 {
     $pks = array_map(static fn(ZVecDoc $d): string => $d->getPk(), $docs);
@@ -52,6 +53,9 @@ try {
 
     echo 'L2/HNSW baseline: ', $run(null), "\n";
     echo 'L2/HNSW radius=0.25: ', $run(0.25), "\n";
+    // Discriminating radius: squared distance keeps ortho (2) out at 1.5,
+    // Euclidean distance (sqrt(2) ~= 1.414) would keep it in.
+    echo 'L2/HNSW radius=1.5: ', $run(1.5), "\n";
     echo 'L2/HNSW radius=100: ', $run(100.0), "\n";
     $c->close();
     echo "PASS\n";
@@ -62,5 +66,6 @@ try {
 --EXPECT--
 L2/HNSW baseline: diag,opposite,ortho,same,scaled
 L2/HNSW radius=0.25: same
+L2/HNSW radius=1.5: diag,same,scaled
 L2/HNSW radius=100: diag,opposite,ortho,same,scaled
 PASS
