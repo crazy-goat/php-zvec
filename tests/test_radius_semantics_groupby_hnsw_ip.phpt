@@ -54,6 +54,7 @@ try {
     $c->close();
     echo "PASS\n";
 } finally {
+    unset($c);
     exec('rm -rf ' . escapeshellarg($base));
 }
 ?>
