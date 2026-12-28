@@ -58,7 +58,8 @@ try {
     $c->close();
     echo "PASS\n";
 } finally {
-    unset($c);
+    // $run captures $c, so drop both to release the handle.
+    unset($run, $c);
     exec('rm -rf ' . escapeshellarg($base));
 }
 ?>
