@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- Releases no longer contain the macOS FFI adapter (`libzvec_ffi-darwin-aarch64.tar.gz`), because the release workflow does not use macOS runners any more. On macOS, build it with `./build_zvec.sh`; `zvec-install` says so when a release has no file for the platform (#344)
+
 ## [0.8.0] - 2026-12-19
 
 ### Added

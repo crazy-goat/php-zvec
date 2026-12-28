@@ -70,8 +70,7 @@ It does not call a shared workflow, because it also builds binaries:
    `gh release create "$GITHUB_REF_NAME" --verify-tag --notes-file release-notes.md`.
    It fails when the section is missing or empty. Tags with a `-` (for example
    `v0.7.0-rc1`) become pre-releases.
-2. `release-ffi-linux` (glibc and musl, x86_64 and aarch64), `release-ffi-macos`
-   (darwin-aarch64) and `release-ext` (PHP 8.4 extension, Ubuntu 24.04 x86_64) build
+2. `release-ffi-linux` (glibc and musl, x86_64 and aarch64) and `release-ext` (PHP 8.4 extension, Ubuntu 24.04 x86_64) build
    and test, then upload `libzvec_ffi-<platform>.tar.gz` and
    `zvec-php<version>-ubuntu24-x86_64.tar.gz` with `gh release upload --clobber`.
 3. `checksums` downloads every `*.tar.gz` asset and uploads `checksums.sha256`.
