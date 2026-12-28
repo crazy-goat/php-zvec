@@ -159,44 +159,6 @@ jobs:
             --repo "${{ github.repository }}" \
             --clobber
 
-  release-ffi-macos:
-    needs: create-release
-    runs-on: macos-15
-    name: Build & Release FFI (darwin-aarch64)
-
-    permissions:
-      contents: write
-
-    steps:
-      - uses: actions/checkout@v7
-
-      # setup-php hangs in Homebrew on macOS runners; Homebrew's php has FFI built in.
-      - name: Install PHP
-        run: brew install php && php -v && php -n -m | grep -x FFI
-
-      - name: Build FFI adapter
-        run: ./build_zvec.sh "$ZVEC_VERSION"
-
-      - name: Strip library
-        run: strip -S ffi/build/libzvec_ffi.dylib
-
-      - name: Run tests
-        run: .github/scripts/run-tests.sh
-
-      - name: Package FFI library
-        run: |
-          ASSET_NAME="libzvec_ffi-darwin-aarch64.tar.gz"
-          tar -czf "$ASSET_NAME" -C ffi/build libzvec_ffi.dylib
-          echo "ASSET_NAME=$ASSET_NAME" >> "$GITHUB_ENV"
-
-      - name: Upload FFI release asset
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release upload "$GITHUB_REF_NAME" "$ASSET_NAME" \
-            --repo "${{ github.repository }}" \
-            --clobber
-
   release-ext:
     needs: create-release
     runs-on: ubuntu-24.04
@@ -245,7 +207,7 @@ jobs:
             --clobber
 
   checksums:
-    needs: [release-ffi-linux, release-ffi-macos, release-ext]
+    needs: [release-ffi-linux, release-ext]
     runs-on: ubuntu-24.04
     name: Generate checksums.sha256
 
