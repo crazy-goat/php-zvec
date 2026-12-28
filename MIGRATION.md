@@ -692,7 +692,8 @@ implementation does not load in that mode. The barrel returns before its
 loaded FFI implementation and must not be used. Other namespaced FFI classes
 and FFI-only classes/interfaces (`ZVecIndexParams`, `ZVecGroupByVectorQuery`,
 `ZVecCollectionStats`, `ZVecFieldSchema`, `ZVecDocIterator`,
-`ZVecQueryInterface`) stay unavailable. Disable the extension and use FFI mode to use them.
+`ZVecQueryInterface`) stay unavailable. Disable the extension and use FFI mode
+to use them.
 `src/Installer.php` (`CrazyGoat\ZVec\Installer`) has no guard and no global
 alias because it does not collide with extension globals, and it remains
 loadable in legacy mode.

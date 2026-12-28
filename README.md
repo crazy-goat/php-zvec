@@ -99,8 +99,9 @@ The native extension is **frozen legacy support**. It builds on PHP 8.4 and PHP 
 and keeps the existing global classes working. It does not promise FFI parity and
 gets no new classes or interfaces: `ZVecIndexParams`, `ZVecGroupByVectorQuery`,
 `ZVecCollectionStats`, `ZVecFieldSchema`, `ZVecDocIterator` and
-`ZVecQueryInterface` are available in FFI mode only. Use FFI mode for new code. The extension links dynamically with the
-zvec SDK library, which `build_ext.sh` copies next to `modules/zvec.so`.
+`ZVecQueryInterface` are available in FFI mode only. Use FFI mode for new code. The
+extension links dynamically with the zvec SDK library, which `build_ext.sh` copies
+next to `modules/zvec.so`.
 
 ```bash
 # 1. Fetch the zvec SDK first (if not already done)
@@ -130,9 +131,10 @@ php -r 'echo extension_loaded("zvec") ? "zvec extension loaded" : "not loaded";'
 > loaded FFI implementation and must not be used. Other namespaced FFI
 > classes and FFI-only classes/interfaces (`ZVecIndexParams`,
 > `ZVecGroupByVectorQuery`, `ZVecCollectionStats`, `ZVecFieldSchema`,
-> `ZVecDocIterator`, `ZVecQueryInterface`) stay unavailable. Disable the extension and use FFI mode
-> to use them. `src/Installer.php` (`CrazyGoat\ZVec\Installer`) is the only
-> `src/` file without the guard: it stays namespaced without a global alias
+> `ZVecDocIterator`, `ZVecQueryInterface`) stay unavailable. Disable the
+> extension and use FFI mode to use them. `src/Installer.php`
+> (`CrazyGoat\ZVec\Installer`) is the only `src/` file without the guard: it
+> stays namespaced without a global alias
 > because it does not collide with extension globals, and it remains loadable
 > in legacy mode.
 >
