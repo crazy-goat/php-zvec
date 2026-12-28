@@ -83,7 +83,8 @@ try {
     }
     echo "PASS\n";
 } finally {
-    unset($cols);
+    // $run captures $cols and $c still holds the last collection, so drop all three.
+    unset($run, $cols, $c);
     foreach ($paths as $path) {
         exec('rm -rf ' . escapeshellarg($path));
     }
