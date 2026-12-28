@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-19
+
 ### Added
 
 - CI probes the real legacy `zvec` extension loaded from the main `php.ini` on PHP 8.4 and PHP 8.6. `.github/scripts/probe-extension.sh` records PASS, FAIL or SKIP for each step: the `src/ZVec.php` guard (`ZVec` present, `ZVecIndexParams` absent), `bin/lint.sh`, and one `.phpt` (`tests/test_collection_options.phpt`). `bin/lint.sh` runs on PHP 8.4 and records SKIP on PHP 8.6, because PHP-CS-Fixer 3.95 supports only up to PHP 8.5 (#279).
@@ -39,15 +41,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Adapted to upstream API renames: `GlobalConfig` lost the jieba fields and the prefetch default constants gained the `Hnsw` name. Upstream validation error wording changes are reflected in the tests.
   - **Radius semantics changed for IP/MIPSL2 on Flat**: upstream v0.9.0 now keeps inner product `>= radius` on Flat as well as HNSW (previously Flat kept `>= -radius`). Docs and the radius tests are updated (#201, #275).
   - **Radius threshold leak fixed upstream**: v0.9.0 no longer leaks the threshold into later radius-less Flat/sparse queries. `resetRadiusThreshold()` stays as a harmless compatibility helper; `tests/test_radius_threshold_leak.phpt` and `tests/test_sparse_query_vector.phpt` now pin the non-leaking results (#200).
-- `bin/lint.sh` no longer falls back to `/tmp` when `TMPDIR` is unset: the generated PHP analysis ini goes to `$TMPDIR`, or to `~/tmp` created on demand, and the exit trap still removes it (#283). `bin/pick-issue.sh:353` keeps the shared `${TMPDIR:-/tmp}` idiom unchanged because it is a verbatim copy of `standard/pick-issue.sh` in `crazy-goat/.github` (#283).
+- `bin/lint.sh` no longer falls back to `/tmp` when `TMPDIR` is unset: the generated PHP analysis ini goes to `$TMPDIR`, or to `~/tmp` created on demand, and the exit trap still removes it (#283). `bin/pick-issue.sh:353` keeps the shared `${TMPDIR:-/tmp}` idiom unchanged, matching the shared standard `standard/pick-issue.sh` in `crazy-goat/.github` (#283).
 - Shared the ensure-params switch between `VectorQueryHolder` and `GroupByVectorQueryHolder` in `ffi/zvec_ffi.cc`; the group-by query path now calls the shared `ensure_query_params_for_field()` helper, so index-type params are built in one place with no behaviour change (#267).
 - Corrected the documented group-by index limitation: upstream rejects IVF, Vamana and DiskANN fields, not RaBitQ fields. A Linux x86_64 probe shows HNSW-RaBitQ and IVF-RaBitQ index fields return groups for plain and parametrised queries; pinned by `tests/test_groupby_query_params_rabitq.phpt` (#265).
 - Documented `php-ext/` as frozen legacy support in the README and MIGRATION guide: it keeps the existing global classes building and usable on PHP 8.4 and PHP 8.6, gets no new classes, and FFI-only classes (`ZVecIndexParams`, `ZVecGroupByVectorQuery`, `ZVecCollectionStats`, `ZVecFieldSchema`, `ZVecDocIterator`) remain FFI-only. FFI mode is the recommended path (#277, #279).
 - Document collection lifecycle cleanup order in the README and `docs/ffi-bridge.md`: call `close()` or `destroy()` before deleting or moving the collection directory. Removing the directory while a handle is still open causes RocksDB flush ERROR lines at process shutdown (#207).
 - Updated the `AGENTS.md` FFI rules to document runtime declarations from `ffi/zvec_ffi_php.h`, header sync with `ffi/zvec_ffi.h` and `ffi/zvec_ffi.cc`, and the lint guard; removed stale `tasks/todo` and `tasks/done` planning instructions in favor of the issue workflow (#203).
-- Re-probed `METRIC_MIPSL2` radius semantics with large/non-unit vectors (query `[10,0]`, document norms 10 to 20) in fresh processes per HNSW metric. MIPSL2 returns the raw inner product and matches IP at every tested magnitude: Flat keeps inner product `>= -radius` and HNSW keeps `>= radius`. Upstream source confirms that `MipsSquaredEuclideanMetric::normalize()`/`denormalize()` delegate to the InnerProduct metric and the query path swaps in that metric. Pinned by `tests/test_radius_semantics_mipsl2_large.phpt` (Flat, with an IP comparison) and `tests/test_radius_semantics_hnsw_mipsl2_large.phpt` (HNSW, its own process) (#275).
-- Clarified that the IP/MIPSL2 radius and score rules apply to non-unit vectors and that Flat radius `r` keeps inner products `>= -r`, not `>= r` (#275).
-- Clarify index-specific inner-product radius thresholds and the sparse zero-score example (#269).
+- Re-probed `METRIC_MIPSL2` radius semantics with large/non-unit vectors (query `[10,0]`, document norms 10 to 20) in fresh processes per HNSW metric. MIPSL2 returns the raw inner product and matches IP at every tested magnitude: Flat kept inner product `>= -radius` and HNSW kept `>= radius` at the time of this probe; the zvec v0.9.0 bump changed Flat IP/MIPSL2 to `>= radius` as well (see above, #272), and the tests pin the new behavior. Upstream source confirms that `MipsSquaredEuclideanMetric::normalize()`/`denormalize()` delegate to the InnerProduct metric and the query path swaps in that metric. Pinned by `tests/test_radius_semantics_mipsl2_large.phpt` (Flat, with an IP comparison) and `tests/test_radius_semantics_hnsw_mipsl2_large.phpt` (HNSW, its own process) (#275).
+- Clarified that the IP/MIPSL2 radius and score rules apply to non-unit vectors and that Flat radius `r` then kept inner products `>= -r`, not `>= r` (#275; superseded for Flat by zvec v0.9.0 in #272, where Flat radius `r` keeps inner products `>= r`, same as HNSW).
+- Clarified the inner-product radius thresholds and the sparse zero-score example (#269); the Flat-vs-HNSW threshold difference was removed by the zvec v0.9.0 bump (#272).
 - Corrected the `AGENTS.md` Composer autoload description: global `ZVec*` classes are aliases registered at the bottom of `src/ZVec.php`, not loaded via a Composer classmap (#282).
 - Corrected the manual PHPRC snippet in `AGENTS.md` to mirror the conditional `extension=ffi` probe in `bin/lint.sh`, so a copy-paste PHPStan run matches lint when FFI comes only from the main `php.ini` (#281).
 - Clarified the zero-radius `ZVecVectorQuery` test comment in `tests/test_query_vector_object.phpt` to describe the actual behaviour (#274).
@@ -1440,7 +1442,8 @@ change is internal to the FFI adapter (`ffi/zvec_ffi.*`) and the PHP extension
 
 ---
 
-[Unreleased]: https://github.com/crazy-goat/php-zvec/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/crazy-goat/php-zvec/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/crazy-goat/php-zvec/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/crazy-goat/php-zvec/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/crazy-goat/php-zvec/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/crazy-goat/php-zvec/compare/v0.4.10...v0.5.0
