@@ -8,13 +8,13 @@ selected" on stderr from a C++ static initialiser. CAPTURE_STDIO STDOUT keeps
 that chatter out of the compared output; it cannot be silenced from PHP.
 --SKIPIF--
 <?php
-if (!extension_loaded('ffi')) die('skip FFI extension not available');
 // Upstream supports RaBitQ on Linux x86_64 with AVX2/FMA or AVX-512 only; the
 // dimension 64-4095 and metric rules are platform-independent, so this test
 // only makes sense where the index can actually be created.
 if (PHP_OS_FAMILY !== 'Linux' || php_uname('m') !== 'x86_64') {
     die('skip RaBitQ is supported on Linux x86_64 only');
 }
+if (!extension_loaded('ffi') && !extension_loaded('FFI')) die('skip FFI extension not available');
 ?>
 --FILE--
 <?php
