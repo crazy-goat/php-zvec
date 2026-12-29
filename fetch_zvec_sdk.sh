@@ -86,7 +86,15 @@ if [ -z "$SHA256" ]; then
 fi
 
 URL="https://github.com/alibaba/zvec/releases/download/${ZVEC_VERSION}/${ASSET}"
-TMP="$(mktemp -d)"
+if [ -n "${TMPDIR:-}" ]; then
+    scratch_tmp="$TMPDIR"
+elif [ -n "${HOME:-}" ]; then
+    scratch_tmp="$HOME/tmp"
+else
+    scratch_tmp="$PWD/tmp"
+fi
+mkdir -p "$scratch_tmp" || exit 1
+TMP="$(mktemp -d "$scratch_tmp/zvec-sdk.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
 echo "Downloading ${URL}..."
