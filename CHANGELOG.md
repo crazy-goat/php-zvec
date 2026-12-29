@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The manual PHPRC snippet in `AGENTS.md` now mirrors the `extension_dir` quote/newline guard in `bin/lint.sh` (#327)
+- The valgrind check script and `fetch_zvec_sdk.sh` no longer fall back to `/tmp` for scratch files when `TMPDIR` is unset. They use `$TMPDIR`, then `$HOME/tmp`, then the repo-local `tmp/`, like `bin/lint.sh` (#331)
+
 ### Removed
 
 - Releases no longer contain the macOS FFI adapter (`libzvec_ffi-darwin-aarch64.tar.gz`), because the release workflow does not use macOS runners any more. On macOS, build it with `./build_zvec.sh`; `zvec-install` says so when a release has no file for the platform (#344)

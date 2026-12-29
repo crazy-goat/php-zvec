@@ -16,7 +16,15 @@ if ! php "${ARGS[@]}" -r 'exit(extension_loaded("FFI") ? 0 : 1);'; then
     ARGS+=(-d extension=ffi)
 fi
 
-OUT="$(mktemp)"
+if [ -n "${TMPDIR:-}" ]; then
+    scratch_tmp="$TMPDIR"
+elif [ -n "${HOME:-}" ]; then
+    scratch_tmp="$HOME/tmp"
+else
+    scratch_tmp="$PWD/tmp"
+fi
+mkdir -p "$scratch_tmp" || exit 1
+OUT="$(mktemp "$scratch_tmp/zvec-valgrind.XXXXXX")"
 trap 'rm -f "$OUT"' EXIT
 
 if ! valgrind --leak-check=no php "${ARGS[@]}" "$SCRIPT_DIR/valgrind-new-delete.php" >"$OUT" 2>&1; then
