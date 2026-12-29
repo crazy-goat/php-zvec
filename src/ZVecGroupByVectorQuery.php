@@ -18,7 +18,6 @@ if (extension_loaded('zvec')) {
  * index-specific query parameters (HNSW ef, IVF nprobe, Flat,
  * Vamana, DiskANN, the RaBitQ variants, and search-time prefetch)
  * with the same semantics as ZVecVectorQuery.
- * Currently limited to single-group queries (no multi-group support).
  *
  * @see ZVecVectorQuery
  * @see ZVec::groupByQuery()
