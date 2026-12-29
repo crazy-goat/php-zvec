@@ -362,7 +362,13 @@ trap 'rm -rf "${i:-}" "${d:-}"' EXIT
 i="$(mktemp "$lint_tmp/zvec-lint-ini.XXXXXX")" || exit 1
 # The private scan directory that replaces conf.d and PHP_INI_SCAN_DIR.
 d="$(mktemp -d "$lint_tmp/zvec-lint-scan.XXXXXX")" || exit 1
-printf 'extension_dir="%s"\n' "$(php -r 'echo ini_get("extension_dir");')" > "$i"
+php_extension_dir="$(php -r 'echo (string) ini_get("extension_dir");' 2>/dev/null || true)"
+case "$php_extension_dir" in
+    *'"'* | *$'\n'*) php_extension_dir="" ;;
+esac
+if [ -n "$php_extension_dir" ]; then
+    printf 'extension_dir="%s"\n' "$php_extension_dir" > "$i"
+fi
 php -r '
     $outDir = $argv[1];
     $scanned = php_ini_scanned_files();
