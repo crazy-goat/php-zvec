@@ -737,7 +737,8 @@ $query->setOutputFields(array $fields): self
 
 // Use with:
 $results = $collection->queryVector($query);
-$groups = $collection->groupByVectorQuery($query);
+// For group-by search, build a ZVecGroupByVectorQuery instead (see below);
+// groupByVectorQuery() does not accept a ZVecVectorQuery.
 ```
 
 > **Radius semantics depend on metric (Flat and HNSW fields).** Upstream
