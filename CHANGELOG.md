@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `AGENTS.md` now explains that `Tests skipped: 0` applies on Linux x86_64; on non-Linux-x86_64 hosts the 4 RaBitQ tests skip by design (#312)
 - The manual PHPRC snippet in `AGENTS.md` now mirrors the `extension_dir` quote/newline guard in `bin/lint.sh` (#327)
 - The valgrind check script and `fetch_zvec_sdk.sh` no longer fall back to `/tmp` for scratch files when `TMPDIR` is unset. They use `$TMPDIR`, then `$HOME/tmp`, then the repo-local `tmp/`, like `bin/lint.sh` (#331)
 

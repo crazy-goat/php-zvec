@@ -151,7 +151,10 @@ php run-tests.php -n -d extension=ffi.so tests/
 > `-d extension=ffi.so` re-enables FFI after `-n` has stripped the ini, so both
 > goals hold. If your PHP has FFI compiled in, drop the `-d` flag and use
 > `php run-tests.php -n tests/`. Sanity check before trusting a full run:
-> `Tests skipped` must be `0`.
+> `Tests skipped` must be `0` on Linux x86_64 (on non-Linux-x86_64 hosts,
+> the 4 RaBitQ tests skip by design: `test_hnsw_rabitq_index.phpt`,
+> `test_ivf_rabitq_index.phpt`, `test_vector_query_rabitq_params.phpt`, and
+> `test_groupby_query_params_rabitq.phpt`).
 
 ### Run .phpt tests (standard PHP test format)
 
@@ -234,7 +237,7 @@ Before opening a pull request:
    ```bash
    php run-tests.php -n -d extension=ffi.so tests/
    ```
-   Must report `Tests skipped: 0`. A large skip count means FFI was not loaded.
+   Must report `Tests skipped: 0` on Linux x86_64 (or `4` on non-Linux-x86_64 hosts, where the 4 RaBitQ tests skip by design). A larger skip count means FFI was not loaded.
 
 3. **Run all tests**:
    ```bash
