@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The `ZVecVectorQuery` README example no longer passes that object to `groupByVectorQuery()`, which type-hints `ZVecGroupByVectorQuery` and raised a `TypeError` when copied (#266)
+
 ### Changed
 
 - `AGENTS.md` now explains that `Tests skipped: 0` applies on Linux x86_64; on non-Linux-x86_64 hosts the 4 RaBitQ tests skip by design (#312)
