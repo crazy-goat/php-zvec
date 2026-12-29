@@ -59,8 +59,8 @@ function runGroupBy(ZVec $c, ZVecGroupByVectorQuery $q): string
 }
 
 try {
-    // Setter state only: RaBitQ indexes are Linux-only upstream, so pin the
-    // PHP/FFI plumbing (no throw, recorded type and value) instead.
+    // Setter state only: runtime RaBitQ coverage lives in
+    // tests/test_groupby_query_params_rabitq.phpt.
     $q = (new ZVecGroupByVectorQuery('v', [1.0, 0.0, 0.0, 0.0], 'category'))->setHnswRabitqParams(ef: 123);
     echo "hnsw-rabitq state: type={$q->queryParamType} ef={$q->hnswEf}\n";
 
