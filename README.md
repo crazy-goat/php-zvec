@@ -1151,7 +1151,6 @@ For production deployments, build the FFI adapter yourself with `./build_zvec.sh
 
 ## Known Limitations
 
-- **GroupByQuery**: The C++ API has this method but it returns all documents in a single group with empty group value. This is a known issue in upstream zvec (marked as "Coming Soon" in zvec docs).
 - **Platform**: Pre-built for Linux x86_64/aarch64 (glibc and musl). macOS arm64 needs a build from source (macOS 15 or newer — the upstream SDK is built for 15.0). No macOS x86_64 support (upstream ships no SDK for it).
 - **alterColumn()**: Requires `nullable` to be explicitly specified when changing data type. Cannot rename AND change type in one call. Only scalar numeric types (INT32, INT64, UINT32, UINT64, FLOAT, DOUBLE) are supported for type changes.
 - **GroupByVectorQuery**: `setTopk()` throws ZVecException (use `setGroupTopk()`); the index-specific setters (`setHnswParams()`, `setIvfParams()`, etc.) mirror `ZVecVectorQuery`. Upstream group-by search rejects IVF, Vamana and DiskANN fields — on them `groupByVectorQuery()` throws even without query params. Flat, HNSW, HNSW-RaBitQ and IVF-RaBitQ fields work (RaBitQ on Linux x86_64 only).
