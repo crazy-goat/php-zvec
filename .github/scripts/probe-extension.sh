@@ -7,7 +7,7 @@
 # 2. without zvec (-n): src/ZVec.php loads the FFI classes and global aliases,
 # 3. bin/lint.sh stays independent of the main php.ini (runs on PHP 8.4,
 #    records SKIP on PHP 8.6 because PHP-CS-Fixer 3.95 supports only up to PHP 8.5),
-# 4. one .phpt runs against the extension.
+# 4. one .phpt runs against the extension; a skipped test counts as FAIL.
 # Records PASS, FAIL or SKIP for every step and exits 1 when any step fails.
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
@@ -106,7 +106,23 @@ if [ "${PROBE_SKIP_LINT:-0}" = "1" ]; then
 else
     run_probe lint bin/lint.sh
 fi
-run_probe phpt php run-tests.php -q --show-diff tests/test_collection_options.phpt
+# run-tests.php also exits 0 when it skips the test, for example because the extension did not load,
+# so only a PASS line for this test counts.
+# shellcheck disable=SC2329 # Passed to run_probe by name.
+probe_phpt() {
+    local test="tests/test_collection_options.phpt" output code=0
+    output="$(php run-tests.php -q --show-diff "$test" 2>&1)" || code=$?
+    printf '%s\n' "$output"
+    if [ "$code" -ne 0 ]; then
+        return "$code"
+    fi
+    if ! grep -q "PASS.*\[$test\]" <<<"$output"; then
+        echo "$test did not run: skipped or missing from the output above" >&2
+        return 1
+    fi
+}
+
+run_probe phpt probe_phpt
 
 echo "Probe summary: ${results[*]}"
 exit "$failed"
