@@ -123,7 +123,12 @@ not import the dynamic libstdc++ operators (#228).
 ### Run the integration test suite
 
 ```bash
-php run-tests.php -n -d extension=ffi.so tests/
+# Probe whether FFI is compiled in; add -d extension=ffi only when it is not.
+PHP_FFI_ARGS=(-n)
+if ! php -n -r 'exit(extension_loaded("FFI") ? 0 : 1);'; then
+    PHP_FFI_ARGS+=(-d extension=ffi)
+fi
+php "${PHP_FFI_ARGS[@]}" run-tests.php tests/
 ```
 
 > **Note:** The goal is *FFI enabled, legacy `zvec` extension disabled*.
@@ -148,9 +153,13 @@ php run-tests.php -n -d extension=ffi.so tests/
 >   `reason: FFI extension not available` — on a machine where FFI is
 >   perfectly available. A run with ~170 skips is a broken run, not a pass.
 >
-> `-d extension=ffi.so` re-enables FFI after `-n` has stripped the ini, so both
-> goals hold. If your PHP has FFI compiled in, drop the `-d` flag and use
-> `php run-tests.php -n tests/`. Sanity check before trusting a full run:
+> Passing `-d extension=ffi` only when FFI is not compiled in (the same probe
+> pattern used in `.github/scripts/run-tests.sh` and
+> `.github/scripts/check-valgrind-mismatch.sh`) keeps both goals true on hosts
+> where FFI is built in *and* on hosts where it is a shared extension. Adding
+> `-d extension=ffi.so` unconditionally emits "Unable to load dynamic library
+> 'ffi.so'" and fails on hosts where FFI is compiled in. Sanity check before
+> trusting a full run:
 > `Tests skipped` must be `0` on Linux x86_64 (on non-Linux-x86_64 hosts,
 > the 4 RaBitQ tests skip by design: `test_hnsw_rabitq_index.phpt`,
 > `test_ivf_rabitq_index.phpt`, `test_vector_query_rabitq_params.phpt`, and
@@ -159,14 +168,20 @@ php run-tests.php -n -d extension=ffi.so tests/
 ### Run .phpt tests (standard PHP test format)
 
 ```bash
+# Probe FFI once per shell (same pattern as .github/scripts/run-tests.sh)
+PHP_FFI_ARGS=(-n)
+if ! php -n -r 'exit(extension_loaded("FFI") ? 0 : 1);'; then
+    PHP_FFI_ARGS+=(-d extension=ffi)
+fi
+
 # Run all phpt tests
-php run-tests.php -n -d extension=ffi.so tests/
+php "${PHP_FFI_ARGS[@]}" run-tests.php tests/
 
 # Run single phpt test
-php run-tests.php -n -d extension=ffi.so tests/test_error_handling.phpt
+php "${PHP_FFI_ARGS[@]}" run-tests.php tests/test_error_handling.phpt
 
 # Run with verbose output
-php run-tests.php -n -d extension=ffi.so -v tests/
+php "${PHP_FFI_ARGS[@]}" run-tests.php -v tests/
 ```
 
 The `run-tests.php` script is bundled with this project (from php-src).
@@ -179,10 +194,10 @@ bindings rather than a pre-installed `zvec` extension (#188):
 
 ```bash
 # Run a single test
-php -n -d extension=ffi.so tests/test_error_handling.php
+php "${PHP_FFI_ARGS[@]}" tests/test_error_handling.php
 
 # Run all tests (old format)
-for f in tests/*.php; do php -n -d extension=ffi.so "$f"; done
+for f in tests/*.php; do php "${PHP_FFI_ARGS[@]}" "$f"; done
 ```
 
 > **Note:** `run-tests.php` extracts each `.phpt` body to
@@ -207,10 +222,10 @@ for f in tests/*.php; do php -n -d extension=ffi.so "$f"; done
 ./build_zvec.sh
 
 # Run all tests (phpt suite)
-php run-tests.php -n -d extension=ffi.so tests/
+php "${PHP_FFI_ARGS[@]}" run-tests.php tests/
 
 # Run legacy scripts
-for f in tests/*.php; do php -n -d extension=ffi.so "$f"; done
+for f in tests/*.php; do php "${PHP_FFI_ARGS[@]}" "$f"; done
 ```
 
 ## Testing Requirements
@@ -235,14 +250,18 @@ Before opening a pull request:
 
 2. **Run all .phpt tests**:
    ```bash
-   php run-tests.php -n -d extension=ffi.so tests/
+   PHP_FFI_ARGS=(-n)
+   if ! php -n -r 'exit(extension_loaded("FFI") ? 0 : 1);'; then
+       PHP_FFI_ARGS+=(-d extension=ffi)
+   fi
+   php "${PHP_FFI_ARGS[@]}" run-tests.php tests/
    ```
    Must report `Tests skipped: 0` on Linux x86_64 (or `4` on non-Linux-x86_64 hosts, where the 4 RaBitQ tests skip by design). A larger skip count means FFI was not loaded.
 
 3. **Run all tests**:
    ```bash
-   php run-tests.php -n -d extension=ffi.so tests/
-   for f in tests/*.php; do php -n -d extension=ffi.so "$f"; done   # legacy scripts
+   php "${PHP_FFI_ARGS[@]}" run-tests.php tests/
+   for f in tests/*.php; do php "${PHP_FFI_ARGS[@]}" "$f"; done   # legacy scripts
    ```
 
 4. **Check cross-boundary new/delete (Linux, valgrind):**
@@ -606,7 +625,7 @@ require_once __DIR__ . '/../src/ZVec.php';
 **Current format (.phpt):**
 - Test files use `.phpt` format in `tests/` directory
 - Each test uses `--TEST--`, `--SKIPIF--`, `--FILE--`, `--EXPECT--` sections
-- Run via `php run-tests.php -n -d extension=ffi.so tests/`: `-n` avoids a legacy pre-installed `zvec` extension shadowing the FFI classes, `-d extension=ffi.so` keeps FFI available when it comes from a conf.d ini — see "Run the integration test suite"
+- Run via `php "${PHP_FFI_ARGS[@]}" run-tests.php tests/` (where `PHP_FFI_ARGS` probes `extension_loaded("FFI")` under `-n` and adds `-d extension=ffi` only when needed): `-n` avoids a legacy pre-installed `zvec` extension shadowing the FFI classes — see "Run the integration test suite"
 - Each test creates unique temp directory with `uniqid()` and cleans up with `try-finally`
 - **Test naming:**
   - `tests/bug_NNNN.php` (zero-padded 4-digit number) - bug reproduction scripts  
