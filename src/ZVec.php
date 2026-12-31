@@ -92,6 +92,33 @@ class ZVec
         return self::$ffi;
     }
 
+    /**
+     * Rejects values that are not one of the ZVecSchema::METRIC_* constants.
+     * Checked in PHP as well, because FFI cuts a larger int to 32 bits.
+     *
+     * @internal
+     * @throws ZVecException
+     */
+    public static function checkMetricType(int $metricType): void
+    {
+        if ($metricType < ZVecSchema::METRIC_L2 || $metricType > ZVecSchema::METRIC_MIPSL2) {
+            throw new ZVecException("Unsupported metric type: {$metricType}, use one of the ZVecSchema::METRIC_* constants");
+        }
+    }
+
+    /**
+     * Rejects values that are not one of the QUANTIZE_* constants.
+     *
+     * @internal
+     * @throws ZVecException
+     */
+    public static function checkQuantizeType(int $quantizeType): void
+    {
+        if ($quantizeType < self::QUANTIZE_UNDEFINED || $quantizeType > self::QUANTIZE_RABITQ) {
+            throw new ZVecException("Unsupported quantize type: {$quantizeType}, use one of the ZVec::QUANTIZE_* constants");
+        }
+    }
+
     public static function checkStatus(FFI\CData $status): void
     {
         if ($status->code !== 0) {
@@ -860,6 +887,11 @@ class ZVec
             throw new ZVecException('Named argument pks: is not supported — use fetch(\'pk1\', \'pk2\') or fetch([\'pk1\', \'pk2\'])');
         }
         if (isset($args[0]) && is_array($args[0])) {
+            foreach ($args as $key => $_) {
+                if (!is_int($key) && $key !== 'outputFields') {
+                    throw new ZVecException(sprintf('Unknown named argument $%s — supported named arguments: outputFields, includeVector', $key));
+                }
+            }
             if (isset($args[1]) && array_key_exists('outputFields', $args)) {
                 throw new ZVecException('outputFields passed both positionally and as a named argument');
             }

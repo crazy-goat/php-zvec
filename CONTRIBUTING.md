@@ -22,5 +22,7 @@ in [`docs/workflow.md`](docs/workflow.md) and [`docs/release-workflow.md`](docs/
 - Write everything in English (Polish only as test data).
 - `bin/lint.sh` and the test suite pass; new behaviour comes with a `tests/*.phpt` test.
 - Add an entry under `## [Unreleased]` in `CHANGELOG.md` for every user-visible change.
+- A bug fix targets the lowest supported `zvec-X.Y.x` branch that has the bug, not always
+  `main` ([how](docs/workflow.md#fixes-for-several-zvec-versions)).
 - Use [Conventional Commits](https://www.conventionalcommits.org/); the PR title becomes
   the squash commit message. Wait for `ci-ok`.
