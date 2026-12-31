@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The checksum step of the release workflow no longer triggers shellcheck SC2012 and SC2035; `checksums.sha256` keeps its format (#305)
 - Bug and security fixes now cover zvec 0.7 and newer; versions that bundle an older zvec are deprecated. Each supported zvec version has a `zvec-X.Y.x` branch, a fix starts on the lowest affected branch and is carried up, and releases can be tagged on these branches
 - The minor version of php-zvec now equals the bundled zvec minor version. The unpublished 0.8.0, which bundles zvec 0.9, is therefore renamed to 0.9.0; 0.8.x is reserved for zvec 0.8
 - `ZVecIndexParams::forVamana()` now builds in two passes by default, like zvec since 0.8.0: a better graph, but a slower build. Pass `twoPassBuild: false` for the old behavior (#370)
