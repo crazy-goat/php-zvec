@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `zvec-install` picks the build for the libc that PHP uses. Before, it installed the musl build on glibc systems that also have musl, and the library failed to load (#406)
 - An unreadable FFI header, an unreadable downloaded asset and an embedding request that cannot be encoded as JSON now give a clear exception instead of a `TypeError` or a broken request (#249)
 - `queryById()` applies output fields, radius and query parameters on FP16 fields; `queryFp16()` accepts the same parameters as `query()` (#395)
 - The legacy extension reports the current version instead of `0.4.10`, and the help texts of `zvec-install` no longer name an old release (#252)
