@@ -18,7 +18,7 @@ $qv = [10.0, 0.0];
 // Raw inner products: large [20,0] = 200, diag [6,8] = 60,
 // ortho [0,10] = 0, opposite [-10,0] = -100.
 // Upstream answers METRIC_MIPSL2 with the InnerProduct metric, so the
-// score is the raw inner product and Flat keeps score >= radius (v0.9.0).
+// score is the raw inner product and Flat keeps score >= radius (v0.8.1).
 $vecs = [
     'large' => [20.0, 0.0],
     'diag' => [6.0, 8.0],

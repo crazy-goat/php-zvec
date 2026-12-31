@@ -113,7 +113,7 @@ flip → -FLT_MAX, cosine `-= 1` → FLT_MAX in float32) and mirrors
 
 **Reference:** issue #200.
 
-**Update (zvec v0.9.0):** upstream fixed the leak; the helper remains a
+**Update (zvec v0.8.1):** upstream fixed the leak; the helper remains a
 harmless compatibility no-op, and `tests/test_radius_threshold_leak.phpt`
 pins the unfiltered result after a radius query.
 

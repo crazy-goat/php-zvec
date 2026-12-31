@@ -46,8 +46,8 @@ using namespace zvec;
 // space (silently resetting global config) and destroyed a second time at
 // process exit (double-destruction -> heap corruption / SIGABRT).
 //
-// v0.9.0 macOS still exports the Instance() function, so dlsym resolves it.
-// v0.9.0 Linux hides that inline function and exports only the unique
+// v0.8.1 macOS still exports the Instance() function, so dlsym resolves it.
+// v0.8.1 Linux hides that inline function and exports only the unique
 // singleton object plus a local init-guard variable in the ELF .symtab.
 // The official C API (zvec_initialize()) lives in a separate self-contained
 // libzvec_c_api.so with its own hidden GlobalConfig, so it cannot configure

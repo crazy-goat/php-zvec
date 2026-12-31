@@ -120,7 +120,7 @@ block, before the `finally` cleanup removes the directory. See
 
 ---
 
-### Radius query poisons later queries on the same thread (Flat/IVF) — fixed in zvec v0.9.0
+### Radius query poisons later queries on the same thread (Flat/IVF) — fixed in zvec v0.8.1
 
 **Problem (older SDKs):** one `setRadius(>0)` query made every later
 radius-less query on the same thread (refiner, plain, any field with the
@@ -128,7 +128,7 @@ same index type, even other collections) return only the radius-filtered
 subset — silently. Upstream cached the threshold on a `thread_local`
 context shared per index type and its Flat/IVF `reset()` was a no-op.
 
-**Solution:** zvec v0.9.0 no longer leaks the threshold; this is pinned by
+**Solution:** zvec v0.8.1 no longer leaks the threshold; this is pinned by
 `tests/test_radius_threshold_leak.phpt` and `tests/test_sparse_query_vector.phpt`.
 `$c->resetRadiusThreshold($field, $queryVector)` remains as a harmless
 compatibility helper for older libraries: it runs a throwaway topk-1 query

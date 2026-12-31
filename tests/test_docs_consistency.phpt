@@ -183,11 +183,11 @@ foreach ([
     }
 }
 
-// 4. The zvec SDK version pin is v0.9.0 everywhere it is declared.
+// 4. The zvec SDK version pin is v0.8.1 everywhere it is declared.
 foreach (['build_zvec.sh', 'fetch_zvec_sdk.sh', 'src/Installer.php'] as $f) {
     $c = file_get_contents("$root/$f");
-    $ok = str_contains($c, 'v0.9.0');
-    echo pad($f, 22) . ' ' . ($ok ? 'v0.9.0' : 'WRONG') . "\n";
+    $ok = str_contains($c, 'v0.8.1');
+    echo pad($f, 22) . ' ' . ($ok ? 'v0.8.1' : 'WRONG') . "\n";
     if (!$ok) {
         $failures++;
     }
@@ -207,11 +207,11 @@ foreach ($consts as [, $name, $value]) {
 echo $failures === 0 ? "PASS\n" : "FAIL ($failures)\n";
 ?>
 --EXPECT--
-linked versions checked: 31
+linked versions checked: 30
 compare link without a section: none
 linked sections in descending order: yes
-unreleased link: points at v0.8.0
-newest section link spans: v0.7.0...v0.8.0
+unreleased link: points at v0.7.0
+newest section link spans: v0.6.0...v0.7.0
 conflict markers: none
 ZVecIndexParams::forDiskAnn   1
 ZVecIndexParams::forFts       1
@@ -231,9 +231,9 @@ jiebaDictDir               documented
 ftsBruteForceByKeysRatio   documented
 getIoBackendType           documented
 indexParams                documented
-build_zvec.sh          v0.9.0
-fetch_zvec_sdk.sh      v0.9.0
-src/Installer.php      v0.9.0
+build_zvec.sh          v0.8.1
+fetch_zvec_sdk.sh      v0.8.1
+src/Installer.php      v0.8.1
 INDEX_TYPE_HNSW           =1 documented
 INDEX_TYPE_IVF            =2 documented
 INDEX_TYPE_FLAT           =3 documented

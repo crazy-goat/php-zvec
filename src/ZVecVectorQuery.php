@@ -464,7 +464,7 @@ class ZVecVectorQuery implements ZVecQueryInterface
      *
      * A $radius <= 0 disables radius filtering.
      *
-     * Since zvec v0.9.0 each query uses its own field's metric threshold,
+     * Since zvec v0.8.1 each query uses its own field's metric threshold,
      * so HNSW fields with different metrics can share one process.
      *
      * @param float $radius Radius in the metric/index space above

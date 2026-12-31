@@ -1902,7 +1902,7 @@ class ZVec
     /**
      * Effective jieba dictionary directory used by the jieba FTS tokenizer.
      *
-     * zvec v0.9.0 embeds the default dictionary. Lookup order is per-field
+     * zvec v0.8.1 embeds the default dictionary. Lookup order is per-field
      * extraParams jieba_dict_dir, then the ZVEC_JIEBA_DICT_DIR environment
      * variable (ZVec::init(jiebaDictDir:) sets it when unset), then the
      * embedded default. Returns the configured directory or "embedded".
@@ -2109,7 +2109,7 @@ class ZVec
      * Older zvec releases cached the threshold on a thread-local context
      * shared by every index of the same type, so one setRadius() > 0 query
      * made later radius-less queries on that thread return only the
-     * radius-filtered subset (issue #200). Upstream zvec v0.9.0 no longer
+     * radius-filtered subset (issue #200). Upstream zvec v0.8.1 no longer
      * leaks the threshold; this method stays as a harmless compatibility
      * helper. It runs a throwaway topk-1 query with a maximum radius that
      * overwrites any stale threshold with FLT_MAX; its result is discarded.

@@ -77,7 +77,7 @@ extern "C" {
  * - Never call zvec::GlobalConfig::Instance() inline in the adapter:
  *   libzvec keeps its own instantiation and an inline copy corrupts
  *   the heap at exit. Resolve it in libzvec instead (global_config_ptr()
- *   in zvec_ffi.cc; rule #215 in AGENTS.md). On Linux v0.9.0 libzvec
+ *   in zvec_ffi.cc; rule #215 in AGENTS.md). On Linux v0.8.1 libzvec
  *   hides the inline Instance() symbol, so the adapter runs the local
  *   init guard from libzvec's ELF .symtab with placement new; the
  *   official C API lives in a separate self-contained libzvec_c_api.so
@@ -297,7 +297,7 @@ float zvec_global_config_get_fts_brute_force_by_keys_ratio(void);
  * @brief Copy the effective jieba dictionary directory into a caller buffer.
  *
  * Returns the ZVEC_JIEBA_DICT_DIR value (or the init option mapped to it),
- * or "embedded" when zvec's built-in dictionary is used (v0.9.0+).
+ * or "embedded" when zvec's built-in dictionary is used (v0.8.1+).
  * Same strncpy truncation contract as the collection inspectors.
  *
  * @param buf Destination buffer; NUL-terminated, truncated at buf_size - 1.

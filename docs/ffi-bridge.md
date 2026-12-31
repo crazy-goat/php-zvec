@@ -30,7 +30,7 @@ commands live in `AGENTS.md` and are not repeated here.
    text in `ffi/zvec_ffi.h`.
 3. `libzvec` must sit next to `libzvec_ffi`: the adapter finds it
    through rpath `$ORIGIN` on Linux and `@loader_path` on macOS (see
-   `ffi/CMakeLists.txt`). The jieba dictionary is embedded in zvec v0.9.0.
+   `ffi/CMakeLists.txt`). The jieba dictionary is embedded in zvec v0.8.1.
 
 A missing library or header raises `ZVecException` before any FFI call.
 
@@ -170,14 +170,14 @@ libzvec owns the one instantiation; an inline copy in our module gets a
 second init guard, resets config values, and double-destroys the object
 at exit. The adapter resolves the instance inside libzvec
 (`global_config_ptr()` in `ffi/zvec_ffi.cc`, duplicated in
-`php-ext/zvec_collection.cc`). On v0.9.0 macOS the `Instance()` function is
-exported and `dlsym` calls it. Linux v0.9.0 hides `Instance()` and exports
+`php-ext/zvec_collection.cc`). On v0.8.1 macOS the `Instance()` function is
+exported and `dlsym` calls it. Linux v0.8.1 hides `Instance()` and exports
 only the `GNU_UNIQUE` object symbol, so the adapter reads the guard symbol
 from `libzvec.so`'s ELF `.symtab`, acquires it with
 `__cxa_guard_acquire()`, placement-news `GlobalConfig` into the exported
 object, registers its destructor with `std::atexit`, and releases the guard.
 The official C API (`zvec_initialize()`, `zvec_config_data_*`) does not
-replace this: v0.9.0 ships it in a separate self-contained
+replace this: v0.8.1 ships it in a separate self-contained
 `libzvec_c_api.so` that embeds its own hidden `GlobalConfig` copy, so
 initializing it does not configure the `GlobalConfig` used by
 `libzvec.so`'s C++ API. Linux builds embed

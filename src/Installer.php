@@ -14,13 +14,13 @@ class Installer
 
     /** Official prebuilt zvec SDK the FFI adapter is compiled against. Keep in sync with fetch_zvec_sdk.sh. */
     public const ZVEC_SDK_REPO = 'alibaba/zvec';
-    public const ZVEC_SDK_VERSION = 'v0.9.0';
+    public const ZVEC_SDK_VERSION = 'v0.8.1';
     private const ZVEC_SDK_SHA256 = [
-        'zvec-sdk-linux-amd64.tar.gz' => '0cd86dc933617d0e7936f9119bbcba70bbe2462a840263ae97a8a65b651c1689',
-        'zvec-sdk-linux-arm64.tar.gz' => '70c33edbf4226153506e937d578f1165a98b968ba6278a6aed4ab4523fd9c519',
-        'zvec-sdk-linux-musl-amd64.tar.gz' => 'fe29ff3d4c7d6ee1a71408decfc07661bcfde8eaccc22f9126e4387c06529fdd',
-        'zvec-sdk-linux-musl-arm64.tar.gz' => '8343032520068fded1117cb531716041adf1e40378e274a0db299b814b47f184',
-        'zvec-sdk-osx-arm64.tar.gz' => 'c2ebce22a65a4abe11b8e4003d746bfa88e4ba5f3f94b8f5675dea3c5e4482f8',
+        'zvec-sdk-linux-amd64.tar.gz' => 'cd4e4051b9baddb65896e73f2921a21e27fbf71711bd21eaedb58affaa93d1b9',
+        'zvec-sdk-linux-arm64.tar.gz' => '12444390d1ce352c60b7b798ba6255e862255fb922d7ac23db791ec436b9f3a5',
+        'zvec-sdk-linux-musl-amd64.tar.gz' => '8b010741e9ac707edd9d65bdb72e502d9af0d66831b594513c0f9c3a154edf19',
+        'zvec-sdk-linux-musl-arm64.tar.gz' => 'aa83d39340e2a8143be13e5d00e6e093cc30fef3fec050067b89052125bb29d4',
+        'zvec-sdk-osx-arm64.tar.gz' => '583d0cd6a0eca3336121b5d134edc5cdefaf169ac015da35fb0f167df7a52697',
     ];
 
     /**
@@ -29,7 +29,7 @@ class Installer
      * Two archives are installed into lib/:
      *  - libzvec_ffi (our adapter) from this package's GitHub release, verified against its checksums.sha256;
      *  - libzvec from the official alibaba/zvec SDK release, verified against
-     *    the SHA-256 values pinned in ZVEC_SDK_SHA256 (the jieba dictionary is embedded since v0.9.0).
+     *    the SHA-256 values pinned in ZVEC_SDK_SHA256 (the jieba dictionary is embedded since v0.8.0).
      *
      * Uses cryptographically random temp directories (created 0700, removed in finally blocks) to prevent
      * symlink race attacks. Concurrent installations are serialized via flock(); the installed state is

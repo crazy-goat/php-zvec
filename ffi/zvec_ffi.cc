@@ -129,9 +129,9 @@ const char *zvec_error_code_to_string(int error_code) {
 // Version information — sourced from zvec zvec_version.h (build-time generated)
 // When updating the zvec version, update these constants to match.
 static constexpr int kVersionMajor = 0;
-static constexpr int kVersionMinor = 9;
-static constexpr int kVersionPatch = 0;
-static constexpr const char *kVersionString = "v0.9.0";
+static constexpr int kVersionMinor = 8;
+static constexpr int kVersionPatch = 1;
+static constexpr const char *kVersionString = "v0.8.1";
 
 const char *zvec_get_version(void) {
     return kVersionString;
@@ -252,8 +252,8 @@ static std::atomic<int> g_ffi_initialized{0};
 // exactly one instantiation process-wide, we never write
 // `GlobalConfig::Instance()` anywhere in this file.
 //
-// v0.9.0 macOS still exports the Instance() function, so dlsym resolves it.
-// v0.9.0 Linux hides that inline function (it is not in .dynsym) and exports
+// v0.8.1 macOS still exports the Instance() function, so dlsym resolves it.
+// v0.8.1 Linux hides that inline function (it is not in .dynsym) and exports
 // only the GNU_UNIQUE singleton object plus a local init-guard variable in
 // the ELF .symtab. The official C API (zvec_initialize() + config_data_*) is
 // in a separate self-contained libzvec_c_api.so with its own hidden copy of
@@ -370,7 +370,7 @@ static GlobalConfig *global_config_ptr() {
 }
 
 // zvec v0.8.0 removed the process-wide jieba dictionary setting from
-// GlobalConfig; v0.9.0 embeds the default dictionary and reads
+// GlobalConfig; v0.8.1 embeds the default dictionary and reads
 // ZVEC_JIEBA_DICT_DIR or the per-field jieba_dict_dir extra param instead.
 // Keep our config API by mapping jiebaDictDir to ZVEC_JIEBA_DICT_DIR (when the
 // caller has not set it already, which keeps env > init option priority) and
@@ -2947,8 +2947,8 @@ struct VectorQueryHolder {
     bool is_using_refiner_ = false;
     // HNSW prefetch, stored so it survives the query_params_ replacement that
     // every set*Params() call performs.
-    uint32_t prefetch_offset_ = core_interface::kDefaultHnswPrefetchOffset;
-    uint32_t prefetch_lines_ = core_interface::kDefaultHnswPrefetchLines;
+    uint32_t prefetch_offset_ = core_interface::kDefaultPrefetchOffset;
+    uint32_t prefetch_lines_ = core_interface::kDefaultPrefetchLines;
 };
 
 struct GroupByVectorQueryHolder {
@@ -2958,8 +2958,8 @@ struct GroupByVectorQueryHolder {
     bool is_using_refiner_ = false;
     // HNSW/Vamana prefetch, stored so it survives the query_params_ replacement
     // that every set*Params() call performs, as in VectorQueryHolder.
-    uint32_t prefetch_offset_ = core_interface::kDefaultHnswPrefetchOffset;
-    uint32_t prefetch_lines_ = core_interface::kDefaultHnswPrefetchLines;
+    uint32_t prefetch_offset_ = core_interface::kDefaultPrefetchOffset;
+    uint32_t prefetch_lines_ = core_interface::kDefaultPrefetchLines;
 };
 
 // Merge radius/is_linear/is_using_refiner set before a set*Params() call into

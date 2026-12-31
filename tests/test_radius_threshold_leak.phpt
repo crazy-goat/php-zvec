@@ -1,5 +1,5 @@
 --TEST--
-Radius threshold no longer leaks into later refiner/plain queries on zvec v0.9.0; resetRadiusThreshold() remains harmless (#200)
+Radius threshold no longer leaks into later refiner/plain queries on zvec v0.8.1; resetRadiusThreshold() remains harmless (#200)
 --SKIPIF--
 <?php
 if (extension_loaded('zvec')) die('skip Native zvec extension loaded (use FFI)');
@@ -46,7 +46,7 @@ try {
     echo 'radius 0.3:            ', pks($c->queryVector($q)), "\n";
 
     // The old leak (#200): a radius query used to poison refiner and plain
-    // queries on the same thread. zvec v0.9.0 fixed it; these lines pin the
+    // queries on the same thread. zvec v0.8.1 fixed it; these lines pin the
     // unfiltered result set.
     $q = (new ZVecVectorQuery('vf', $qv))->setTopk(10)->setFlatParams()->setUsingRefiner(true);
     echo 'refiner after radius:  ', pks($c->queryVector($q)), "\n";

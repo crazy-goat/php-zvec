@@ -46,10 +46,10 @@ try {
     echo 'scores non-zero: ' . (array_sum(array_map('abs', $scores)) > 0.0 ? 'yes' : 'no') . "\n";
 
     // The point of the change: radius now filters. With scores 0.5 / 0.5 / -0.5
-    // and the IP threshold at radius (zvec v0.9.0), radius 0.25 excludes d2.
+    // and the IP threshold at radius (zvec v0.8.1), radius 0.25 excludes d2.
     //
     // Without a radius everything comes back, including d2. The old
-    // thread-local threshold leak (#200) no longer reproduces on v0.9.0;
+    // thread-local threshold leak (#200) no longer reproduces on v0.8.1;
     // the trailing check pins that down.
     $noRadius = $pks($c->queryVector($query()));
     echo 'no radius keeps d2: ' . (str_contains($noRadius, 'd2') ? 'yes' : 'no') . "\n";
@@ -88,7 +88,7 @@ try {
         $c->resetRadiusThreshold('sv', []);
         echo "resetRadiusThreshold on sparse: accepted\n";
     } catch (ZVecException $e) {
-        echo 'resetRadiusThreshold on sparse: ' . (str_contains($e->getMessage(), 'query vector must not be empty') ? 'rejected' : 'other error') . "\n";
+        echo 'resetRadiusThreshold on sparse: ' . (str_contains($e->getMessage(), 'missing query clause') ? 'rejected' : 'other error') . "\n";
     }
 
     // Radius cases last.

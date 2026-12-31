@@ -9,7 +9,7 @@ if (getenv('ZVEC_JIEBA_DICT_DIR') !== false) die('skip ZVEC_JIEBA_DICT_DIR overr
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../src/ZVec.php';
-// zvec v0.9.0 embeds the jieba dictionary; no jieba_dict_dir is needed.
+// zvec v0.8.1 embeds the jieba dictionary; no jieba_dict_dir is needed.
 // LOG_FATAL because the rejected case below is expected to fail and upstream logs
 // it at ERROR on stderr.
 ZVec::init(logType: ZVec::LOG_CONSOLE, logLevel: ZVec::LOG_FATAL);

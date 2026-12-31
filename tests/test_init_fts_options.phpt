@@ -55,7 +55,7 @@ try {
 
 echo 'pre-init: ' . (ZVec::isInitialized() ? '1' : '0') . "\n";
 
-// zvec v0.9.0 embeds the default dictionary and reads ZVEC_JIEBA_DICT_DIR for
+// zvec v0.8.1 embeds the default dictionary and reads ZVEC_JIEBA_DICT_DIR for
 // a global override. The init option maps to that variable when it is unset.
 // The files only need to pass PHP validation; no jieba query runs here.
 $customDir = __DIR__ . '/../test_dbs/jieba_custom_' . uniqid();

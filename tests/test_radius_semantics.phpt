@@ -76,7 +76,7 @@ function runRadius(ZVec $c, ?float $radius, array $qv): string
 try {
     // Flat first: every baseline runs before that collection's radius
     // queries. The old Flat thread-local threshold leak (#200) no longer
-    // reproduces on zvec v0.9.0; resetRadiusThreshold() stays harmless.
+    // reproduces on zvec v0.8.1; resetRadiusThreshold() stays harmless.
     $c = makeCollection($base . '_l2_flat', ZVecSchema::METRIC_L2, false, $vecs);
     echo 'L2/Flat scores: ', scoreLine($c->queryVector((new ZVecVectorQuery('v', $qv))->setTopk(10))), "\n";
     echo 'L2/Flat radius=0.25: ', runRadius($c, 0.25, $qv), "\n";

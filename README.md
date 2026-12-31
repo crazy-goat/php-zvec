@@ -6,7 +6,7 @@ Two binding modes are available:
 - **FFI bindings** (`src/` + `ffi/`) — pure PHP via FFI, no compilation needed beyond the shared library (recommended)
 - **Native PHP extension** (`php-ext/`) — compiled C++ extension, no FFI overhead; legacy, frozen support (existing global classes only)
 
-**Bundled zvec version: `v0.9.0`.** zvec itself is not compiled from source — we
+**Bundled zvec version: `v0.8.1`.** zvec itself is not compiled from source — we
 link against the official prebuilt SDK published by
 [alibaba/zvec](https://github.com/alibaba/zvec/releases) and compile only our
 adapter. See [MIGRATION.md](MIGRATION.md#migration-guide-v060--v070) for what
@@ -59,7 +59,7 @@ Supported platforms (pre-built):
 - **Linux x86_64 / aarch64 (glibc 2.28+)** — `libzvec_ffi-linux-{x86_64,aarch64}.tar.gz`
 - **Linux x86_64 / aarch64 (musl, e.g. Alpine)** — `libzvec_ffi-linux-musl-{x86_64,aarch64}.tar.gz`
 
-Releases after v0.8.0 have no pre-built adapter for macOS. On macOS arm64 (macOS 15+),
+Releases after v0.7.0 have no pre-built adapter for macOS. On macOS arm64 (macOS 15+),
 build it from source as shown below.
 
 ### Manual build (all platforms)
@@ -617,7 +617,7 @@ $params = ZVecIndexParams::forFts(
 // Filters:   "lowercase", "ascii_folding", "stemmer"
 // extraParams is a JSON object, e.g. '{"stemmer_lang":"english"}',
 //             '{"ngram_min":2,"ngram_max":3}' or '{"cut_mode":"mix"}'
-// zvec v0.9.0 embeds the default jieba dictionary in the native library, so it
+// zvec v0.8.1 embeds the default jieba dictionary in the native library, so it
 // works without extra files. Lookup order: per-field extraParams jieba_dict_dir,
 // then ZVEC_JIEBA_DICT_DIR (ZVec::init(jiebaDictDir:) sets it when unset), then
 // the embedded default.
@@ -752,7 +752,7 @@ $results = $collection->queryVector($query);
 > IP. With a unit-norm query vector and unit-norm documents, radius
 > `100.0` keeps no IP/MIPSL2 document, and a radius of `1.0` keeps only
 > inner products `>= 1.0`. `radius <= 0` disables filtering. Since zvec
-> v0.9.0 each query uses its own field's metric threshold, so HNSW fields
+> v0.8.1 each query uses its own field's metric threshold, so HNSW fields
 > with different metrics can share one process. See
 > `ZVecVectorQuery::setRadius()`.
 
