@@ -217,8 +217,21 @@ class Installer
         };
     }
 
-    private static function isMusl(): bool
+    /**
+     * Whether the running PHP uses musl. The loader file alone does not tell: glibc
+     * systems have it too when a musl toolchain is installed (#406).
+     *
+     * @param string|null $maps Content of /proc/self/maps; read when null
+     */
+    private static function isMusl(?string $maps = null): bool
     {
+        $maps ??= is_readable('/proc/self/maps') ? (string) file_get_contents('/proc/self/maps') : '';
+        if (str_contains($maps, '/ld-musl-')) {
+            return true;
+        }
+        if (preg_match('~/libc(\.so\.6|-2\.\d+\.so)$~m', $maps) === 1) {
+            return false;
+        }
         return file_exists('/lib/ld-musl-x86_64.so.1')
             || file_exists('/lib/ld-musl-aarch64.so.1')
             || file_exists('/lib/ld-musl-arm.so.1');
