@@ -1,7 +1,10 @@
 --TEST--
 Encapsulation: Private properties with getters/setters on reranker classes
 --SKIPIF--
-<?php if (!extension_loaded('ffi')) die('skip FFI extension not available (native extension uses public properties)'); ?>
+<?php
+if (extension_loaded('zvec')) die('skip Native zvec extension loaded (use FFI)');
+if (!extension_loaded('ffi')) die('skip FFI extension not available (native extension uses public properties)');
+?>
 --FILE--
 <?php
 require_once __DIR__ . '/../src/ZVec.php';

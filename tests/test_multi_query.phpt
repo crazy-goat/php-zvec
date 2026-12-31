@@ -1,7 +1,10 @@
 --TEST--
 Hybrid search: multiQuery() fuses FTS and dense sub-queries natively
 --SKIPIF--
-<?php if (!extension_loaded('ffi')) die('skip FFI extension not available'); ?>
+<?php
+if (extension_loaded('zvec')) die('skip Native zvec extension loaded (use FFI)');
+if (!extension_loaded('ffi')) die('skip FFI extension not available');
+?>
 --FILE--
 <?php
 declare(strict_types=1);

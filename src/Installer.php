@@ -242,7 +242,7 @@ class Installer
         }
         throw new RuntimeException(
             "Could not determine package version. " .
-            "Run 'composer install' first, or specify a version: vendor/bin/zvec-install v0.4.10"
+            "Run 'composer install' first, or specify a version: vendor/bin/zvec-install vX.Y.Z"
         );
     }
 

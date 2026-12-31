@@ -1,7 +1,10 @@
 --TEST--
 Memory leak: query with output fields does not leak C strings
 --SKIPIF--
-<?php if (!extension_loaded('ffi')) die('skip FFI extension not available'); ?>
+<?php
+if (extension_loaded('zvec')) die('skip Native zvec extension loaded (use FFI)');
+if (!extension_loaded('ffi')) die('skip FFI extension not available');
+?>
 --FILE--
 <?php
 require_once __DIR__ . '/../src/ZVec.php';

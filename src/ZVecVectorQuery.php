@@ -443,15 +443,15 @@ class ZVecVectorQuery implements ZVecQueryInterface
      *
      * Upstream compares the radius against an internal distance, so its
      * meaning depends on the field's metric and index type. The table
-     * below covers Flat and HNSW fields; other index types are not
+     * below covers Flat, HNSW and IVF fields; other index types are not
      * described here:
      *
-     * - METRIC_L2, Flat or HNSW: keep documents whose squared L2
+     * - METRIC_L2: keep documents whose squared L2
      *   distance to the query vector is <= $radius (the getScore()
      *   value; squared, not Euclidean).
-     * - METRIC_COSINE, Flat or HNSW: keep documents whose 1 - cosine
+     * - METRIC_COSINE: keep documents whose 1 - cosine
      *   distance is <= $radius (the getScore() value, range 0 to 2).
-     * - METRIC_IP or METRIC_MIPSL2 on a Flat or HNSW index: keep
+     * - METRIC_IP or METRIC_MIPSL2: keep
      *   documents whose inner product is >= $radius. The getScore()
      *   value is the raw inner product, so the rule holds for unit and
      *   non-unit vectors alike. With unit-norm query and documents, a

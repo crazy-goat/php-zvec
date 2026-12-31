@@ -2,6 +2,7 @@
 Vector query params: queryVector() with setHnswRabitqParams() on an HNSW RaBitQ index (issue #193)
 --SKIPIF--
 <?php
+if (extension_loaded('zvec')) die('skip Native zvec extension loaded (use FFI)');
 if (!extension_loaded('ffi') && !extension_loaded('FFI')) die('skip FFI extension not available');
 ?>
 --FILE--

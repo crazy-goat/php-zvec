@@ -1,7 +1,10 @@
 --TEST--
 BUG-011: Clone-Safety Double-Free — private __clone() prevents cloning on handle-holding classes
 --SKIPIF--
-<?php if (!extension_loaded('ffi')) die('skip FFI extension not available'); ?>
+<?php
+if (extension_loaded('zvec')) die('skip Native zvec extension loaded (use FFI)');
+if (!extension_loaded('ffi')) die('skip FFI extension not available');
+?>
 --FILE--
 <?php
 declare(strict_types=1);

@@ -7,7 +7,10 @@ the object was constructed twice (dropping the ZVec::init() settings) and
 destroyed twice at exit: "free(): chunks in smallbin corrupted", SIGABRT.
 run-tests.php reports a signal-terminated process as a failure.
 --SKIPIF--
-<?php if (!extension_loaded('ffi')) die('skip FFI extension not available'); ?>
+<?php
+if (extension_loaded('zvec')) die('skip Native zvec extension loaded (use FFI)');
+if (!extension_loaded('ffi')) die('skip FFI extension not available');
+?>
 --FILE--
 <?php
 declare(strict_types=1);

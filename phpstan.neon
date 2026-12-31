@@ -5,6 +5,7 @@ parameters:
         max: 80500
     paths:
         - src
+        - bin/zvec-install
     ignoreErrors:
         # Every libzvec call goes through FFI's magic __call, and C struct fields are
         # read through FFI\CData's magic __get/__set; neither can be described to PHPStan.
