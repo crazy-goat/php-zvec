@@ -207,11 +207,11 @@ foreach ($consts as [, $name, $value]) {
 echo $failures === 0 ? "PASS\n" : "FAIL ($failures)\n";
 ?>
 --EXPECT--
-linked versions checked: 31
+linked versions checked: 32
 compare link without a section: none
 linked sections in descending order: yes
-unreleased link: points at v0.7.1
-newest section link spans: v0.7.0...v0.7.1
+unreleased link: points at v0.7.2
+newest section link spans: v0.7.1...v0.7.2
 conflict markers: none
 ZVecIndexParams::forDiskAnn   1
 ZVecIndexParams::forFts       1
