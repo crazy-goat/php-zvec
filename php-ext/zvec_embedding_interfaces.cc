@@ -128,7 +128,7 @@ PHP_METHOD(ApiEmbeddingFunction, post) {
     ZVAL_STRING(&curl_fn, "curl_init");
     zval curl_args[1];
     ZVAL_STR(&curl_args[0], url);
-    zval ch;
+    zval ch{};
     call_user_function(nullptr, nullptr, &curl_fn, &ch, 1, curl_args);
     zval_ptr_dtor(&curl_fn);
 
@@ -147,7 +147,7 @@ PHP_METHOD(ApiEmbeddingFunction, post) {
         zval_ptr_dtor(&args[2]);
     };
 
-    zval opt_val;
+    zval opt_val{};
     ZVAL_TRUE(&opt_val);
     set_opt(19913, &opt_val); // CURLOPT_RETURNTRANSFER
 

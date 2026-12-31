@@ -31,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `bin/lint.sh` and CI run clang-tidy on `ffi/` and `php-ext/` (#250)
+- The FFI adapter and the legacy extension share one header for reaching the `GlobalConfig` inside libzvec. On Linux x86_64 it now also checks the type, size and section of the init guard, and the docs say that `libzvec.so` must not be stripped (#337)
 - The checksum step of the release workflow no longer triggers shellcheck SC2012 and SC2035; `checksums.sha256` keeps its format (#305)
 - PHPStan checks `src/` and `bin/zvec-install` at level 8 instead of 2 (#249)
 - All tests are `.phpt` files; the 52 standalone PHP scripts in `tests/` were removed after their checks moved to `.phpt` (#255)
