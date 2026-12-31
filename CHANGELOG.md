@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `zvec-install` picks the build for the libc that PHP uses. Before, it installed the musl build on glibc systems that also have musl, and the library failed to load (#406)
 - `queryById()` applies output fields, radius and query parameters on FP16 fields; `queryFp16()` accepts the same parameters as `query()` (#395)
 - `createIndex()` with quantization on a field that already has data and an unquantized HNSW, IVF, Vamana or DiskANN index no longer makes the collection impossible to reopen. The vector field methods of `ZVecSchema` create such an index by default. A collection that already fails to open is not repaired (#383)
 - Unknown metric and quantize values now throw `ZVecException` in all `ZVecIndexParams::for*()` factories and `ZVecSchema` vector methods. Before, an unknown metric silently became `IP` and an unknown quantize type silently turned quantization off. The C functions return an error status, and `zvec_index_params_create()` returns `NULL` (#300)
