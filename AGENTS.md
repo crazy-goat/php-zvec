@@ -436,7 +436,7 @@ Setting up a fresh worktree: `bin/worktree.sh <issue>` runs `bin/worktree-setup.
 (`composer install`, then `./build_zvec.sh` for the FFI adapter the tests load). Nothing
 binds a host port, so worktrees do not collide.
 
-CI (`.github/workflows/build.yml`) runs on pull requests and pushes to `main`. `changes`
+CI (`.github/workflows/build.yml`) runs on pull requests and pushes to `main` and the `zvec-*` version branches. `changes`
 detects documentation-only changes and `docs` checks them fast. `lint`, the
 `ffi - <platform>` matrix and `ext - PHP 8.4/8.6` run only for code changes (README,
 CHANGELOG, MIGRATION and AGENTS count as code because `tests/test_docs_consistency.phpt`
