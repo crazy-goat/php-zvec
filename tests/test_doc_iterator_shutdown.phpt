@@ -1,7 +1,10 @@
 --TEST--
 DocIterator: process shutdown with a collection and an open iterator exits cleanly
 --SKIPIF--
-<?php if (!extension_loaded('ffi')) die('skip FFI extension not available'); ?>
+<?php
+if (extension_loaded('zvec')) die('skip Native zvec extension loaded (use FFI)');
+if (!extension_loaded('ffi')) die('skip FFI extension not available');
+?>
 --FILE--
 <?php
 declare(strict_types=1);

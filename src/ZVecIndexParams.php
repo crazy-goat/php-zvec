@@ -246,7 +246,8 @@ class ZVecIndexParams
      * NewFTSIndexParams(tokenizerName, filters, extraParams).
      *
      * @param string   $tokenizer   "standard", "ngram", "jieba" or "whitespace"
-     * @param string[] $filters     Any of "lowercase", "ascii_folding", "stemmer"
+     * @param string[] $filters     Any of "lowercase", "ascii_folding", "stemmer", "code";
+     *                              put "code", which splits identifiers, before "lowercase"
      * @param string   $extraParams JSON object, e.g. '{"stemmer_lang":"english"}',
      *                              '{"ngram_min":2,"ngram_max":3}', '{"cut_mode":"mix"}'
      *

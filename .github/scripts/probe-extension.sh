@@ -7,6 +7,8 @@
 # 2. without zvec (-n): src/ZVec.php loads the FFI classes and global aliases,
 # 3. bin/lint.sh stays independent of the main php.ini (runs on PHP 8.4,
 #    records SKIP on PHP 8.6 because PHP-CS-Fixer 3.95 supports only up to PHP 8.5),
+#    The same check runs with zvec enabled from an extra PHP_INI_SCAN_DIR directory, and
+#    lint must stop with a clear message when it cannot remove zvec (#333),
 # 4. one .phpt runs against the extension; a skipped test counts as FAIL.
 # Records PASS, FAIL or SKIP for every step and exits 1 when any step fails.
 set -uo pipefail
@@ -100,12 +102,53 @@ probe_without_extension() {
 }
 
 run_probe without-extension probe_without_extension
+# Runs a command with zvec enabled only from an extra scan directory, as conf.d does it.
+# $1 is the path of the extension file.
+# shellcheck disable=SC2329 # Called from the probes below.
+with_scan_dir_zvec() {
+    local extension="$1" main_ini scan_env code=0
+    shift
+    scan_env="$(mktemp -d "${TMPDIR:-$PWD}/zvec-probe-scan.XXXXXX")" || return 1
+    main_ini="$(php -r 'echo (string) php_ini_loaded_file();')"
+    mkdir "$scan_env/conf.d"
+    grep -vE '^[[:space:]]*extension[[:space:]]*=.*zvec' "$main_ini" >"$scan_env/php.ini"
+    printf 'extension=%s\n' "$extension" >"$scan_env/conf.d/probe.ini"
+    # The leading colon keeps the default scan directory.
+    PHPRC="$scan_env/php.ini" PHP_INI_SCAN_DIR=":$scan_env/conf.d" "$@" || code=$?
+    rm -rf "$scan_env"
+    return "$code"
+}
+
+# shellcheck disable=SC2329 # Passed to run_probe by name.
+probe_lint_scan_dir() {
+    local module="$PWD/php-ext/modules/zvec.so"
+    if ! with_scan_dir_zvec "$module" php -r 'exit(extension_loaded("zvec") ? 0 : 1);'; then
+        echo "zvec is not loaded from the scan directory" >&2
+        return 1
+    fi
+    with_scan_dir_zvec "$module" bin/lint.sh
+}
+
+# Lint removes extension lines by file name, so a renamed file stays loaded.
+# shellcheck disable=SC2329 # Passed to run_probe by name.
+probe_lint_fail_fast() {
+    local renamed="$PWD/php-ext/modules/renamed-probe.so" output code=0
+    ln -sf zvec.so "$renamed"
+    output="$(with_scan_dir_zvec "$renamed" bin/lint.sh 2>&1)" || code=$?
+    rm -f "$renamed"
+    printf '%s\n' "$output"
+    [ "$code" -ne 0 ] && grep -q 'zvec extension is still loaded in the analysis environment' <<<"$output"
+}
+
 if [ "${PROBE_SKIP_LINT:-0}" = "1" ]; then
     # PHP 8.6 has no supported PHP-CS-Fixer build yet; lint CI stays on PHP 8.4.
     record lint SKIP
+    record lint-scan-dir SKIP
 else
     run_probe lint bin/lint.sh
+    run_probe lint-scan-dir probe_lint_scan_dir
 fi
+run_probe lint-fail-fast probe_lint_fail_fast
 # run-tests.php also exits 0 when it skips the test, for example because the extension did not load,
 # so only a PASS line for this test counts.
 # shellcheck disable=SC2329 # Passed to run_probe by name.

@@ -1,7 +1,10 @@
 --TEST--
 Bug 0057: queryVector() with radius/linear/refiner on a DiskANN field sent HNSW params
 --SKIPIF--
-<?php if (!extension_loaded('ffi')) die('skip FFI extension not available'); ?>
+<?php
+if (extension_loaded('zvec')) die('skip Native zvec extension loaded (use FFI)');
+if (!extension_loaded('ffi')) die('skip FFI extension not available');
+?>
 --FILE--
 <?php
 /**
@@ -95,7 +98,7 @@ try {
         }
     }
 
-    // The refiner is not supported by the DiskANN core upstream. What matters
+    // zvec does not support the refiner for an unquantized DiskANN index. What matters
     // is that the failure is now upstream's own, not "expected DISKANN but
     // got HNSW" -- that message blamed the wrong thing entirely.
     $refiner = (new ZVecVectorQuery('v', [1.0, 0.0, 0.0, 0.0]))->setTopk(3)->setUsingRefiner(true);
@@ -103,7 +106,7 @@ try {
         $c->queryVector($refiner);
         echo "refiner: accepted\n";
     } catch (ZVecException $e) {
-        echo 'refiner: ' . (str_contains($e->getMessage(), 'expected DISKANN but got HNSW') ? 'WRONG PARAMS' : 'upstream error') . "\n";
+        echo "refiner: code {$e->getCode()}, {$e->getMessage()}\n";
     }
 
     $c->close();
@@ -116,4 +119,4 @@ radius only: doc2 kept, doc3 excluded
 linear only: doc1,doc2,doc3
 linear+radius: doc1,doc2
 explicit+linear+radius: doc1,doc2
-refiner: upstream error
+refiner: code 3, Invalid query for field[v]: refinement is not supported for this DISKANN index configuration

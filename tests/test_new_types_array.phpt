@@ -1,7 +1,10 @@
 --TEST--
 New types: ARRAY fields (int32, int64, uint32, uint64, float, double, string, bool)
 --SKIPIF--
-<?php if (!extension_loaded('ffi')) die('skip FFI extension not available'); ?>
+<?php
+if (extension_loaded('zvec')) die('skip Native zvec extension loaded (use FFI)');
+if (!extension_loaded('ffi')) die('skip FFI extension not available');
+?>
 --FILE--
 <?php
 require_once __DIR__ . '/../src/ZVec.php';

@@ -1,7 +1,10 @@
 --TEST--
 fetch() validation: named-arg pks: rejected without PHP warning (#205), scalar PKs with outputFields array supported and bad mixing rejected with hint (#206), named args cannot bypass validation, string-keyed arrays reindexed
 --SKIPIF--
-<?php if (!extension_loaded('ffi')) die('skip FFI extension not available'); ?>
+<?php
+if (extension_loaded('zvec')) die('skip Native zvec extension loaded (use FFI)');
+if (!extension_loaded('ffi')) die('skip FFI extension not available');
+?>
 --FILE--
 <?php
 declare(strict_types=1);
