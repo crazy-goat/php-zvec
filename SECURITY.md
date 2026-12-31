@@ -2,9 +2,15 @@
 
 ## Supported Versions
 
-| Version | Supported          |
-| ------- | ------------------ |
-| >= 0.4.11 | ✅ |
+Each supported version of the bundled zvec library has its own branch. Bug and security
+fixes start on the lowest affected branch and are carried up to the newer ones (see
+[docs/workflow.md](docs/workflow.md#fixes-for-several-zvec-versions)).
+
+| Bundled zvec version | Branch | Bug and security fixes |
+| -------------------- | ------ | ---------------------- |
+| 0.9 | `zvec-0.9.x`, `main` | ✅ |
+| 0.7 | `zvec-0.7.x` | ✅ |
+| < 0.7 | none | ❌ deprecated |
 
 ## Reporting a Vulnerability
 

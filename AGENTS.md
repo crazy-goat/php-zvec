@@ -442,6 +442,13 @@ detects documentation-only changes and `docs` checks them fast. `lint`, the
 CHANGELOG, MIGRATION and AGENTS count as code because `tests/test_docs_consistency.phpt`
 reads them). `ci-ok` aggregates everything and is the single required check.
 
+## Version branches
+
+Each supported zvec minor version has a `zvec-X.Y.x` branch; `main` bundles the newest one.
+Fix a bug or security issue first on the **lowest** supported branch that has it, then carry
+the fix up to every newer affected branch and `main`. Nothing older than zvec 0.7 gets fixes.
+The steps are in [docs/workflow.md](docs/workflow.md#fixes-for-several-zvec-versions).
+
 ## Release notes
 
 Every user-visible or process change gets an entry under `## [Unreleased]` in

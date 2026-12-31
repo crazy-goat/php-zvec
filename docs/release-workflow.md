@@ -51,7 +51,8 @@ Open a PR titled `chore: release vX.Y.Z`, wait for `ci-ok`, squash merge.
 
 ## 4. Tag
 
-Tag the merge commit on the default branch with an **annotated** tag:
+Tag the merge commit on the default branch with an **annotated** tag (for a patch release
+of an older zvec version, on its `zvec-X.Y.x` branch):
 
 ```bash
 git switch <default-branch> && git pull --ff-only
@@ -64,12 +65,14 @@ git push origin vX.Y.Z
 Pushing the tag starts `.github/workflows/release.yml` (workflow `Release PHP Extension`).
 It does not call a shared workflow, because it also builds binaries:
 
-1. `create-release` checks that the tag commit is on `main`, extracts the matching
+1. `create-release` checks that the tag commit is on `main` or on the `zvec-X.Y.x` branch
+   of the bundled zvec version, extracts the matching
    `## [X.Y.Z]` section from `CHANGELOG.md` with `awk` (truncated below 120000
    characters; GitHub rejects 125000), and runs
    `gh release create "$GITHUB_REF_NAME" --verify-tag --notes-file release-notes.md`.
    It fails when the section is missing or empty. Tags with a `-` (for example
-   `v0.7.0-rc1`) become pre-releases.
+   `v0.7.0-rc1`) become pre-releases. A tag that is not the highest version is not marked
+   as "Latest".
 2. `release-ffi-linux` (glibc and musl, x86_64 and aarch64) and `release-ext` (PHP 8.4 extension, Ubuntu 24.04 x86_64) build
    and test, then upload `libzvec_ffi-<platform>.tar.gz` and
    `zvec-php<version>-ubuntu24-x86_64.tar.gz` with `gh release upload --clobber`.
