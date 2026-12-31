@@ -9,6 +9,7 @@ fixes start on the lowest affected branch and are carried up to the newer ones (
 | Bundled zvec version | Branch | Bug and security fixes |
 | -------------------- | ------ | ---------------------- |
 | 0.9 | `zvec-0.9.x`, `main` | ✅ |
+| 0.8 | `zvec-0.8.x` | ✅ |
 | 0.7 | `zvec-0.7.x` | ✅ |
 | < 0.7 | none | ❌ deprecated |
 

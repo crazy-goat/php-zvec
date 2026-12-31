@@ -16,18 +16,22 @@ gh api repos/{owner}/{repo}/milestones --jq '.[] | select(.title=="vX.Y.Z") | {t
 
 - Open issues that will not make it: move them to the next milestone
   (`gh issue edit <N> --milestone vX.Y.(Z+1)`).
-- The default branch must have a green `ci-ok`.
+- The branch you release from must have a green `ci-ok`.
 
 ## 2. Choose the version
 
+The minor version is the zvec version: php-zvec `0.8.x` bundles zvec 0.8, `0.9.x` bundles
+zvec 0.9. The branch `zvec-X.Y.x` and the milestones `vX.Y.Z` use the same number.
+
 | Change | Bump |
 |---|---|
-| Bug fixes only | patch (`1.2.3` → `1.2.4`) |
-| New, backward compatible features | minor (`1.2.3` → `1.3.0`) |
-| Breaking changes | major (`1.2.3` → `2.0.0`) |
+| Fixes, new features and zvec patch releases for the same zvec minor version | patch (`0.9.1` → `0.9.2`) |
+| New zvec minor version | the same minor version (zvec 0.10 → `0.10.0`) |
 
-Before `1.0.0`, breaking changes bump the minor version. The milestone title
-already holds the planned version. Change the milestone title if the plan changed.
+The patch number is our own: php-zvec `0.8.0` can bundle zvec 0.8.1. Do not break the
+public API in a patch release. The milestone title already holds the planned version.
+
+php-zvec 0.5.0 and older do not follow this rule (they bundle zvec 0.4.0 or older).
 
 ## 3. Prepare the CHANGELOG (pull request)
 

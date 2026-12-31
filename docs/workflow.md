@@ -224,14 +224,18 @@ supported zvec version. The supported versions are listed in [`SECURITY.md`](../
 security fixes.
 
 ```text
-zvec-0.7.x ─▶ zvec-0.9.x ─▶ main        a fix goes up, never down
+zvec-0.7.x ─▶ zvec-0.8.x ─▶ zvec-0.9.x ─▶ main        a change goes up, never down
 ```
 
-New features go to `main`. For every bug and security issue:
+The milestone of an issue is the release of the **lowest** version it belongs to, for
+example `v0.8.0` for work that starts on `zvec-0.8.x`. A feature of a zvec version starts on
+the branch of that version and goes up the same way. Everything else goes to `main`.
+
+For every bug and security issue:
 
 1. **Find the affected versions.** Check the bug on every supported branch and on `main`,
    with a test that fails where the code allows it. Write the result in the issue, for
-   example `Affected: zvec-0.7.x, zvec-0.9.x, main`.
+   example `Affected: zvec-0.7.x, zvec-0.8.x, zvec-0.9.x, main`.
 2. **Fix the lowest affected branch first.** The PR targets that branch:
 
    ```bash
@@ -243,9 +247,9 @@ New features go to `main`. For every bug and security issue:
    bug. After each merge clean up (step 8), then start from the next branch:
 
    ```bash
-   bin/worktree.sh --base zvec-0.9.x <N>
+   bin/worktree.sh --base zvec-0.8.x <N>
    git cherry-pick -x <squash commit of the lower branch>
-   gh pr create --base zvec-0.9.x --fill --body "Refs #<N>, forward-port of #<PR>"
+   gh pr create --base zvec-0.8.x --fill --body "Refs #<N>, forward-port of #<PR>"
    ```
 
    Adapt the fix when the zvec API differs. Every PR needs its own green `ci-ok`.
@@ -253,8 +257,8 @@ New features go to `main`. For every bug and security issue:
    `Closes #<N>` only for a merge into `main`, so put it only in the `main` PR, which is
    the last one. When `main` is not affected, close the issue by hand.
 
-A bug that exists only from zvec 0.9 on starts on `zvec-0.9.x`; `zvec-0.7.x` is not
-touched. A branch that skips a version it is affected in brings the bug back for users who
+A bug that exists only from zvec 0.9 on starts on `zvec-0.9.x`; the older branches
+are not touched. A branch that skips a version it is affected in brings the bug back for users who
 upgrade, so do not release the lower branch before the higher ones have the fix.
 
 The ruleset protects only the default branch. On `zvec-*` branches keep the same rules by

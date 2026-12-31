@@ -801,11 +801,9 @@ When implementing quantize type support:
 
 ### Semantic Versioning
 
-This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html):
-
-- **Patch release**: `1.2.3` → `1.2.4` - Bug fixes, small changes
-- **Minor release**: `1.2.3` → `1.3.0` - New features, backwards compatible
-- **Major release**: `1.2.3` → `2.0.0` - Breaking changes
+The minor version is the bundled zvec minor version (php-zvec `0.8.x` bundles zvec 0.8).
+Fixes and features for the same zvec version bump the patch number. Details:
+[docs/release-workflow.md](docs/release-workflow.md#2-choose-the-version).
 
 ### Release Command (`/release`)
 
@@ -816,7 +814,7 @@ the release steps; in short:
 1. **Check the release gate**: the milestone `vX.Y.Z` has no open issues and the
    default branch has a green `ci-ok`.
 2. **Choose the version** from the milestone title and the kind of changes (see
-   "Choose the version" there; before `1.0.0`, breaking changes bump the minor version).
+   "Choose the version" there).
 3. **Prepare `CHANGELOG.md` in a pull request** from a `chore/release-vX.Y.Z` branch:
    rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD`, add a fresh `## [Unreleased]`,
    and keep the compare links in step. Push the branch and open the PR as in
