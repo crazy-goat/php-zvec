@@ -198,7 +198,7 @@ entry points only. The full list is `ffi/zvec_ffi.h`.
 | `iterDocs()` | `zvec_collection_create_iterator`, `zvec_doc_iterator_next/free` | `Collection::create_iterator()` |
 | `ZVecDoc` setters/getters | `zvec_doc_set_*` / `zvec_doc_get_*` | `Doc::set` / `Doc::get_field<T>()` |
 | `ZVecSchema` | `zvec_schema_create`, `zvec_schema_add_field_*` (returns `zvec_status_t` from `add_field()`) | `CollectionSchema::add_field()` |
-| `ZVecIndexParams` | `zvec_index_params_create` (`NULL` for an unknown index type), `zvec_index_params_set_*` (returns `zvec_status_t`) | Index params constructors and setters |
+| `ZVecIndexParams` | `zvec_index_params_create` (`NULL` for an unknown index or metric type), `zvec_index_params_set_*` (returns `zvec_status_t`; code 1 for an unknown metric or quantize value) | Index params constructors and setters |
 
 The `zvec_ffi_` prefix on multi-query functions avoids a clash with
 upstream's own C API library, which exports different signatures under

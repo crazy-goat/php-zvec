@@ -47,6 +47,7 @@ class ZVecIndexParams
 
     private static function createHandle(int $indexType, int $metricType): FFI\CData
     {
+        ZVec::checkMetricType($metricType);
         $handle = self::ffi()->zvec_index_params_create($indexType, $metricType);
         if ($handle === null) {
             throw new ZVecException("Unsupported index type: {$indexType}");
@@ -66,6 +67,7 @@ class ZVecIndexParams
      */
     public static function forHnsw(int $metricType, int $m = ZVec::DEFAULT_HNSW_M, int $efConstruction = ZVec::DEFAULT_HNSW_EF_CONSTRUCTION, int $quantizeType = ZVec::QUANTIZE_UNDEFINED, bool $useContiguousMemory = false): self
     {
+        ZVec::checkQuantizeType($quantizeType);
         if ($m <= 0) {
             throw new ZVecException("m must be a positive integer, got: {$m}");
         }
@@ -110,6 +112,7 @@ class ZVecIndexParams
      */
     public static function forFlat(int $metricType, int $quantizeType = ZVec::QUANTIZE_UNDEFINED): self
     {
+        ZVec::checkQuantizeType($quantizeType);
         $ffi = self::ffi();
         $handle = self::createHandle(ZVec::INDEX_TYPE_FLAT, $metricType);
         ZVec::checkStatus($ffi->zvec_index_params_set_flat($handle, $quantizeType));
@@ -127,6 +130,7 @@ class ZVecIndexParams
      */
     public static function forIvf(int $metricType, int $nList = 1024, int $nIters = 10, bool $useSoar = false, int $quantizeType = ZVec::QUANTIZE_UNDEFINED): self
     {
+        ZVec::checkQuantizeType($quantizeType);
         if ($nList <= 0) {
             throw new ZVecException("nList must be a positive integer, got: {$nList}");
         }
@@ -184,6 +188,7 @@ class ZVecIndexParams
      */
     public static function forVamana(int $metricType, int $maxDegree = 64, int $searchListSize = 100, float $alpha = 1.2, bool $saturateGraph = false, bool $useContiguousMemory = false, bool $useIdMap = false, int $quantizeType = ZVec::QUANTIZE_UNDEFINED, bool $twoPassBuild = false): self
     {
+        ZVec::checkQuantizeType($quantizeType);
         if ($maxDegree <= 0) {
             throw new ZVecException("maxDegree must be a positive integer, got: {$maxDegree}");
         }
@@ -216,6 +221,7 @@ class ZVecIndexParams
      */
     public static function forDiskAnn(int $metricType, int $maxDegree = 100, int $listSize = 50, int $pqChunkNum = 0, int $quantizeType = ZVec::QUANTIZE_UNDEFINED): self
     {
+        ZVec::checkQuantizeType($quantizeType);
         if ($maxDegree <= 0) {
             throw new ZVecException("maxDegree must be a positive integer, got: {$maxDegree}");
         }
