@@ -81,6 +81,7 @@ class OpenAIDenseEmbedding extends ApiEmbeddingFunction implements DenseEmbeddin
         return 'https://api.openai.com/v1';
     }
 
+    /** @return list<string> */
     protected function getHeaders(): array
     {
         return [
