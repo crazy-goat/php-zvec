@@ -217,6 +217,26 @@ class ZVecGroupByVectorQuery implements ZVecQueryInterface
     }
 
     /**
+     * Set how many candidates the refiner re-checks, as a multiple of top-k.
+     *
+     * A larger value improves recall and makes the query slower. 0 selects the
+     * default of the index type. Has an effect only with setUsingRefiner(true).
+     * The call order relative to set*Params() does not matter.
+     *
+     * @param float $scaleFactor Finite value >= 0
+     * @return self For method chaining
+     * @throws ZVecException On a negative or non-finite value
+     */
+    public function setRefinerScaleFactor(float $scaleFactor): self
+    {
+        if (!is_finite($scaleFactor) || $scaleFactor < 0) {
+            throw new ZVecException("scaleFactor must be a finite number >= 0, got: " . var_export($scaleFactor, true));
+        }
+        self::ffi()->zvec_group_by_vector_query_set_refiner_scale_factor($this->handle, $scaleFactor);
+        return $this;
+    }
+
+    /**
      * @return self For method chaining
      * @throws ZVecException
      */

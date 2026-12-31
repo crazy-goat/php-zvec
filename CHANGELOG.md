@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `QUANTIZE_UNIFORM_UINT4`, `QUANTIZE_UNIFORM_UINT7` and `QUANTIZE_UNIFORM_UINT8` for HNSW and Vamana with the L2 metric (#366)
+- `QUANTIZE_PQ` for HNSW and IVF, with `ZVecIndexParams::setPqParams()`; `setQuantizerEnableRotate(true)` turns it into OPQ (#367)
+- `setRefinerScaleFactor()` on `ZVecVectorQuery` and `ZVecGroupByVectorQuery` sets how many candidates the refiner checks (#368)
+- `ZVecIndexParams::setRefineStorage()` selects FP32, FP16 or UINT8 storage and contiguous memory for the refiner's vectors in HNSW and Vamana (#369)
+
 ### Fixed
 
 - `createIndex()` with quantization on a field that already has data and an unquantized HNSW, IVF, Vamana or DiskANN index no longer makes the collection impossible to reopen. The vector field methods of `ZVecSchema` create such an index by default. A collection that already fails to open is not repaired (#383)
