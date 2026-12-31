@@ -40,7 +40,8 @@ echo "Options verified\n";
 $c->close();
 
 // Test invalid path (should fail)
-$invalidPath = '/nonexistent_path/cannot_write_here';
+// A path below a regular file fails for every user, also for root (#317).
+$invalidPath = __FILE__ . '/cannot_write_here';
 try {
     $c2 = ZVec::create($invalidPath, $schema);
     echo "FAIL: Should fail for invalid path\n";

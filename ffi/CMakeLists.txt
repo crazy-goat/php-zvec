@@ -37,6 +37,11 @@ if(ZVEC_FFI_STATIC_LIBSTDCXX)
     # already has loaded (via libxml2/libicu), mixing two runtimes -> segfault
     # in std::ostream inside zvec::*IndexParams::to_string().
     target_link_options(zvec_ffi PRIVATE -static-libstdc++ -static-libgcc -Wl,--exclude-libs,ALL)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    # An old CMakeCache.txt keeps OFF even though the default changed (#298).
+    message(WARNING "ZVEC_FFI_STATIC_LIBSTDCXX is OFF: the adapter will use the system "
+        "libstdc++, which can crash together with libzvec. If you did not set it, delete "
+        "the build directory or pass -DZVEC_FFI_STATIC_LIBSTDCXX=ON.")
 endif()
 
 # libzvec is always shipped next to libzvec_ffi (lib/ for Composer installs,

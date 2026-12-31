@@ -1,4 +1,4 @@
-# zvec-php
+# php-zvec
 
 PHP bindings for [Alibaba's zvec](https://github.com/alibaba/zvec) vector database.
 
@@ -15,7 +15,7 @@ the test-suite command now needs an extra flag.
 
 ## Overview
 
-zvec-php provides PHP bindings for the zvec vector database through FFI (Foreign Function Interface). It allows you to create collections, insert documents with vectors, perform similarity searches, and manage indexes - all from PHP. The PHP-to-C++ bridge contract (ownership, buffers, thread safety) is documented in [docs/ffi-bridge.md](docs/ffi-bridge.md).
+php-zvec provides PHP bindings for the zvec vector database through FFI (Foreign Function Interface). It allows you to create collections, insert documents with vectors, perform similarity searches, and manage indexes - all from PHP. The PHP-to-C++ bridge contract (ownership, buffers, thread safety) is documented in [docs/ffi-bridge.md](docs/ffi-bridge.md).
 
 ## Features
 
@@ -68,7 +68,7 @@ Releases after v0.7.0 have no pre-built adapter for macOS. On macOS arm64 and x8
 
 ```bash
 git clone <repository-url>
-cd zvec-php
+cd php-zvec
 ```
 
 ### 2. Build the native library
@@ -613,9 +613,16 @@ $params = ZVecIndexParams::forFts(
 //   $schema->addString('tag',  indexParams: ZVecIndexParams::forInvert());
 //
 // Tokenizers: "standard", "ngram", "jieba", "whitespace"
-// Filters:   "lowercase", "ascii_folding", "stemmer"
+// Filters:   "lowercase", "ascii_folding", "stemmer", "code"
 // extraParams is a JSON object, e.g. '{"stemmer_lang":"english"}',
 //             '{"ngram_min":2,"ngram_max":3}' or '{"cut_mode":"mix"}'
+//
+// The "code" filter splits identifiers, so "http" finds getHTTP_response. Put it
+// before "lowercase":
+//   ZVecIndexParams::forFts('standard', ['code', 'lowercase'])
+// Phrases in $queryString are rejected on such a field; use $matchString. An
+// existing index must be rebuilt to use the filter.
+//
 // zvec v0.9.0 embeds the default jieba dictionary in the native library, so it
 // works without extra files. Lookup order: per-field extraParams jieba_dict_dir,
 // then ZVEC_JIEBA_DICT_DIR (ZVec::init(jiebaDictDir:) sets it when unset), then
@@ -752,11 +759,11 @@ $results = $collection->queryVector($query);
 // groupByVectorQuery() does not accept a ZVecVectorQuery.
 ```
 
-> **Radius semantics depend on metric (Flat and HNSW fields).** Upstream
+> **Radius semantics depend on metric (Flat, HNSW and IVF fields).** Upstream
 > compares the radius against the `getScore()` value: for L2/COSINE the
 > radius keeps scores `<= radius` (squared L2 distance; `1 - cosine`),
-> while for IP/MIPSL2 it keeps inner products `>= radius` on both Flat
-> and HNSW. The IP/MIPSL2 `getScore()` value is the raw inner product,
+> while for IP/MIPSL2 it keeps inner products `>= radius` on Flat,
+> HNSW and IVF. The IP/MIPSL2 `getScore()` value is the raw inner product,
 > so these rules hold for unit and non-unit vectors alike; upstream
 > answers MIPSL2 queries with the InnerProduct metric, so MIPSL2 matches
 > IP. With a unit-norm query vector and unit-norm documents, radius
@@ -1031,7 +1038,7 @@ php run-tests.php -n -d extension=ffi.so tests/
 ## Project Structure
 
 ```
-zvec-php/
+php-zvec/
 ├── src/                          # FFI-based PHP implementation
 │   ├── ZVec.php                  # Main library class (ZVec)
 │   ├── ZVecException.php         # Custom exception

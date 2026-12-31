@@ -171,7 +171,20 @@ if [ "$FIX" = 1 ]; then
     cpp_sources | xargs -0 -r clang-format -i || true
 fi
 
-step "php-cs-fixer" php_analysis vendor/bin/php-cs-fixer fix --dry-run --diff
+# PHP-CS-Fixer refuses to run on a PHP version newer than it knows. That is a gap in the
+# tool, not a problem in the code, so it is a warning; CI runs a supported version (#315).
+php_cs_fixer() {
+    local output code=0
+    output="$(php_analysis vendor/bin/php-cs-fixer fix --dry-run --diff 2>&1)" || code=$?
+    printf '%s\n' "$output"
+    if [ "$code" -ne 0 ] && grep -q 'currently supports PHP syntax only up to' <<<"$output"; then
+        echo "WARNING: php-cs-fixer skipped, it does not support this PHP version" >&2
+        return 0
+    fi
+    return "$code"
+}
+
+step "php-cs-fixer" php_cs_fixer
 step "phpstan" php_analysis vendor/bin/phpstan analyse --no-progress
 step "rector" php_analysis vendor/bin/rector process --dry-run --no-progress-bar
 step "clang-format" bash -c "$(declare -f cpp_sources); cpp_sources | xargs -0 -r clang-format --dry-run --Werror"

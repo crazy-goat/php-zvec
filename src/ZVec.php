@@ -1872,8 +1872,22 @@ class ZVec
      * @param string|null $allowedBasePath Restrict database paths to this directory.
      *     All create/open calls will reject paths outside this tree. null = no restriction.
      * @param bool $verboseErrors When true, error messages include file and line information.
+     * @param string|null $jiebaDictDir Directory with a custom jieba dictionary for
+     *     full-text search. It must contain jieba.dict.utf8 and hmm_model.utf8.
+     *     null = use the ZVEC_JIEBA_DICT_DIR environment variable when it is set,
+     *     otherwise the dictionary embedded in zvec. The environment variable has
+     *     priority over this option.
+     * @param float|null $ftsBruteForceByKeysRatio Share of the documents, 0.0 to 1.0,
+     *     up to which a full-text query with a filter checks the filtered documents
+     *     one by one. null = use the library default; 0.0 is a real value.
+     *
+     * Like the other options, both take effect only on the first successful init()
+     * in a process.
+     *
      * @throws ZVecException On FFI initialization failure (e.g., shared library
-     *     not found, GPU init failure), or when $allowedBasePath does not exist.
+     *     not found, GPU init failure), when $allowedBasePath or $jiebaDictDir does
+     *     not exist, when $jiebaDictDir misses a file, or when
+     *     $ftsBruteForceByKeysRatio is NAN or outside 0.0 to 1.0.
      */
     public static function init(
         int $logType = self::LOG_CONSOLE,

@@ -1,4 +1,4 @@
-# AGENTS.md — zvec-php
+# AGENTS.md — php-zvec
 
 PHP FFI bindings for [Alibaba's zvec](https://github.com/alibaba/zvec) vector database.
 
@@ -11,7 +11,7 @@ Everything — code, comments, docs, commits, issues — is written in English
 ## Project Structure
 
 ```
-zvec-php/
+php-zvec/
 ├── src/ZVec.php              # Barrel file (requires all classes) + ZVec class
 ├── src/ZVecException.php     # Custom exception class
 ├── src/ZVecCollectionOptions.php  # Collection open/create options

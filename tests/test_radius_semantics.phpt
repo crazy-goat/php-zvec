@@ -1,5 +1,5 @@
 --TEST--
-setRadius() semantics per metric/index: L2 squared, COSINE 1-cos, IP/MIPSL2 >= radius on Flat and HNSW (#201)
+setRadius() semantics per metric/index: L2 squared, COSINE 1-cos, IP/MIPSL2 >= radius on Flat, HNSW and IVF (#201, #374)
 --SKIPIF--
 <?php
 if (extension_loaded('zvec')) die('skip Native zvec extension loaded (use FFI)');
@@ -27,14 +27,16 @@ $vecs = [
     'opposite' => [-1.0, 0.0],
 ];
 
-function makeCollection(string $path, int $metric, bool $hnsw, array $vecs): ZVec
+function makeCollection(string $path, int $metric, string $index, array $vecs): ZVec
 {
     $s = new ZVecSchema('radius_semantics');
     $s->addVectorFp32('v', dimension: 2, metricType: $metric);
     $c = ZVec::create($path, $s);
-    $c->createIndex('v', $hnsw
-        ? ZVecIndexParams::forHnsw($metric, m: 16, efConstruction: 100)
-        : ZVecIndexParams::forFlat($metric));
+    $c->createIndex('v', match ($index) {
+        'hnsw' => ZVecIndexParams::forHnsw($metric, m: 16, efConstruction: 100),
+        'ivf' => ZVecIndexParams::forIvf($metric, nList: 1),
+        'flat' => ZVecIndexParams::forFlat($metric),
+    });
     foreach ($vecs as $pk => $v) {
         $c->insert((new ZVecDoc($pk))->setVectorFp32('v', $v));
     }
@@ -77,7 +79,7 @@ try {
     // Flat first: every baseline runs before that collection's radius
     // queries. The old Flat thread-local threshold leak (#200) no longer
     // reproduces on zvec v0.9.0; resetRadiusThreshold() stays harmless.
-    $c = makeCollection($base . '_l2_flat', ZVecSchema::METRIC_L2, false, $vecs);
+    $c = makeCollection($base . '_l2_flat', ZVecSchema::METRIC_L2, 'flat', $vecs);
     echo 'L2/Flat scores: ', scoreLine($c->queryVector((new ZVecVectorQuery('v', $qv))->setTopk(10))), "\n";
     echo 'L2/Flat radius=0.25: ', runRadius($c, 0.25, $qv), "\n";
     echo 'L2/Flat radius=1: ', runRadius($c, 1.0, $qv), "\n";
@@ -88,7 +90,7 @@ try {
     $c->resetRadiusThreshold('v', $qv);
     $c->close();
 
-    $c = makeCollection($base . '_ip_flat', ZVecSchema::METRIC_IP, false, $vecs);
+    $c = makeCollection($base . '_ip_flat', ZVecSchema::METRIC_IP, 'flat', $vecs);
     echo 'IP/Flat scores: ', scoreLine($c->queryVector((new ZVecVectorQuery('v', $qv))->setTopk(10))), "\n";
     // Explicit 0 and negative radii disable filtering (not just no setter).
     echo 'IP/Flat radius=0: ', runRadius($c, 0.0, $qv), "\n";
@@ -101,20 +103,20 @@ try {
     $c->resetRadiusThreshold('v', $qv);
     $c->close();
 
-    $c = makeCollection($base . '_cosine_flat', ZVecSchema::METRIC_COSINE, false, $vecs);
+    $c = makeCollection($base . '_cosine_flat', ZVecSchema::METRIC_COSINE, 'flat', $vecs);
     echo 'COSINE/Flat scores: ', scoreLine($c->queryVector((new ZVecVectorQuery('v', $qv))->setTopk(10))), "\n";
     echo 'COSINE/Flat radius=0.5: ', runRadius($c, 0.5, $qv), "\n";
     echo 'COSINE/Flat radius=100: ', runRadius($c, 100.0, $qv), "\n";
     $c->resetRadiusThreshold('v', $qv);
     $c->close();
 
-    $c = makeCollection($base . '_mips_flat', ZVecSchema::METRIC_MIPSL2, false, $vecs);
+    $c = makeCollection($base . '_mips_flat', ZVecSchema::METRIC_MIPSL2, 'flat', $vecs);
     echo 'MIPSL2/Flat baseline: ', runRadius($c, null, $qv), "\n";
     echo 'MIPSL2/Flat radius=0.5: ', runRadius($c, 0.5, $qv), "\n";
     $c->resetRadiusThreshold('v', $qv);
     $c->close();
 
-    $c = makeCollection($base . '_ip_hnsw', ZVecSchema::METRIC_IP, true, $vecs);
+    $c = makeCollection($base . '_ip_hnsw', ZVecSchema::METRIC_IP, 'hnsw', $vecs);
     echo 'IP/HNSW baseline: ', runRadius($c, null, $qv), "\n";
     // Explicit 0 and negative radii disable filtering (not just no setter).
     echo 'IP/HNSW radius=0: ', runRadius($c, 0.0, $qv), "\n";
@@ -124,6 +126,15 @@ try {
     echo 'IP/HNSW radius=0.61: ', runRadius($c, 0.61, $qv), "\n";
     echo 'IP/HNSW radius=100: ', runRadius($c, 100.0, $qv), "\n";
     $c->close();
+
+    foreach (['L2' => ZVecSchema::METRIC_L2, 'COSINE' => ZVecSchema::METRIC_COSINE, 'IP' => ZVecSchema::METRIC_IP] as $name => $metric) {
+        $c = makeCollection($base . '_ivf_' . $name, $metric, 'ivf', $vecs);
+        echo "$name/IVF baseline: ", runRadius($c, null, $qv), "\n";
+        foreach ([0.0, 0.5, 1.0, 1.5, 100.0] as $radius) {
+            echo "$name/IVF radius=$radius: ", runRadius($c, $radius, $qv), "\n";
+        }
+        $c->close();
+    }
 
     // L2/HNSW, COSINE/HNSW and MIPSL2/HNSW each live in their own .phpt
     // file; the mixed-metric one-process case is pinned by
@@ -162,4 +173,22 @@ IP/HNSW radius=-0.5: diag,opposite,ortho,same,scaled
 IP/HNSW radius=0.5: diag,same,scaled
 IP/HNSW radius=0.61: same,scaled
 IP/HNSW radius=100: (none)
+L2/IVF baseline: diag,opposite,ortho,same,scaled
+L2/IVF radius=0: diag,opposite,ortho,same,scaled
+L2/IVF radius=0.5: same
+L2/IVF radius=1: diag,same,scaled
+L2/IVF radius=1.5: diag,same,scaled
+L2/IVF radius=100: diag,opposite,ortho,same,scaled
+COSINE/IVF baseline: diag,opposite,ortho,same,scaled
+COSINE/IVF radius=0: diag,opposite,ortho,same,scaled
+COSINE/IVF radius=0.5: diag,same,scaled
+COSINE/IVF radius=1: diag,ortho,same,scaled
+COSINE/IVF radius=1.5: diag,ortho,same,scaled
+COSINE/IVF radius=100: diag,opposite,ortho,same,scaled
+IP/IVF baseline: diag,opposite,ortho,same,scaled
+IP/IVF radius=0: diag,opposite,ortho,same,scaled
+IP/IVF radius=0.5: diag,same,scaled
+IP/IVF radius=1: same,scaled
+IP/IVF radius=1.5: scaled
+IP/IVF radius=100: (none)
 PASS
