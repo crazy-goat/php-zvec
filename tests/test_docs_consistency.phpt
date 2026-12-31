@@ -218,11 +218,11 @@ foreach ($consts as [, $name, $value]) {
 echo $failures === 0 ? "PASS\n" : "FAIL ($failures)\n";
 ?>
 --EXPECT--
-linked versions checked: 31
+linked versions checked: 34
 compare link without a section: none
 linked sections in descending order: yes
-unreleased link: points at v0.9.0
-newest section link spans: v0.7.0...v0.9.0
+unreleased link: points at v0.9.1
+newest section link spans: v0.8.0...v0.9.1
 compare links to another repository: none
 extension version matches the changelog: yes
 conflict markers: none
