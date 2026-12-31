@@ -860,6 +860,11 @@ class ZVec
             throw new ZVecException('Named argument pks: is not supported — use fetch(\'pk1\', \'pk2\') or fetch([\'pk1\', \'pk2\'])');
         }
         if (isset($args[0]) && is_array($args[0])) {
+            foreach ($args as $key => $_) {
+                if (!is_int($key) && $key !== 'outputFields') {
+                    throw new ZVecException(sprintf('Unknown named argument $%s — supported named arguments: outputFields, includeVector', $key));
+                }
+            }
             if (isset($args[1]) && array_key_exists('outputFields', $args)) {
                 throw new ZVecException('outputFields passed both positionally and as a named argument');
             }
