@@ -231,6 +231,7 @@ class ZVecSchema
      */
     public function addVectorFp32(string $name, int $dimension, int $metricType = self::METRIC_IP): self
     {
+        ZVec::checkMetricType($metricType);
         if ($dimension <= 0) {
             throw new ZVecException("Dimension must be a positive integer, got: {$dimension}");
         }
@@ -244,6 +245,7 @@ class ZVecSchema
      */
     public function addVectorFp64(string $name, int $dimension, int $metricType = self::METRIC_IP): self
     {
+        ZVec::checkMetricType($metricType);
         if ($dimension <= 0) {
             throw new ZVecException("Dimension must be a positive integer, got: {$dimension}");
         }
@@ -257,6 +259,7 @@ class ZVecSchema
      */
     public function addSparseVectorFp32(string $name, int $metricType = self::METRIC_IP): self
     {
+        ZVec::checkMetricType($metricType);
         ZVec::checkStatus(self::ffi()->zvec_schema_add_field_sparse_vector_fp32($this->handle, $name, $metricType));
         return $this;
     }
@@ -267,6 +270,7 @@ class ZVecSchema
      */
     public function addVectorInt8(string $name, int $dimension, int $metricType = self::METRIC_IP): self
     {
+        ZVec::checkMetricType($metricType);
         if ($dimension <= 0) {
             throw new ZVecException("Dimension must be a positive integer, got: {$dimension}");
         }
@@ -280,6 +284,7 @@ class ZVecSchema
      */
     public function addVectorFp16(string $name, int $dimension, int $metricType = self::METRIC_IP): self
     {
+        ZVec::checkMetricType($metricType);
         if ($dimension <= 0) {
             throw new ZVecException("Dimension must be a positive integer, got: {$dimension}");
         }
@@ -293,6 +298,7 @@ class ZVecSchema
      */
     public function addVectorInt4(string $name, int $dimension, int $metricType = self::METRIC_IP): self
     {
+        ZVec::checkMetricType($metricType);
         if ($dimension <= 0) {
             throw new ZVecException("Dimension must be a positive integer, got: {$dimension}");
         }
@@ -306,6 +312,7 @@ class ZVecSchema
      */
     public function addVectorInt16(string $name, int $dimension, int $metricType = self::METRIC_IP): self
     {
+        ZVec::checkMetricType($metricType);
         if ($dimension <= 0) {
             throw new ZVecException("Dimension must be a positive integer, got: {$dimension}");
         }
@@ -319,6 +326,7 @@ class ZVecSchema
      */
     public function addVectorBinary32(string $name, int $dimension, int $metricType = self::METRIC_IP): self
     {
+        ZVec::checkMetricType($metricType);
         if ($dimension <= 0) {
             throw new ZVecException("Dimension must be a positive integer, got: {$dimension}");
         }
@@ -332,6 +340,7 @@ class ZVecSchema
      */
     public function addVectorBinary64(string $name, int $dimension, int $metricType = self::METRIC_IP): self
     {
+        ZVec::checkMetricType($metricType);
         if ($dimension <= 0) {
             throw new ZVecException("Dimension must be a positive integer, got: {$dimension}");
         }
@@ -345,6 +354,7 @@ class ZVecSchema
      */
     public function addSparseVectorFp16(string $name, int $metricType = self::METRIC_IP): self
     {
+        ZVec::checkMetricType($metricType);
         ZVec::checkStatus(self::ffi()->zvec_schema_add_field_sparse_vector_fp16($this->handle, $name, $metricType));
         return $this;
     }
