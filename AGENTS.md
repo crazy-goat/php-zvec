@@ -128,7 +128,7 @@ PHP_FFI_ARGS=(-n)
 if ! php -n -r 'exit(extension_loaded("FFI") ? 0 : 1);'; then
     PHP_FFI_ARGS+=(-d extension=ffi)
 fi
-php "${PHP_FFI_ARGS[@]}" run-tests.php tests/
+php run-tests.php "${PHP_FFI_ARGS[@]}" tests/
 ```
 
 > **Note:** The goal is *FFI enabled, legacy `zvec` extension disabled*.
@@ -175,13 +175,13 @@ if ! php -n -r 'exit(extension_loaded("FFI") ? 0 : 1);'; then
 fi
 
 # Run all phpt tests
-php "${PHP_FFI_ARGS[@]}" run-tests.php tests/
+php run-tests.php "${PHP_FFI_ARGS[@]}" tests/
 
 # Run single phpt test
-php "${PHP_FFI_ARGS[@]}" run-tests.php tests/test_error_handling.phpt
+php run-tests.php "${PHP_FFI_ARGS[@]}" tests/test_error_handling.phpt
 
 # Run with verbose output
-php "${PHP_FFI_ARGS[@]}" run-tests.php -v tests/
+php run-tests.php "${PHP_FFI_ARGS[@]}" -v tests/
 ```
 
 The `run-tests.php` script is bundled with this project (from php-src).
@@ -222,7 +222,7 @@ for f in tests/*.php; do php "${PHP_FFI_ARGS[@]}" "$f"; done
 ./build_zvec.sh
 
 # Run all tests (phpt suite)
-php "${PHP_FFI_ARGS[@]}" run-tests.php tests/
+php run-tests.php "${PHP_FFI_ARGS[@]}" tests/
 
 # Run legacy scripts
 for f in tests/*.php; do php "${PHP_FFI_ARGS[@]}" "$f"; done
@@ -254,13 +254,13 @@ Before opening a pull request:
    if ! php -n -r 'exit(extension_loaded("FFI") ? 0 : 1);'; then
        PHP_FFI_ARGS+=(-d extension=ffi)
    fi
-   php "${PHP_FFI_ARGS[@]}" run-tests.php tests/
+   php run-tests.php "${PHP_FFI_ARGS[@]}" tests/
    ```
    Must report `Tests skipped: 0` on Linux x86_64 (or `4` on non-Linux-x86_64 hosts, where the 4 RaBitQ tests skip by design). A larger skip count means FFI was not loaded.
 
 3. **Run all tests**:
    ```bash
-   php "${PHP_FFI_ARGS[@]}" run-tests.php tests/
+   php run-tests.php "${PHP_FFI_ARGS[@]}" tests/
    for f in tests/*.php; do php "${PHP_FFI_ARGS[@]}" "$f"; done   # legacy scripts
    ```
 
@@ -625,7 +625,7 @@ require_once __DIR__ . '/../src/ZVec.php';
 **Current format (.phpt):**
 - Test files use `.phpt` format in `tests/` directory
 - Each test uses `--TEST--`, `--SKIPIF--`, `--FILE--`, `--EXPECT--` sections
-- Run via `php "${PHP_FFI_ARGS[@]}" run-tests.php tests/` (where `PHP_FFI_ARGS` probes `extension_loaded("FFI")` under `-n` and adds `-d extension=ffi` only when needed): `-n` avoids a legacy pre-installed `zvec` extension shadowing the FFI classes — see "Run the integration test suite"
+- Run via `php run-tests.php "${PHP_FFI_ARGS[@]}" tests/` (where `PHP_FFI_ARGS` probes `extension_loaded("FFI")` under `-n` and adds `-d extension=ffi` only when needed): `-n` avoids a legacy pre-installed `zvec` extension shadowing the FFI classes — see "Run the integration test suite"
 - Each test creates unique temp directory with `uniqid()` and cleans up with `try-finally`
 - **Test naming:**
   - `tests/bug_NNNN.php` (zero-padded 4-digit number) - bug reproduction scripts  
