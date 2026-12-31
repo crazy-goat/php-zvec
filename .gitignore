@@ -13,8 +13,8 @@ ffi/build/
 # PHP test runner artifacts (php run-tests.php generates these next to each
 # .phpt; a failed or expected-fail test keeps them for debugging, a passing
 # test removes most of them). The extracted test body uses the
-# .php.tmp-extract suffix since #187, so hand-written tests/<name>.php files
-# are never touched and must stay un-ignored: they are tracked legacy tests.
+# .php.tmp-extract suffix since #187, so a hand-written tests/<name>.php file
+# (for example a test helper) is never touched and must stay un-ignored.
 tests/*.diff
 tests/*.exp
 tests/*.log

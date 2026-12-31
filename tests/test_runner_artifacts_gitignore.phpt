@@ -46,8 +46,8 @@ foreach ($suffixes as $suffix) {
         $failures++;
     }
 }
-// Hand-written legacy tests are tracked .php files (run-tests.php never
-// writes that name since #187), so they must stay visible to git.
+// Hand-written .php files (for example test helpers) must stay visible to
+// git. run-tests.php never writes that name since #187.
 foreach (['php', 'phpt'] as $suffix) {
     $ignored = $isIgnored('tests/example.' . $suffix);
     echo $suffix . ': ' . ($ignored ? 'IGNORED' : 'not ignored') . "\n";
