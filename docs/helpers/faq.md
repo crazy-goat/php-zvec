@@ -25,21 +25,6 @@ use FFI mode.
 
 ---
 
-### `run-tests.php` deletes legacy `tests/*.php` files
-
-**Problem:** `run-tests.php` derives the executable path from the `.phpt`
-basename and unlinks it unconditionally — legacy tracked
-`tests/<name>.php` files sharing a basename with a `.phpt` file get
-deleted.
-
-**Solution:** back them up first, or restore with
-`git checkout -- tests/` after the run. Note the restore also reverts
-local edits — keep fixes re-applied.
-
-**Reference:** issue #187.
-
----
-
 ### Always call `optimize()` before performance testing
 
 **Problem:** after inserting docs, `index_completeness: 0` — queries work
