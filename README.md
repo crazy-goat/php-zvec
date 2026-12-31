@@ -43,7 +43,11 @@ php-zvec provides PHP bindings for the zvec vector database through FFI (Foreign
 
 ### Quick start via Composer (FFI mode, Linux x86_64)
 
+The package is not on Packagist yet, so first add its GitHub repository to your
+project's `composer.json`:
+
 ```bash
+composer config repositories.zvec vcs https://github.com/crazy-goat/php-zvec
 composer require crazy-goat/zvec
 vendor/bin/zvec-install
 ```
