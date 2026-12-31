@@ -491,6 +491,10 @@ class ZVecVectorQuery implements ZVecQueryInterface
     }
 
     /**
+     * Re-check the best candidates with the original vectors.
+     *
+     * Only for quantized indexes: zvec 0.9 rejects the query on other fields.
+     *
      * @return self For method chaining
      * @throws ZVecException
      */

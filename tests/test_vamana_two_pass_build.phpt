@@ -43,12 +43,26 @@ try {
     exec('rm -rf ' . escapeshellarg($p));
 }
 
-[$c, $p] = makeVamana('vamana_tpb_default', false);
+[$c, $p] = makeVamana('vamana_tpb_off', false);
 try {
-    echo 'default schema has two_pass_build:false: '
+    echo 'disabled: schema has two_pass_build:false: '
         . (str_contains($c->schema(), 'two_pass_build:false') ? 'yes' : 'no') . "\n";
 } finally {
     exec('rm -rf ' . escapeshellarg($p));
+}
+
+// Not passed: follow the zvec default, which is true since v0.8.0 (#370).
+$path = __DIR__ . '/../test_dbs/vamana_tpb_default_' . uniqid();
+try {
+    $schema = new ZVecSchema('vamana_tpb_default');
+    $schema->addVectorFp32('v', dimension: 4, metricType: ZVecSchema::METRIC_L2);
+    $c = ZVec::create($path, $schema);
+    $c->createIndex('v', ZVecIndexParams::forVamana(ZVecSchema::METRIC_L2));
+    echo 'default: schema has two_pass_build:true: '
+        . (str_contains($c->schema(), 'two_pass_build:true') ? 'yes' : 'no') . "\n";
+    $c->close();
+} finally {
+    exec('rm -rf ' . escapeshellarg($path));
 }
 
 // The new parameter is last and optional, so the pre-existing positional form
@@ -60,6 +74,7 @@ echo "PASS\n";
 --EXPECT--
 schema has two_pass_build:true: yes
 query: doc1,doc2,doc3
-default schema has two_pass_build:false: yes
+disabled: schema has two_pass_build:false: yes
+default: schema has two_pass_build:true: yes
 positional call ok
 PASS

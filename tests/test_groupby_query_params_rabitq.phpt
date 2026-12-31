@@ -8,9 +8,6 @@ selected" on stderr from a C++ static initialiser. CAPTURE_STDIO STDOUT keeps
 that chatter out of the compared output; it cannot be silenced from PHP.
 --SKIPIF--
 <?php
-if (PHP_OS_FAMILY !== 'Linux' || php_uname('m') !== 'x86_64') {
-    die('skip RaBitQ is supported on Linux x86_64 only');
-}
 if (!extension_loaded('ffi') && !extension_loaded('FFI')) die('skip FFI extension not available');
 ?>
 --FILE--
