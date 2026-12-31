@@ -147,8 +147,8 @@ class ZVecIndexParams
      * Create IVF-RaBitQ index params.
      *
      * An IVF partitioned index storing RaBitQ-quantized vectors. Upstream
-     * supports RaBitQ on Linux x86_64 with AVX2+FMA or AVX-512 only; on any
-     * other platform ZVec::createIndex() fails with NOT_SUPPORTED. The vector
+     * supports RaBitQ on x86_64 with AVX2+FMA or AVX-512 and on ARM64; on any
+     * other CPU ZVec::createIndex() fails with NOT_SUPPORTED. The vector
      * field must be FP32 with dimension 64–4095 and metric L2, IP or COSINE.
      *
      * @param int $metricType One of the METRIC_* constants
@@ -183,10 +183,11 @@ class ZVecIndexParams
      * @param int $metricType One of the METRIC_* constants
      * @param int $quantizeType One of the QUANTIZE_* constants
      * @param bool $twoPassBuild Run a second full-graph Vamana construction
-     *        pass for better graph quality at the cost of build time
+     *        pass for better graph quality at the cost of build time. The
+     *        default follows zvec, which changed it to true in v0.8.0
      * @throws ZVecException On FFI error
      */
-    public static function forVamana(int $metricType, int $maxDegree = 64, int $searchListSize = 100, float $alpha = 1.2, bool $saturateGraph = false, bool $useContiguousMemory = false, bool $useIdMap = false, int $quantizeType = ZVec::QUANTIZE_UNDEFINED, bool $twoPassBuild = false): self
+    public static function forVamana(int $metricType, int $maxDegree = 64, int $searchListSize = 100, float $alpha = 1.2, bool $saturateGraph = false, bool $useContiguousMemory = false, bool $useIdMap = false, int $quantizeType = ZVec::QUANTIZE_UNDEFINED, bool $twoPassBuild = true): self
     {
         ZVec::checkQuantizeType($quantizeType);
         if ($maxDegree <= 0) {
@@ -198,9 +199,7 @@ class ZVecIndexParams
         $ffi = self::ffi();
         $handle = self::createHandle(ZVec::INDEX_TYPE_VAMANA, $metricType);
         ZVec::checkStatus($ffi->zvec_index_params_set_vamana($handle, $maxDegree, $searchListSize, $alpha, $saturateGraph ? 1 : 0, $useContiguousMemory ? 1 : 0, $useIdMap ? 1 : 0, $quantizeType));
-        if ($twoPassBuild) {
-            ZVec::checkStatus($ffi->zvec_index_params_set_vamana_two_pass_build($handle, 1));
-        }
+        ZVec::checkStatus($ffi->zvec_index_params_set_vamana_two_pass_build($handle, $twoPassBuild ? 1 : 0));
         return new self($handle);
     }
 
@@ -214,7 +213,7 @@ class ZVecIndexParams
      * @param int $metricType One of the METRIC_* constants
      * @param int $maxDegree    Maximum out-degree of the graph
      * @param int $listSize     Search list size used at build time
-     * @param int $pqChunkNum   PQ chunks for on-disk compression, 0 disables PQ
+     * @param int $pqChunkNum   PQ chunks for on-disk compression, 0 lets zvec choose
      * @param int $quantizeType Vector quantization type
      *
      * @throws ZVecException On FFI error
