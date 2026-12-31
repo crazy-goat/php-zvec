@@ -9,7 +9,7 @@ extern "C" {
 #include "zend_interfaces.h"
 }
 
-#define PHP_ZVEC_VERSION "0.9.0"
+#define PHP_ZVEC_VERSION "0.9.1"
 #define PHP_ZVEC_EXTNAME "zvec"
 
 extern zend_module_entry zvec_module_entry;
