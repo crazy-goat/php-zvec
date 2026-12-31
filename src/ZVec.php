@@ -1084,8 +1084,8 @@ class ZVec
      * Index type: IVF partitioned index with RaBitQ quantization.
      *
      * Requires FP32 vectors, dimension 64–4095, metric L2/IP/COSINE, and a CPU
-     * with AVX2+FMA or AVX-512. Upstream supports RaBitQ on Linux x86_64 only;
-     * on any other platform createIndex() fails with NOT_SUPPORTED.
+     * with AVX2+FMA or AVX-512. ARM64 works since zvec v0.8.1;
+     * on any other CPU createIndex() fails with NOT_SUPPORTED.
      *
      * Value: 7 — matches zvec::IndexType::IVF_RABITQ
      *
@@ -1996,7 +1996,7 @@ class ZVec
     /**
      * Effective jieba dictionary directory used by the jieba FTS tokenizer.
      *
-     * zvec v0.9.0 embeds the default dictionary. Lookup order is per-field
+     * zvec embeds the default dictionary since v0.8.0. Lookup order is per-field
      * extraParams jieba_dict_dir, then the ZVEC_JIEBA_DICT_DIR environment
      * variable (ZVec::init(jiebaDictDir:) sets it when unset), then the
      * embedded default. Returns the configured directory or "embedded".
