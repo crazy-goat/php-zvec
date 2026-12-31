@@ -53,7 +53,7 @@ in `lib/`: our small FFI adapter (`libzvec_ffi`, from this project's GitHub Rele
 and the official prebuilt zvec SDK library (`libzvec`, from
 [alibaba/zvec releases](https://github.com/alibaba/zvec/releases), pinned SHA-256).
 The version is auto-detected from Composer's `installed.json`. If omitted,
-specify it explicitly: `vendor/bin/zvec-install v0.7.1`.
+specify it explicitly: `vendor/bin/zvec-install v0.7.2`.
 
 Supported platforms (pre-built):
 - **Linux x86_64 / aarch64 (glibc 2.28+)** — `libzvec_ffi-linux-{x86_64,aarch64}.tar.gz`
