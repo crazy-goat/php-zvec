@@ -171,7 +171,7 @@ PHP_METHOD(ZVecRrfReRanker, rerank) {
         double rrf_score = 0.0;
         zval *rank_val;
         ZEND_HASH_FOREACH_VAL(Z_ARRVAL_P(ranks_zv), rank_val) {
-            rrf_score += 1.0 / (rank_constant + Z_LVAL_P(rank_val));
+            rrf_score += 1.0 / static_cast<double>(rank_constant + Z_LVAL_P(rank_val));
         }
         ZEND_HASH_FOREACH_END();
 

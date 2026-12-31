@@ -56,19 +56,25 @@ jobs:
         run: composer install --no-interaction --no-progress
 
       # Pinned: the versions the image ships would change under us without a commit here.
-      - name: Install clang-format, shellcheck and hadolint
+      - name: Install clang-format, clang-tidy, shellcheck and hadolint
         run: |
           set -euo pipefail
           mkdir -p "$HOME/.local/bin"
           PIPX_BIN_DIR="$HOME/.local/bin" pipx install clang-format==23.1.2
+          PIPX_BIN_DIR="$HOME/.local/bin" pipx install clang-tidy==23.1.8
           curl -fsSL https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.xz \
             | tar -xJ --strip-components=1 -C "$HOME/.local/bin" shellcheck-v0.11.0/shellcheck
           curl -fsSL -o "$HOME/.local/bin/hadolint" https://github.com/hadolint/hadolint/releases/download/v2.12.0/hadolint-Linux-x86_64
           chmod +x "$HOME/.local/bin/hadolint"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/clang-format" --version
+          "$HOME/.local/bin/clang-tidy" --version
           "$HOME/.local/bin/shellcheck" --version
           "$HOME/.local/bin/hadolint" --version
+
+      # clang-tidy reads the SDK headers.
+      - name: Fetch the zvec SDK
+        run: ./fetch_zvec_sdk.sh
 
       - name: Lint
         run: bin/lint.sh
@@ -158,18 +164,20 @@ jobs:
         run: composer install --no-interaction --no-progress
 
       # bin/lint.sh runs in the PHP 8.4 extension probe; keep the same tool pins as lint.
-      - name: Install clang-format, shellcheck and hadolint
+      - name: Install clang-format, clang-tidy, shellcheck and hadolint
         if: matrix.probe_skip_lint == '0'
         run: |
           set -euo pipefail
           mkdir -p "$HOME/.local/bin"
           PIPX_BIN_DIR="$HOME/.local/bin" pipx install clang-format==23.1.2
+          PIPX_BIN_DIR="$HOME/.local/bin" pipx install clang-tidy==23.1.8
           curl -fsSL https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.xz \
             | tar -xJ --strip-components=1 -C "$HOME/.local/bin" shellcheck-v0.11.0/shellcheck
           curl -fsSL -o "$HOME/.local/bin/hadolint" https://github.com/hadolint/hadolint/releases/download/v2.12.0/hadolint-Linux-x86_64
           chmod +x "$HOME/.local/bin/hadolint"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/clang-format" --version
+          "$HOME/.local/bin/clang-tidy" --version
           "$HOME/.local/bin/shellcheck" --version
           "$HOME/.local/bin/hadolint" --version
 
