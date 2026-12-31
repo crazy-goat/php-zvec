@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The install steps in the README add the GitHub repository first, because the package is not on Packagist yet
+
 ## [0.8.0] - 2026-12-31
 
 ### Added
