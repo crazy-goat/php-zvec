@@ -1,13 +1,49 @@
 parameters:
-    level: 2
+    level: 8
+    # PHPDoc types are not enforced at runtime. Keep the input checks on public methods.
+    treatPhpDocTypesAsCertain: false
     phpVersion:
         min: 80100
         max: 80500
     paths:
         - src
         - bin/zvec-install
+    # FFI::new() throws on failure and never returns null. FFI\CData also supports [] access.
+    stubFiles:
+        - stubs/FFI.stub
     ignoreErrors:
-        # Every libzvec call goes through FFI's magic __call, and C struct fields are
-        # read through FFI\CData's magic __get/__set; neither can be described to PHPStan.
-        - '#Call to an undefined method FFI::#'
-        - '#Access to an undefined property FFI\\CData::#'
+        # libzvec functions are called through FFI's magic __call. PHPStan cannot know them.
+        -
+            identifier: method.notFound
+            message: '#^Call to an undefined method FFI::#'
+            path: src/*
+        # C struct fields and scalar ->cdata are read through CData's magic __get.
+        -
+            identifier: property.notFound
+            message: '#^Access to an undefined property FFI\\CData::#'
+            path: src/*
+        # __destruct() wipes the key with sodium_memzero(), which leaves null behind.
+        -
+            identifier: assign.propertyType
+            message: '#\$apiKey \(string\) does not accept null#'
+            path: src/embeddings/EmbeddingInterfaces.php
+        # The iterator holds the collection only to keep it alive while iterating.
+        -
+            identifier: property.onlyWritten
+            message: '#ZVecDocIterator::\$collection is never read#'
+            path: src/ZVecDocIterator.php
+        # preg_split() with a constant pattern does not return false.
+        -
+            identifier: argument.type
+            message: '#of function count expects array\|Countable, list<string>\|false given#'
+            path: src/Installer.php
+        # queryById() picks the query method from the vector type tag. PHPStan loses that link.
+        -
+            identifier: argument.type
+            message: '#\$queryVector of method CrazyGoat\\ZVec\\ZVec::queryFp16\(\) expects#'
+            path: src/ZVec.php
+        # The header cleanup regexes are constant, so preg_replace() does not return null here.
+        -
+            identifier: argument.type
+            message: '#of function (preg_replace|trim) expects .*, string\|null given#'
+            path: src/ZVec.php

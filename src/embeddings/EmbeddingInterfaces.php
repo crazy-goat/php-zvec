@@ -95,7 +95,7 @@ abstract class ApiEmbeddingFunction
     /**
      * Control var_dump() output — mask the API key to prevent accidental exposure.
      *
-     * @return array Debug info with masked API key
+     * @return array{apiKey: string, baseUrl: string, timeout: int, proxy: ?string} Debug info with masked API key
      */
     public function __debugInfo(): array
     {
@@ -131,19 +131,24 @@ abstract class ApiEmbeddingFunction
      * Make HTTP POST request to embedding API.
      *
      * @param string $endpoint API endpoint path
-     * @param array $data Request payload
-     * @return array Response data
+     * @param array<string, mixed> $data Request payload
+     * @return array<string, mixed> Response data
      * @throws ZVecException If request fails
      */
     protected function post(string $endpoint, array $data): array
     {
+        $body = json_encode($data);
+        if ($body === false) {
+            throw new ZVecException('Cannot encode request as JSON: ' . json_last_error_msg());
+        }
+
         $url = rtrim($this->baseUrl, '/') . '/' . ltrim($endpoint, '/');
 
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_POST => true,
-            CURLOPT_POSTFIELDS => json_encode($data),
+            CURLOPT_POSTFIELDS => $body,
             CURLOPT_TIMEOUT => $this->timeout,
             CURLOPT_HTTPHEADER => $this->getHeaders(),
             // Explicit SSL verification — never trust silently even if global
@@ -166,7 +171,7 @@ abstract class ApiEmbeddingFunction
             throw new ZVecException("HTTP request failed: $error");
         }
 
-        if ($response === false) {
+        if (!is_string($response)) {
             throw new ZVecException('HTTP request returned false');
         }
 
@@ -187,7 +192,7 @@ abstract class ApiEmbeddingFunction
     /**
      * Get HTTP headers for API requests.
      *
-     * @return array Header strings
+     * @return list<string> Header strings
      */
     abstract protected function getHeaders(): array;
 }

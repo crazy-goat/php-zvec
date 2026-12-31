@@ -82,6 +82,9 @@ class ZVec
             }
 
             $headerContent = file_get_contents($headerPath);
+            if ($headerContent === false) {
+                throw new ZVecException("Cannot read FFI header at {$headerPath}");
+            }
             $headerContent = preg_replace('/#.*$/m', '', $headerContent);
             $headerContent = preg_replace('/\/\/.*$/m', '', $headerContent);
             $headerContent = preg_replace('/\/\*.*?\*\//s', '', $headerContent);
@@ -165,7 +168,10 @@ class ZVec
         return [$arr, $count, $cStrings];
     }
 
-    /** @internal */
+    /**
+     * @internal
+     * @param FFI\CData[] $cStrings
+     */
     public static function freeCStringArray(array $cStrings): void
     {
         foreach ($cStrings as $cStr) {
@@ -870,6 +876,7 @@ class ZVec
      * includeVector: false to omit vector data from the result.
      *
      * @return ZVecDoc[]
+     * @param array<mixed>|string|bool ...$args
      * @throws ZVecException On FFI error or invalid arguments
      */
     public function fetch(array|string|bool ...$args): array
@@ -2273,6 +2280,8 @@ class ZVec
      *     isUsingRefiner: bool,
      *     useFp64: bool
      * }
+     * @param float[] $queryVector
+     * @param string[]|null $outputFields
      */
     private function resolveQueryParams(
         string|ZVecVectorQuery $fieldName,
@@ -2592,7 +2601,7 @@ class ZVec
      * @param string[]|null $outputFields Fields to include in results
      * @param float $radius Range threshold for the metric and index. Values <= 0 disable filtering. See ZVecVectorQuery::setRadius().
      *        Ignored when $fieldName is a ZVecVectorQuery.
-     * @return ZVecDoc[]|ZVecRerankedDoc[] Result documents; when the
+     * @return ($reranker is null ? ZVecDoc[] : ZVecRerankedDoc[]) Result documents; when the
      *        deprecated $reranker parameter is set, ZVecRerankedDoc[]
      *        results from queryWithReranker()
      * @throws ZVecException On FFI error
@@ -2753,7 +2762,7 @@ class ZVec
      * @param float[] $queryVector
      * @param string[]|null $outputFields
      * @param float $radius Range threshold for the metric and index. Values <= 0 disable filtering. See ZVecVectorQuery::setRadius().
-     * @return ZVecDoc[]|ZVecRerankedDoc[] Result documents; when the
+     * @return ($reranker is null ? ZVecDoc[] : ZVecRerankedDoc[]) Result documents; when the
      *        deprecated $reranker parameter is set, ZVecRerankedDoc[]
      *        results from queryWithRerankerFp64()
      * @throws ZVecException On FFI error
@@ -3112,7 +3121,7 @@ class ZVec
                     . 'not a field-keyed map'
                 );
             }
-            $weights = array_values($configured);
+            $weights = $configured;
             if (count($weights) !== count($subQueries)) {
                 throw new ZVecException('Weighted reranker needs exactly one weight per sub-query');
             }
@@ -3225,8 +3234,7 @@ class ZVec
      * approach the Python SDK also uses: fetch the document, read the vector,
      * then run a normal query. Lookup order is fp32, fp64, fp16, int8.
      *
-     * @return array{0: array, 1: string} [vector, type] where type is
-     *         'fp32'|'fp64'|'fp16'|'int8'
+     * @return array{float[]|int[], 'fp32'|'fp64'|'fp16'|'int8'} [vector, type]
      * @throws ZVecException When the document or the vector field is missing
      */
     private function fetchQueryVector(string $fieldName, string $docId): array

@@ -1,0 +1,22 @@
+<?php
+
+namespace {
+    class FFI
+    {
+        /**
+         * @return \FFI\CData
+         */
+        public function new(string|\FFI\CType $type, bool $owned = true, bool $persistent = false): ?\FFI\CData
+        {
+        }
+    }
+}
+
+namespace FFI {
+    /**
+     * @implements \ArrayAccess<int, mixed>
+     */
+    class CData implements \ArrayAccess
+    {
+    }
+}

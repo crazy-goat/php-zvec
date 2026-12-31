@@ -163,6 +163,9 @@ class Installer
     public static function verifyChecksum(string $filePath, string $expectedHash): void
     {
         $actualHash = hash_file('sha256', $filePath);
+        if ($actualHash === false) {
+            throw new RuntimeException("Cannot read file for checksum: " . basename($filePath));
+        }
         if (!hash_equals($expectedHash, $actualHash)) {
             throw new RuntimeException(
                 "Checksum mismatch for " . basename($filePath) . ". " .
@@ -252,7 +255,11 @@ class Installer
         if (!file_exists($path)) {
             return null;
         }
-        $data = json_decode(file_get_contents($path), true);
+        $json = file_get_contents($path);
+        if ($json === false) {
+            return null;
+        }
+        $data = json_decode($json, true);
         if (!is_array($data)) {
             return null;
         }

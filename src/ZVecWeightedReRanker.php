@@ -27,11 +27,12 @@ class ZVecWeightedReRanker implements ZVecReRanker
 {
     private int $topn;
     private int $metricType;
+    /** @var array<int|string, float> */
     private array $weights;
 
     /**
-     * @param array<string, float> $weights Field weights keyed by vector
-     *        field name; must not be empty
+     * @param array<int|string, float> $weights Field weights keyed by vector
+     *        field name (a list for multiQuery()); must not be empty
      * @throws ZVecException When $weights is empty
      */
     public function __construct(array $weights, int $topn = 10, int $metricType = ZVecSchema::METRIC_IP)
@@ -73,7 +74,8 @@ class ZVecWeightedReRanker implements ZVecReRanker
     }
 
     /**
-     * @return array<string, float> Field weights keyed by vector field name
+     * @return array<int|string, float> Field weights: keyed by vector field name,
+     *         or a list for positional use in multiQuery()
      */
     public function getWeights(): array
     {
@@ -81,8 +83,8 @@ class ZVecWeightedReRanker implements ZVecReRanker
     }
 
     /**
-     * @param array<string, float> $weights Field weights keyed by vector
-     *        field name; must not be empty
+     * @param array<int|string, float> $weights Field weights keyed by vector
+     *        field name (a list for multiQuery()); must not be empty
      * @return self For method chaining
      * @throws ZVecException When $weights is empty
      */

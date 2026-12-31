@@ -289,7 +289,7 @@ bin/lint.sh --fix    # rector + php-cs-fixer + clang-format first, then the chec
 ```
 
 Steps: PHP-CS-Fixer (`--dry-run`, PSR-12, config `.php-cs-fixer.dist.php`), PHPStan
-(`phpstan.neon`, level 2 on `src/`; raise it in small follow-ups, never lower it),
+(`phpstan.neon`, level 8 on `src/` and `bin/zvec-install`, FFI types in `stubs/FFI.stub`; never lower the level),
 Rector (`--dry-run`, `rector.php`), clang-format (`--dry-run --Werror` on `ffi/` and
 `php-ext/`, style in `.clang-format`), the FFI header signature guard
 (`.github/scripts/check-ffi-headers.php` plus its `--self-test`), shellcheck on
