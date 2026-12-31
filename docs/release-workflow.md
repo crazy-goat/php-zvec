@@ -92,7 +92,7 @@ gh release view vX.Y.Z
 gh release view vX.Y.Z --json assets --jq '.assets[].name'
 ```
 
-Expect six `libzvec_ffi-*` / `zvec-php*` archives plus `checksums.sha256`.
+Expect five `libzvec_ffi-*` / `zvec-php*` archives plus `checksums.sha256`.
 
 ## 6. Close the milestone
 
