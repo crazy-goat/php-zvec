@@ -69,8 +69,10 @@ try {
     $case('fetch(doc1, [name], doc2)', fn() => $c->fetch('doc1', ['name'], 'doc2'));
     $case('fetch(doc1, [name], outputFields: [id])', fn() => $c->fetch('doc1', ['name'], outputFields: ['id']));
 
-    // unknown named argument in variadic form
+    // unknown named argument in variadic and array-first forms
     $case('fetch(doc1, foo: bar)', fn() => $c->fetch('doc1', foo: 'bar'));
+    $case('fetch([doc1], foo: bar)', fn() => $c->fetch(['doc1'], foo: 'bar'));
+    $case('fetch([doc1], [name], foo: bar)', fn() => $c->fetch(['doc1'], ['name'], foo: 'bar'));
 
     // outputFields must still be validated as an array of non-empty strings
     $case('fetch([doc1], name)', fn() => $c->fetch(['doc1'], 'name'));
@@ -152,6 +154,10 @@ fetch(doc1, [name], outputFields: [id]): ZVecException (both-positional-and-name
 fetch(doc1, [name], outputFields: [id]): no PHP warning
 fetch(doc1, foo: bar): ZVecException (unknown named arg)
 fetch(doc1, foo: bar): no PHP warning
+fetch([doc1], foo: bar): ZVecException (unknown named arg)
+fetch([doc1], foo: bar): no PHP warning
+fetch([doc1], [name], foo: bar): ZVecException (unknown named arg)
+fetch([doc1], [name], foo: bar): no PHP warning
 fetch([doc1], name): ZVecException (other: outputFields must be an array of non-empty strings)
 fetch([doc1], name): no PHP warning
 valid forms OK
