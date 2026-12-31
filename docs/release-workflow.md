@@ -96,7 +96,7 @@ Make sure the next milestone `vX.Y.(Z+1)` (or the next minor) exists.
 
 ## 7. After the release
 
-- Check that install instructions work with the new version: `composer require crazy-goat/zvec`
+- Check in an empty project that the install commands from the README work with the new version
   followed by `vendor/bin/zvec-install` downloads the new FFI asset.
 - If something is wrong, do not move the tag. Fix forward with a patch release.
 
