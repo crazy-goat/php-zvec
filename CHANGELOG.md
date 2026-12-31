@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The checksum step of the release workflow no longer triggers shellcheck SC2012 and SC2035; `checksums.sha256` keeps its format (#305)
+- All tests are `.phpt` files; the 52 standalone PHP scripts in `tests/` were removed after their checks moved to `.phpt` (#255)
 - `ZVec::init()` documents `$jiebaDictDir` and `$ftsBruteForceByKeysRatio` (#261)
 - The radius documentation and tests cover IVF fields, which follow the same rules as Flat and HNSW (#374)
 - CMake warns when a Linux build, for example one with an old `CMakeCache.txt`, does not link libstdc++ statically (#298)

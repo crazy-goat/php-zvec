@@ -184,22 +184,8 @@ php run-tests.php "${PHP_FFI_ARGS[@]}" -v tests/
 The `run-tests.php` script is bundled with this project (from php-src).
 It parses `.phpt` files and executes the PHP code within `--FILE--` sections.
 
-### Run legacy PHP test scripts
-
-Legacy scripts need the same flags as the suite, so they exercise the FFI
-bindings rather than a pre-installed `zvec` extension (#188):
-
-```bash
-# Run a single test
-php "${PHP_FFI_ARGS[@]}" tests/test_error_handling.php
-
-# Run all tests (old format)
-for f in tests/*.php; do php "${PHP_FFI_ARGS[@]}" "$f"; done
-```
-
 > **Note:** `run-tests.php` extracts each `.phpt` body to
-> `tests/<name>.php.tmp-extract`, so running the suite never touches the
-> hand-written `tests/<name>.php` files (#187).
+> `tests/<name>.php.tmp-extract` (#187).
 
 > **Note:** A failed or expected-fail test keeps its debug artifacts next to
 > the `.phpt` (`.diff`, `.exp`, `.log`, `.out`, `.sh`, `.stdin`,
@@ -208,22 +194,8 @@ for f in tests/*.php; do php "${PHP_FFI_ARGS[@]}" "$f"; done
 > `git status` stays clean, but they accumulate on disk. Remove them when
 > you no longer need them with `git clean -ndX tests/` (dry run) and then
 > `git clean -fdX tests/`. Never use `git add -A` to clean up `tests/`: it
-> commits any new untracked file, and hand-written `tests/*.php` files are
-> deliberately not git-ignored. `tests/test_runner_artifacts_gitignore.phpt`
+> commits any new untracked file. `tests/test_runner_artifacts_gitignore.phpt`
 > pins the suffix list (#194).
-
-### Run all tests (both formats)
-
-```bash
-# Build first if needed
-./build_zvec.sh
-
-# Run all tests (phpt suite); PHP_FFI_ARGS comes from the probe above
-php run-tests.php "${PHP_FFI_ARGS[@]}" tests/
-
-# Run legacy scripts
-for f in tests/*.php; do php "${PHP_FFI_ARGS[@]}" "$f"; done
-```
 
 ## Testing Requirements
 
@@ -255,26 +227,20 @@ Before opening a pull request:
    ```
    Must report `Tests skipped: 0`. A larger skip count means FFI was not loaded.
 
-3. **Run all tests**:
-   ```bash
-   php run-tests.php "${PHP_FFI_ARGS[@]}" tests/
-   for f in tests/*.php; do php "${PHP_FFI_ARGS[@]}" "$f"; done   # legacy scripts
-   ```
-
-4. **Check cross-boundary new/delete (Linux, valgrind):**
+3. **Check cross-boundary new/delete (Linux, valgrind):**
    ```bash
    .github/scripts/check-valgrind-mismatch.sh
    ```
    Must print no `Mismatched free` reports (#228). CI runs it on glibc builds;
    macOS has no valgrind.
 
-5. **Verify test databases cleaned up:**
+4. **Verify test databases cleaned up:**
    ```bash
    ls test_dbs/
    # Should be empty (except .gitignore)
    ```
 
-6. **Verify no runner artifacts show as untracked:**
+5. **Verify no runner artifacts show as untracked:**
    ```bash
    git status --porcelain
    ```
@@ -583,31 +549,17 @@ $collection->alterColumn('value', newDataType: ZVec::TYPE_FLOAT, nullable: true)
 - Unexpected behavior, segfaults, or API inconsistencies
 
 **Bug test naming:**
-- Use sequential numbering: `bug_0001.php`, `bug_0002.php`, etc.
+- Use sequential numbering: `bug_0001.phpt`, `bug_0002.phpt`, etc.
 - Zero-padded 4 digits
 - Place in `tests/` directory
 
 **Bug test format:**
-```php
-<?php
-/**
- * Bug reproduction: [Brief description]
- * 
- * Expected: [What should happen]
- * Actual: [What actually happens]
- * 
- * Status: [Known limitation / Fixed / In progress]
- * Location: [Which file/component is affected]
- */
-
-require_once __DIR__ . '/../src/ZVec.php';
-// ... test code ...
-// If bug causes crash, comment out and document
-```
+- A `.phpt` file like every other test; `--TEST--` starts with `Bug NNNN:` and names the wrong behavior
+- The test must fail without the fix
 
 **Examples:**
-- `bug_0003.php` - segfault after `destroy()`
-- `bug_0004.php` - `max_doc_count_per_segment` minimum threshold
+- `bug_0003.phpt` - segfault after `destroy()`
+- `bug_0004.phpt` - `max_doc_count_per_segment` minimum threshold
 
 ### Comments
 
@@ -632,22 +584,8 @@ require_once __DIR__ . '/../src/ZVec.php';
 - Run via `php run-tests.php "${PHP_FFI_ARGS[@]}" tests/` (where `PHP_FFI_ARGS` probes `extension_loaded("FFI")` under `-n` and adds `-d extension=ffi` only when needed): `-n` avoids a legacy pre-installed `zvec` extension shadowing the FFI classes — see "Run the integration test suite"
 - Each test creates unique temp directory with `uniqid()` and cleans up with `try-finally`
 - **Test naming:**
-  - `tests/bug_NNNN.php` (zero-padded 4-digit number) - bug reproduction scripts  
+  - `tests/bug_NNNN.phpt` (zero-padded issue number) - bug reproduction tests
   - `tests/test_*.phpt` - feature/functionality tests (e.g., `test_alter_column.phpt`)
-
-**A `.phpt` and a hand-written `.php` may share a base name.** Both are valid
-tests. `run-tests.php` extracts each `.phpt` body to
-`tests/<name>.php.tmp-extract` (never `tests/<name>.php`) precisely so the
-hand-written file cannot be clobbered or deleted — see issue #187. Do not
-"clean up" `tests/*.php.tmp-extract` with `git add -A`; they are gitignored.
-Beware of `git add -A` in general here: the directory holds both tracked tests
-and runner output.
-
-**Legacy format (being migrated):**
-- Old tests use standalone PHP scripts with `PASS:/FAIL:` output
-- Each test creates its own temp directory and cleans up with `exec("rm -rf ...")`
-- Exit with code 1 on any failure
-- Will be migrated to `.phpt` format (task #24)
 
 ### Platform Notes
 
