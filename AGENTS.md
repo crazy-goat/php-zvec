@@ -98,14 +98,14 @@ Never call `zvec::GlobalConfig::Instance()` (or any other
 `ailego::Singleton<T>::Instance()`) inline from our code. libzvec exports the
 singleton object but keeps its init guard local, so an inline instantiation
 in our module constructs a second copy and double-destroys it at exit (heap
-corruption, SIGABRT). Resolve the instance inside libzvec instead (see
-`global_config_ptr()` in `ffi/zvec_ffi.cc`). On v0.9.0 macOS `dlsym`
-resolves the exported `Instance()`; Linux v0.9.0 hides `Instance()` and
-exports only the singleton object, so the adapter locates the local init
-guard in libzvec.so's ELF `.symtab` and runs the guard sequence with
-placement new. The official C API (`zvec_initialize()`) is in a separate
-self-contained `libzvec_c_api.so` with its own copy of `GlobalConfig`; it
-cannot configure `libzvec.so`.
+corruption, SIGABRT). Use `zvec_php::global_config()` from
+`ffi/zvec_global_config.h`, shared by the adapter and `php-ext/`. With the
+v0.9.0 SDK macOS and Linux aarch64 export `Instance()`, so `dlsym` finds it.
+Linux x86_64 hides it and exports only the object, so the header finds the
+local init guard in libzvec.so's ELF `.symtab` and runs the guard sequence.
+This needs an unstripped `libzvec.so`; with a stripped one `init()` fails with
+an error. The official C API (`zvec_initialize()`) is in a separate
+`libzvec_c_api.so` with its own `GlobalConfig` and cannot configure `libzvec.so`.
 
 Linux builds embed libstdc++ by default (`-DZVEC_FFI_STATIC_LIBSTDCXX=ON`);
 keep `-Wl,--exclude-libs,ALL` in `ffi/CMakeLists.txt`. Without it the embedded
@@ -291,7 +291,9 @@ bin/lint.sh --fix    # rector + php-cs-fixer + clang-format first, then the chec
 Steps: PHP-CS-Fixer (`--dry-run`, PSR-12, config `.php-cs-fixer.dist.php`), PHPStan
 (`phpstan.neon`, level 8 on `src/` and `bin/zvec-install`, FFI types in `stubs/FFI.stub`; never lower the level),
 Rector (`--dry-run`, `rector.php`), clang-format (`--dry-run --Werror` on `ffi/` and
-`php-ext/`, style in `.clang-format`), the FFI header signature guard
+`php-ext/`, style in `.clang-format`), clang-tidy on both (`.clang-tidy`,
+`php-ext/.clang-tidy`; needs `./fetch_zvec_sdk.sh` and `php-config`, skipped with a warning
+outside CI when they are missing; suppress a finding only with `NOLINT(<check>)` and a reason), the FFI header signature guard
 (`.github/scripts/check-ffi-headers.php` plus its `--self-test`), shellcheck on
 every tracked shell script and hadolint on Dockerfiles (none today). A missing tool is a failure. Needs
 `composer install`, `clang-format` 23 (CI pins `clang-format==23.1.2`), `shellcheck` and

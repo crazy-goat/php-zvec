@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run all static analysis, linters and formatter checks. --fix applies fixes first.
-# Needs composer dependencies (composer install), clang-format, shellcheck and hadolint.
+# Needs composer dependencies (composer install), clang-format, clang-tidy, shellcheck and hadolint.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
@@ -188,6 +188,26 @@ step "php-cs-fixer" php_cs_fixer
 step "phpstan" php_analysis vendor/bin/phpstan analyse --no-progress
 step "rector" php_analysis vendor/bin/rector process --dry-run --no-progress-bar
 step "clang-format" bash -c "$(declare -f cpp_sources); cpp_sources | xargs -0 -r clang-format --dry-run --Werror"
+# clang-tidy needs the SDK headers (./fetch_zvec_sdk.sh) and the PHP headers. A machine
+# without them gets a warning, CI fails.
+clang_tidy() {
+    local missing="" includes jobs code=0
+    command -v clang-tidy >/dev/null || missing="clang-tidy"
+    command -v php-config >/dev/null || missing="$missing php-config"
+    [ -d sdk/include/zvec ] || missing="$missing sdk/include"
+    if [ -n "$missing" ]; then
+        echo "WARNING: clang-tidy skipped, missing: $missing" >&2
+        [ -z "${CI:-}" ]
+        return
+    fi
+    jobs="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)"
+    read -r -a includes <<<"$(php-config --includes)"
+    git ls-files -z 'ffi/*.cc' 'php-ext/*.cc' | xargs -0 -P "$jobs" -I{} clang-tidy --quiet {} -- \
+        -x c++ -std=c++17 -DCOMPILE_DL_ZVEC -Isdk/include -Iphp-ext "${includes[@]}" || code=$?
+    return "$code"
+}
+
+step "clang-tidy" clang_tidy
 step "ffi-headers" php_analysis .github/scripts/check-ffi-headers.php
 step "ffi-headers-self-test" php_analysis .github/scripts/check-ffi-headers.php --self-test
 step "shellcheck" bash -c "$(declare -f shell_scripts); shell_scripts | xargs -0 -r shellcheck"

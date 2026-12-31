@@ -1,0 +1,12 @@
+# Used by bin/lint.sh. php-ext/.clang-tidy turns off a few more checks.
+# - easily-swappable-parameters: the C API has many neighbouring int parameters by design
+# - UninitializedObject: reports std::optional members inside the zvec SDK headers
+Checks: >
+  -*,
+  bugprone-*,
+  clang-analyzer-*,
+  performance-*,
+  -bugprone-easily-swappable-parameters,
+  -clang-analyzer-optin.cplusplus.UninitializedObject
+WarningsAsErrors: '*'
+HeaderFilterRegex: '(ffi|php-ext)/[^/]*\.h$'

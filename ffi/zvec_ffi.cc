@@ -1,4 +1,5 @@
 #include "zvec_ffi.h"
+#include "zvec_global_config.h"
 
 #include <array>
 #include <algorithm>
@@ -258,149 +259,7 @@ static zvec_status_t check_quantize_type(uint32_t v) {
 
 // Track initialization state for isInitialized/shutdown
 #include <atomic>
-#include <cstdio>
-#include <dlfcn.h>
-#include <new>
-#ifdef __linux__
-#include <elf.h>
-extern "C" int __cxa_guard_acquire(long long *guard);
-extern "C" void __cxa_guard_release(long long *guard);
-#endif
 static std::atomic<int> g_ffi_initialized{0};
-
-// GlobalConfig::Instance() (from zvec/db/config.h) is an inline function-local
-// static (Meyers singleton) defined via ailego::Singleton<GlobalConfig> and
-// already instantiated inside libzvec itself. If we let the compiler
-// instantiate that same inline template here, this shared library ends up
-// with its OWN copy of the function, its OWN local initialization guard
-// variable, but shares the GNU_UNIQUE-deduplicated static object with
-// libzvec's copy (GNU_UNIQUE symbols are merged process-wide by the
-// dynamic linker, but the per-TU guard variable that decides whether to
-// *construct* it is not). Result: the object's constructor runs twice (once
-// per guard) -- so a config value set via our copy (e.g. query_thread_count)
-// gets silently reset to the default by libzvec's copy running its own
-// first-time construction after ours -- and its destructor also runs twice
-// at process exit, corrupting the heap ("free(): chunks in smallbin
-// corrupted", SIGABRT). Verified with valgrind. To guarantee there is
-// exactly one instantiation process-wide, we never write
-// `GlobalConfig::Instance()` anywhere in this file.
-//
-// v0.9.0 macOS still exports the Instance() function, so dlsym resolves it.
-// v0.9.0 Linux hides that inline function (it is not in .dynsym) and exports
-// only the GNU_UNIQUE singleton object plus a local init-guard variable in
-// the ELF .symtab. The official C API (zvec_initialize() + config_data_*) is
-// in a separate self-contained libzvec_c_api.so with its own hidden copy of
-// zvec/GlobalConfig, so it cannot configure the GlobalConfig used by
-// libzvec.so. On Linux we instead locate the guard in libzvec.so's .symtab
-// and run the same Itanium guard sequence as the inline Instance() on first
-// use: placement-new the singleton object into its exported storage and mark
-// the guard done. Later libzvec calls to the inline Instance() see the guard
-// and reuse the existing object.
-#ifdef __linux__
-static void *find_elf_symbol(void *anchor, const char *wanted) {
-    Dl_info info;
-    if (!anchor || !dladdr(anchor, &info) || !info.dli_fbase || !info.dli_fname) {
-        return nullptr;
-    }
-    FILE *file = fopen(info.dli_fname, "rb");
-    if (!file) {
-        return nullptr;
-    }
-    Elf64_Ehdr ehdr;
-    bool valid = fread(&ehdr, sizeof(ehdr), 1, file) == 1 &&
-                 memcmp(ehdr.e_ident, ELFMAG, SELFMAG) == 0 &&
-                 ehdr.e_ident[EI_CLASS] == ELFCLASS64 && ehdr.e_shnum > 0 && ehdr.e_shoff != 0;
-    if (!valid) {
-        fclose(file);
-        return nullptr;
-    }
-    std::vector<Elf64_Shdr> sections(ehdr.e_shnum);
-    if (fseek(file, static_cast<long>(ehdr.e_shoff), SEEK_SET) != 0 ||
-        fread(sections.data(), sizeof(Elf64_Shdr), sections.size(), file) != sections.size()) {
-        fclose(file);
-        return nullptr;
-    }
-    void *result = nullptr;
-    const size_t wanted_len = strlen(wanted);
-    for (const auto &section : sections) {
-        if (section.sh_type != SHT_SYMTAB || section.sh_link >= sections.size() ||
-            section.sh_entsize != sizeof(Elf64_Sym) || section.sh_size == 0) {
-            continue;
-        }
-        const Elf64_Shdr &strtab = sections[section.sh_link];
-        std::vector<char> names(strtab.sh_size);
-        if (fseek(file, static_cast<long>(strtab.sh_offset), SEEK_SET) != 0 ||
-            fread(names.data(), 1, names.size(), file) != names.size()) {
-            continue;
-        }
-        std::vector<Elf64_Sym> symbols(section.sh_size / sizeof(Elf64_Sym));
-        if (fseek(file, static_cast<long>(section.sh_offset), SEEK_SET) != 0 ||
-            fread(symbols.data(), sizeof(Elf64_Sym), symbols.size(), file) != symbols.size()) {
-            continue;
-        }
-        for (const auto &symbol : symbols) {
-            if (symbol.st_shndx == SHN_UNDEF || symbol.st_value == 0 ||
-                symbol.st_name >= names.size() || wanted_len >= names.size() - symbol.st_name ||
-                memcmp(names.data() + symbol.st_name, wanted, wanted_len) != 0 ||
-                names[static_cast<size_t>(symbol.st_name) + wanted_len] != '\0') {
-                continue;
-            }
-            result = static_cast<char *>(info.dli_fbase) + symbol.st_value;
-            break;
-        }
-        if (result) {
-            break;
-        }
-    }
-    fclose(file);
-    return result;
-}
-
-static GlobalConfig *g_linux_global_config = nullptr;
-
-static void destroy_linux_global_config() {
-    if (g_linux_global_config) {
-        g_linux_global_config->~GlobalConfig();
-        g_linux_global_config = nullptr;
-    }
-}
-
-static GlobalConfig *linux_global_config_ptr() {
-    static GlobalConfig *instance = []() -> GlobalConfig * {
-        static const char kObjectSymbol[] =
-            "_ZZN4zvec6ailego9SingletonINS_12GlobalConfigEE8InstanceEvE3obj";
-        static const char kGuardSymbol[] =
-            "_ZGVZN4zvec6ailego9SingletonINS_12GlobalConfigEE8InstanceEvE3obj";
-        void *object = dlsym(RTLD_DEFAULT, kObjectSymbol);
-        void *guard_memory = find_elf_symbol(object, kGuardSymbol);
-        if (!guard_memory) {
-            return nullptr;
-        }
-        auto *guard = static_cast<long long *>(guard_memory);
-        if (__cxa_guard_acquire(guard)) {
-            g_linux_global_config = ::new (object) GlobalConfig();
-            std::atexit(destroy_linux_global_config);
-            __cxa_guard_release(guard);
-        }
-        return static_cast<GlobalConfig *>(object);
-    }();
-    return instance;
-}
-#endif
-
-static GlobalConfig *global_config_ptr() {
-    using Fn = GlobalConfig &(*)();
-    static Fn fn = reinterpret_cast<Fn>(
-        dlsym(RTLD_DEFAULT, "_ZN4zvec6ailego9SingletonINS_12GlobalConfigEE8InstanceEv"));
-    if (fn) {
-        return &fn();
-    }
-#ifdef __linux__
-    return linux_global_config_ptr();
-#else
-    return nullptr;
-#endif
-}
 
 // zvec v0.8.0 removed the process-wide jieba dictionary setting from
 // GlobalConfig; v0.9.0 embeds the default dictionary and reads
@@ -462,7 +321,7 @@ zvec_status_t zvec_init(int log_type, int log_level, const char *log_dir, const 
     if (memory_limit_mb > 0)
         config.memory_limit_bytes = memory_limit_mb * 1024ULL * 1024ULL;
 
-    auto *gc = global_config_ptr();
+    auto *gc = zvec_php::global_config();
     if (!gc) {
         zvec_status_t st = {8, "internal: libzvec GlobalConfig::Instance symbol not found"};
         SET_FFI_ERROR(st);
@@ -563,12 +422,12 @@ void zvec_config_data_set_jieba_dict_dir(zvec_config_data_t config, const char *
 }
 
 float zvec_global_config_get_fts_brute_force_by_keys_ratio(void) {
-    auto *gc = global_config_ptr();
+    auto *gc = zvec_php::global_config();
     return gc ? gc->fts_brute_force_by_keys_ratio() : 0.0f;
 }
 
 zvec_status_t zvec_global_config_get_jieba_dict_dir(char *buf, size_t buf_size) {
-    auto *gc = global_config_ptr();
+    auto *gc = zvec_php::global_config();
     if (!gc) {
         zvec_status_t st = {8, "internal: libzvec GlobalConfig::Instance symbol not found"};
         SET_FFI_ERROR(st);
@@ -585,7 +444,7 @@ zvec_status_t zvec_global_config_get_jieba_dict_dir(char *buf, size_t buf_size) 
 }
 
 zvec_status_t zvec_ffi_initialize(zvec_config_data_t config) {
-    auto *gc = global_config_ptr();
+    auto *gc = zvec_php::global_config();
     if (!gc) {
         zvec_status_t st = {8, "internal: libzvec GlobalConfig::Instance symbol not found"};
         SET_FFI_ERROR(st);
@@ -2509,6 +2368,7 @@ int zvec_doc_get_vector_fp16(zvec_doc_t doc, const char *field, const uint16_t *
 // Separate buffers for each sparse vector get call to avoid data mixing
 // Use a circular buffer approach with 256 slots to handle multiple concurrent calls
 static thread_local std::array<std::pair<std::vector<uint32_t>, std::vector<float>>, 256>
+    // NOLINTNEXTLINE(bugprone-throwing-static-initialization): empty vectors do not allocate
     g_sparse_buffers;
 static thread_local size_t g_sparse_buffer_idx = 0;
 
@@ -2597,6 +2457,7 @@ int zvec_doc_get_vector_int4(zvec_doc_t doc, const char *field, const int8_t **o
 // Sparse FP16: indices rotate through these 256 slots; values use the
 // single non-rotating g_tmp_fp16_vals buffer in the getter below.
 static thread_local std::array<std::pair<std::vector<uint32_t>, std::vector<ailego::Float16>>, 256>
+    // NOLINTNEXTLINE(bugprone-throwing-static-initialization): empty vectors do not allocate
     g_sparse_fp16_buffers;
 static thread_local size_t g_sparse_fp16_buffer_idx = 0;
 
@@ -2976,10 +2837,15 @@ zvec_status_t zvec_collection_update(zvec_collection_t coll, zvec_doc_t *docs, i
 
 // Shared helper: doc preparation, operation dispatch, and result building.
 // Each batch wrapper passes a lambda that calls the correct Collection method.
-static zvec_status_t
-collection_batch_op(zvec_collection_t coll, zvec_doc_t *docs, int count,
-                    zvec_batch_result_t *result,
-                    std::function<Result<WriteResults>(Collection *, std::vector<Doc> &)> op) {
+static char *copy_c_string(const std::string &value) {
+    auto *copy = new char[value.size() + 1];
+    memcpy(copy, value.c_str(), value.size() + 1);
+    return copy;
+}
+
+static zvec_status_t collection_batch_op(
+    zvec_collection_t coll, zvec_doc_t *docs, int count, zvec_batch_result_t *result,
+    const std::function<Result<WriteResults>(Collection *, std::vector<Doc> &)> &op) {
     if (!coll) {
         zvec_status_t st = {1, "null handle"};
         SET_FFI_ERROR(st);
@@ -3016,12 +2882,9 @@ collection_batch_op(zvec_collection_t coll, zvec_doc_t *docs, int count,
         if (statuses[i].ok()) {
             result->messages[i] = nullptr;
         } else {
-            std::string msg = statuses[i].message();
-            result->messages[i] = new char[msg.length() + 1];
-            strcpy(result->messages[i], msg.c_str());
+            result->messages[i] = copy_c_string(statuses[i].message());
         }
-        result->doc_pks[i] = new char[pk_vec[i].length() + 1];
-        strcpy(result->doc_pks[i], pk_vec[i].c_str());
+        result->doc_pks[i] = copy_c_string(pk_vec[i]);
     }
 
     return ok_status();
@@ -3796,22 +3659,18 @@ zvec_status_t zvec_collection_fetch(zvec_collection_t coll, const char **pks, in
     if (schema_res.has_value()) {
         normalize_nullable_fields_for_fetch(schema_res.value(), doc_map);
     }
-    int found = 0;
-    for (auto &[k, v] : doc_map) {
-        if (v)
-            found++;
-    }
-    result->count = found;
-    if (found > 0) {
-        result->docs = new zvec_doc_t[found];
-        int idx = 0;
-        for (auto &[k, v] : doc_map) {
-            if (v) {
-                result->docs[idx++] = static_cast<zvec_doc_t>(new Doc(*v));
-            }
+    std::vector<zvec_doc_t> found;
+    found.reserve(doc_map.size());
+    for (const auto &[pk, doc] : doc_map) {
+        if (doc) {
+            found.push_back(static_cast<zvec_doc_t>(new Doc(*doc)));
         }
-    } else {
-        result->docs = nullptr;
+    }
+    result->count = static_cast<int>(found.size());
+    result->docs = nullptr;
+    if (!found.empty()) {
+        result->docs = new zvec_doc_t[found.size()];
+        std::copy(found.begin(), found.end(), result->docs);
     }
     return ok_status();
 }
@@ -3892,14 +3751,16 @@ zvec_status_t zvec_collection_create_iterator(zvec_collection_t coll, int has_ou
     auto schema_res = owner->schema();
     if (schema_res.has_value()) {
         for (const auto &field : schema_res.value().fields()) {
-            if (field && field->nullable()) {
-                if (!has_output_fields) {
-                    nullable_fields.push_back(field->name());
-                } else if (opts.output_fields_ &&
-                           std::find(opts.output_fields_->begin(), opts.output_fields_->end(),
-                                     field->name()) != opts.output_fields_->end()) {
-                    nullable_fields.push_back(field->name());
-                }
+            if (!field || !field->nullable()) {
+                continue;
+            }
+            const bool requested =
+                !has_output_fields ||
+                (opts.output_fields_ &&
+                 std::find(opts.output_fields_->begin(), opts.output_fields_->end(),
+                           field->name()) != opts.output_fields_->end());
+            if (requested) {
+                nullable_fields.push_back(field->name());
             }
         }
     }
@@ -4311,6 +4172,8 @@ static zvec_status_t validate_query_param_type(Collection *c, const char *field_
         case 7:
             expected_index_type = IndexType::IVF_RABITQ;
             break;
+        default:
+            break; // No index check for the other types.
     }
 
     if (expected_index_type != IndexType::UNDEFINED && actual_index_type != IndexType::UNDEFINED &&
