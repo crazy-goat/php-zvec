@@ -297,7 +297,7 @@ float zvec_global_config_get_fts_brute_force_by_keys_ratio(void);
  * @brief Copy the effective jieba dictionary directory into a caller buffer.
  *
  * Returns the ZVEC_JIEBA_DICT_DIR value (or the init option mapped to it),
- * or "embedded" when zvec's built-in dictionary is used (v0.8.1+).
+ * or "embedded" when zvec's built-in dictionary is used (v0.8.0+).
  * Same strncpy truncation contract as the collection inspectors.
  *
  * @param buf Destination buffer; NUL-terminated, truncated at buf_size - 1.

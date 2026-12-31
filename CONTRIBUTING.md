@@ -9,7 +9,7 @@ specific to php-zvec.
 ```bash
 composer install
 ./build_zvec.sh                      # fetches the zvec SDK, builds ffi/build/libzvec_ffi.*
-.github/scripts/run-tests.sh         # the phpt suite; "Tests skipped" must be 0 on Linux x86_64 (4 RaBitQ skips elsewhere)
+.github/scripts/run-tests.sh         # the phpt suite; "Tests skipped" must be 0
 bin/lint.sh                          # same as `composer lint`
 ```
 

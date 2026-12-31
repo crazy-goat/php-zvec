@@ -171,7 +171,7 @@ class ZVecGroupByVectorQuery implements ZVecQueryInterface
      * compares the radius against an internal distance, so its meaning
      * depends on the field's metric and index type (Flat and HNSW
      * fields). Group-by supports Flat, HNSW, HNSW-RaBitQ and IVF-RaBitQ
-     * fields (RaBitQ on Linux x86_64 only). On a METRIC_IP or
+     * fields. On a METRIC_IP or
      * METRIC_MIPSL2 field a radius of 100.0 keeps only documents with
      * inner product >= 100.0 — for a unit-norm query vector and
      * unit-norm documents no document qualifies, so no groups are

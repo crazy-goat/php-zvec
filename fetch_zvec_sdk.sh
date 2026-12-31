@@ -55,6 +55,8 @@ case "$OS-$ARCH" in
         if is_musl; then ASSET="zvec-sdk-linux-musl-arm64.tar.gz"; else ASSET="zvec-sdk-linux-arm64.tar.gz"; fi ;;
     Darwin-arm64)
         ASSET="zvec-sdk-osx-arm64.tar.gz" ;;
+    Darwin-x86_64)
+        ASSET="zvec-sdk-osx-amd64.tar.gz" ;;
     *)
         echo "Unsupported platform: $OS $ARCH (upstream ships no prebuilt SDK for it)"
         exit 1 ;;
@@ -69,6 +71,7 @@ expected_sha256() {
         v0.8.1/zvec-sdk-linux-musl-amd64.tar.gz) echo 8b010741e9ac707edd9d65bdb72e502d9af0d66831b594513c0f9c3a154edf19 ;;
         v0.8.1/zvec-sdk-linux-musl-arm64.tar.gz) echo aa83d39340e2a8143be13e5d00e6e093cc30fef3fec050067b89052125bb29d4 ;;
         v0.8.1/zvec-sdk-osx-arm64.tar.gz)        echo 583d0cd6a0eca3336121b5d134edc5cdefaf169ac015da35fb0f167df7a52697 ;;
+        v0.8.1/zvec-sdk-osx-amd64.tar.gz)        echo a88205e2c1ecef1242d9dc755509ecbc0e30ab23771d3498bd087aa622a09673 ;;
         *) echo "${ZVEC_SDK_SHA256:-}" ;;
     esac
 }

@@ -1544,7 +1544,7 @@ struct IndexParamsHolder {
           ivf_rabitq_nlist_(1024), hnsw_use_contiguous_memory_(false), vamana_max_degree_(64),
           vamana_search_list_size_(100), vamana_alpha_(1.2f), vamana_saturate_graph_(false),
           vamana_use_contiguous_memory_(false), vamana_use_id_map_(false),
-          vamana_two_pass_build_(false),
+          vamana_two_pass_build_(true),
           // Upstream DiskAnnIndexParams defaults: max_degree 100, list_size 50, pq_chunk_num 0.
           diskann_max_degree_(100), diskann_list_size_(50), diskann_pq_chunk_num_(0),
           fts_tokenizer_name_("standard"), fts_filters_({"lowercase"}), fts_extra_params_() {

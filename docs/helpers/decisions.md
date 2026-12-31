@@ -157,3 +157,17 @@ AGENTS document both modes; `.github/scripts/probe-extension.sh` and the
 `test_legacy_extension_guard*` tests cover the extension loaded and absent.
 
 **Reference:** issue #278.
+
+---
+
+### Vamana two-pass build: follow the zvec default
+
+**Decision:** `ZVecIndexParams::forVamana()` and the adapter use `true` for
+`twoPassBuild`, like zvec since v0.8.0. Pass `twoPassBuild: false` for the older,
+faster build. The 0.7 branch keeps `false`, the default of zvec 0.7.
+
+**Rationale:** the same parameters should build the same graph in PHP and in the
+official SDKs. The change comes with a new minor version, only makes builds
+slower, and does not touch existing indexes until they are rebuilt.
+
+**Reference:** issue #370.

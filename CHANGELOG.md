@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Source builds on macOS x86_64: `fetch_zvec_sdk.sh` and `vendor/bin/zvec-install` know the zvec SDK for this platform. CI does not test it (#371)
+- `MIGRATION.md` describes the upgrade from v0.7.0 to v0.8.0 (#365)
 - `QUANTIZE_UNIFORM_UINT4`, `QUANTIZE_UNIFORM_UINT7` and `QUANTIZE_UNIFORM_UINT8` for HNSW and Vamana with the L2 metric (#366)
 - `QUANTIZE_PQ` for HNSW and IVF, with `ZVecIndexParams::setPqParams()`; `setQuantizerEnableRotate(true)` turns it into OPQ (#367)
 - `setRefinerScaleFactor()` on `ZVecVectorQuery` and `ZVecGroupByVectorQuery` sets how many candidates the refiner checks (#368)
@@ -24,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `ZVecIndexParams::forVamana()` now builds in two passes by default, like zvec since 0.8.0: a better graph, but a slower build. Pass `twoPassBuild: false` for the old behavior (#370)
+- The four RaBitQ tests now run on ARM64 too, because zvec 0.8.1 supports it. `Tests skipped` must be `0` on every platform (#372)
 - `AGENTS.md` now explains that `Tests skipped: 0` applies on Linux x86_64; on non-Linux-x86_64 hosts the 4 RaBitQ tests skip by design (#312)
 - The manual PHPRC snippet in `AGENTS.md` now mirrors the `extension_dir` quote/newline guard in `bin/lint.sh` (#327)
 - The valgrind check script and `fetch_zvec_sdk.sh` no longer fall back to `/tmp` for scratch files when `TMPDIR` is unset. They use `$TMPDIR`, then `$HOME/tmp`, then the repo-local `tmp/`, like `bin/lint.sh` (#331)

@@ -1,8 +1,10 @@
 # Migration Guide
 
-Two guides live in this file, each covering one upgrade:
+Three guides live in this file, each covering one upgrade:
 
-- **[v0.6.0 → v0.7.0](#migration-guide-v060--v070)** (at the bottom) — new
+- **[v0.7.0 → v0.8.0](#migration-guide-v070--v080)** (at the bottom) — changed
+  defaults and behavior of zvec 0.8.
+- **[v0.6.0 → v0.7.0](#migration-guide-v060--v070)** (in the middle) — new
   additive API, the prebuilt zvec SDK, and the test-suite invocation change.
 - **[v0.4.x → v0.5.0](#migration-guide-v04x--v050)** (below) — replacing the
   deprecated v0.4.x APIs with the modern ones.
@@ -700,3 +702,57 @@ to use them.
 alias because it does not collide with extension globals, and it remains
 loadable in legacy mode.
 
+# Migration Guide: v0.7.0 → v0.8.0
+
+php-zvec 0.8 uses zvec 0.8.1. From this release on, the php-zvec minor version is
+the same as the zvec minor version.
+
+## Before you upgrade: collections that may need WAL recovery
+
+**Affected:** programs that open a collection with `readOnly: true` after a
+process that wrote to it crashed or was killed.
+
+zvec 0.8.1 does not recover the write-ahead log in read-only mode. Open the
+collection once in writable mode and close it, then open it read-only:
+
+```php
+ZVec::open($path)->close();
+$collection = ZVec::open($path, readOnly: true);
+```
+
+## Changed: radius on Flat fields with `METRIC_IP` or `METRIC_MIPSL2`
+
+**Affected:** queries with `setRadius()` on such fields.
+
+A Flat index now keeps results with a score `>= radius`, as the other index types
+do. Check the radius values you pass; see `ZVecVectorQuery::setRadius()`.
+
+## Changed: Jieba dictionary
+
+**Affected:** programs that set `jiebaDictDir` or read `ZVec::getJiebaDictDir()`.
+
+The default dictionary is now part of the native library, so no dictionary files
+are installed. zvec removed its global setting. `ZVec::init(jiebaDictDir: ...)`
+still works: php-zvec passes the value through `ZVEC_JIEBA_DICT_DIR`, unless that
+environment variable is already set. A dictionary
+set for one field has priority over it. Without a custom dictionary,
+`getJiebaDictDir()` returns `embedded`.
+
+## Changed: Vamana builds run two passes by default
+
+**Affected:** calls to `ZVecIndexParams::forVamana()` without `twoPassBuild`.
+
+The graph is better and the build is slower. Pass `twoPassBuild: false` to keep
+the old behavior. Existing indexes change only when they are rebuilt.
+
+## Fixed: INT8 with `METRIC_L2` on HNSW and Vamana
+
+**Affected:** collections where `createIndex()` added such an index after the data
+was inserted. zvec 0.7.0 returned wrong results for them.
+
+Rebuild the index with 0.8: call `dropIndex()`, then `createIndex()`.
+
+## New platforms
+
+- macOS x86_64: `./build_zvec.sh` works on macOS 15 or newer.
+- RaBitQ indexes work on ARM64 too.
