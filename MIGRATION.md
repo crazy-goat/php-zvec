@@ -647,8 +647,10 @@ glibc host with PHP 8.5.4: 16 passed, **172 skipped**, 1 failed, and the run
 still printed a green-looking summary.
 
 If your PHP has FFI compiled in, drop the `-d extension=ffi.so` flag. Either
-way, check that `Tests skipped` is `0` before trusting a run — a large skip
-count means FFI was not loaded, not that the code is fine.
+way, check that `Tests skipped` is `0` on Linux x86_64 (or `4` on
+non-Linux-x86_64 hosts, where the 4 RaBitQ tests skip by design) before
+trusting a run — a larger skip count means FFI was not loaded, not that the
+code is fine.
 
 ## Changed: zvec is now a prebuilt SDK
 
