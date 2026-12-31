@@ -12,6 +12,8 @@ Everything is written in **English**: code, comments, commits, docs, issues, PRs
 - Work is driven by the **lowest open milestone** (`vX.Y.Z`).
 - Every open issue in a milestone has one `type:*` and one `priority:*` label.
 - Merge with **squash** only, and only when CI (`ci-ok`) is green on a branch that is up to date with the default branch.
+- A bug or security fix starts on the **lowest supported zvec branch that has the bug** and
+  then goes up (see [Fixes for several zvec versions](#fixes-for-several-zvec-versions)).
 - Update `CHANGELOG.md` in every PR that changes user-visible behaviour.
 - The coder and the reviewer are **subagents** with a fresh context. They talk through
   two scratch files, `findings.md` and `review.md`, in the worktree root. Both are
@@ -213,6 +215,55 @@ The script stops the worktree's containers (`docker compose down -v`), runs the 
 branch, pulls it, and deletes the local branch. `findings.md` and `review.md` disappear
 with the worktree, so run this only after step 7.
 
+## Fixes for several zvec versions
+
+php-zvec depends on the external zvec library, so each supported zvec minor version has
+its own branch, `zvec-X.Y.x`. `main` is the development branch and bundles the newest
+supported zvec version. The supported versions are listed in [`SECURITY.md`](../SECURITY.md);
+**zvec 0.7 is the oldest one**. Older versions are deprecated and get no fixes, not even
+security fixes.
+
+```text
+zvec-0.7.x ─▶ zvec-0.8.x ─▶ zvec-0.9.x ─▶ main        a change goes up, never down
+```
+
+The milestone of an issue is the release of the **lowest** version it belongs to, for
+example `v0.8.0` for work that starts on `zvec-0.8.x`. A feature of a zvec version starts on
+the branch of that version and goes up the same way. Everything else goes to `main`.
+
+For every bug and security issue:
+
+1. **Find the affected versions.** Check the bug on every supported branch and on `main`,
+   with a test that fails where the code allows it. Write the result in the issue, for
+   example `Affected: zvec-0.7.x, zvec-0.8.x, zvec-0.9.x, main`.
+2. **Fix the lowest affected branch first.** The PR targets that branch:
+
+   ```bash
+   bin/worktree.sh --base zvec-0.7.x <N>
+   gh pr create --base zvec-0.7.x --fill --body "Refs #<N>"
+   ```
+
+3. **Carry the merged fix up**, one branch at a time, only to the versions that have the
+   bug. After each merge clean up (step 8), then start from the next branch:
+
+   ```bash
+   bin/worktree.sh --base zvec-0.8.x <N>
+   git cherry-pick -x <squash commit of the lower branch>
+   gh pr create --base zvec-0.8.x --fill --body "Refs #<N>, forward-port of #<PR>"
+   ```
+
+   Adapt the fix when the zvec API differs. Every PR needs its own green `ci-ok`.
+4. **Close the issue** when all affected branches have the fix. GitHub acts on
+   `Closes #<N>` only for a merge into `main`, so put it only in the `main` PR, which is
+   the last one. When `main` is not affected, close the issue by hand.
+
+A bug that exists only from zvec 0.9 on starts on `zvec-0.9.x`; the older branches
+are not touched. A branch that skips a version it is affected in brings the bug back for users who
+upgrade, so do not release the lower branch before the higher ones have the fix.
+
+The ruleset protects only the default branch. On `zvec-*` branches keep the same rules by
+hand: no direct pushes, squash merge, green `ci-ok`.
+
 ## Worktree-safe repositories
 
 Every repo must allow several worktrees to build and test at the same time.
@@ -239,6 +290,7 @@ Every repo must allow several worktrees to build and test at the same time.
 - [ ] Committed but not pushed before the review accepted
 - [ ] `review.md`: every point answered, no open points
 - [ ] `findings.md`: coder and review findings recorded
+- [ ] Bug or security fix: affected versions written in the issue, lowest branch fixed first, fix carried up
 - [ ] PR title is a Conventional Commit and the description has `Closes #<N>`
 - [ ] `ci-ok` is green, PR merged with squash
 - [ ] Findings checked by a subagent; existing issues commented, new issues created without a milestone

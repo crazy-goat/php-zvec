@@ -59,7 +59,7 @@ Supported platforms (pre-built):
 - **Linux x86_64 / aarch64 (glibc 2.28+)** — `libzvec_ffi-linux-{x86_64,aarch64}.tar.gz`
 - **Linux x86_64 / aarch64 (musl, e.g. Alpine)** — `libzvec_ffi-linux-musl-{x86_64,aarch64}.tar.gz`
 
-Releases after v0.8.0 have no pre-built adapter for macOS. On macOS arm64 (macOS 15+),
+Releases after v0.7.0 have no pre-built adapter for macOS. On macOS arm64 (macOS 15+),
 build it from source as shown below.
 
 ### Manual build (all platforms)
