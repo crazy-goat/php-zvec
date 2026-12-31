@@ -80,6 +80,10 @@ $requiredFunctions = [
     'zvec_vector_query_set_ivf_rabitq_nprobe',
     'zvec_index_params_set_vamana',
     'zvec_index_params_set_vamana_two_pass_build',
+    'zvec_index_params_set_pq',
+    'zvec_index_params_set_refine_storage',
+    'zvec_vector_query_set_refiner_scale_factor',
+    'zvec_group_by_vector_query_set_refiner_scale_factor',
     'zvec_vector_query_set_vamana_prefetch',
     'zvec_index_params_set_invert',
     'zvec_vector_query_create',
@@ -160,7 +164,7 @@ try {
 echo "DONE\n";
 ?>
 --EXPECT--
-All 88 FFI symbols resolved successfully
+All 92 FFI symbols resolved successfully
 No FFI::cdef() inline string found in src/ZVec.php
 Header file zvec_ffi_php.h is used as source of truth
 Basic create/insert/optimize works

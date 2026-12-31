@@ -291,9 +291,10 @@ class ZVecIndexParams
     }
 
     /**
-     * Enable/disable random rotation before INT8/INT4 quantization.
+     * Enable/disable rotation before quantization.
      *
-     * Only effective with QUANTIZE_INT8 or QUANTIZE_INT4 quantize types.
+     * Effective with QUANTIZE_INT8 and QUANTIZE_INT4 (random rotation) and with
+     * QUANTIZE_PQ (learned rotation, OPQ; see setPqParams()).
      * When enabled, vectors are randomly rotated before quantization to
      * reduce quantization error (improves recall for quantized indexes).
      *
@@ -303,6 +304,63 @@ class ZVecIndexParams
     public function setQuantizerEnableRotate(bool $enableRotate): self
     {
         ZVec::checkStatus(self::ffi()->zvec_index_params_set_quantizer_enable_rotate($this->handle, $enableRotate ? 1 : 0));
+        return $this;
+    }
+
+    /**
+     * Configure product quantization for QUANTIZE_PQ.
+     *
+     * zvec supports PQ on HNSW and IVF indexes of FP32 fields. Limits that
+     * depend on the field, such as $numChunks <= dimension, are checked by
+     * ZVec::createIndex().
+     *
+     * @param int $numChunks Sub-vectors per vector; with 4 bits the dimension
+     *        must be divisible by it
+     * @param int $numBits Bits per sub-vector code, 4 or 8
+     * @param bool $fastScan Fast scan; only for IVF with 4 bits
+     * @param int $opqIterations OPQ training rounds, used with
+     *        setQuantizerEnableRotate(true)
+     * @param int $opqPqIterations PQ training rounds inside each OPQ round
+     * @return self For method chaining
+     * @throws ZVecException On an invalid value
+     */
+    public function setPqParams(int $numChunks = 8, int $numBits = 8, bool $fastScan = false, int $opqIterations = 5, int $opqPqIterations = 4): self
+    {
+        if ($numBits !== 4 && $numBits !== 8) {
+            throw new ZVecException("numBits must be 4 or 8, got: {$numBits}");
+        }
+        if ($fastScan && $numBits !== 4) {
+            throw new ZVecException('fastScan requires numBits: 4');
+        }
+        foreach (['numChunks' => $numChunks, 'opqIterations' => $opqIterations, 'opqPqIterations' => $opqPqIterations] as $name => $value) {
+            // The upper bound keeps the value from wrapping in a C int.
+            if ($value <= 0 || $value > 0x7FFFFFFF) {
+                throw new ZVecException("{$name} must be a positive 32-bit integer, got: {$value}");
+            }
+        }
+        ZVec::checkStatus(self::ffi()->zvec_index_params_set_pq($this->handle, $numChunks, $numBits, $fastScan ? 1 : 0, $opqIterations, $opqPqIterations));
+        return $this;
+    }
+
+    /**
+     * Choose how HNSW and Vamana store the vectors that the refiner reads.
+     *
+     * Only quantized indexes keep these separate vectors; see
+     * ZVecVectorQuery::setUsingRefiner().
+     *
+     * @param int $dataType ZVec::TYPE_VECTOR_FP32, TYPE_VECTOR_FP16 (half the
+     *        memory) or TYPE_VECTOR_UINT8 (L2 metric only)
+     * @param bool $useContiguousMemory Keep them in one memory block: faster
+     *        queries, higher peak memory use
+     * @return self For method chaining
+     * @throws ZVecException On another index type or data type
+     */
+    public function setRefineStorage(int $dataType = ZVec::TYPE_VECTOR_FP32, bool $useContiguousMemory = false): self
+    {
+        if (!in_array($dataType, [ZVec::TYPE_VECTOR_FP32, ZVec::TYPE_VECTOR_FP16, ZVec::TYPE_VECTOR_UINT8], true)) {
+            throw new ZVecException("Unsupported refine storage type: {$dataType}, use TYPE_VECTOR_FP32, TYPE_VECTOR_FP16 or TYPE_VECTOR_UINT8");
+        }
+        ZVec::checkStatus(self::ffi()->zvec_index_params_set_refine_storage($this->handle, $dataType, $useContiguousMemory ? 1 : 0));
         return $this;
     }
 
