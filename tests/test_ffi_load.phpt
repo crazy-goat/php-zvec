@@ -45,6 +45,7 @@ $requiredFunctions = [
     'zvec_collection_query',
     'zvec_collection_query_fp64',
     'zvec_collection_query_ex',
+    'zvec_collection_query_fp16_ex',
     'zvec_collection_query_fp64_ex',
     'zvec_collection_query_filter',
     'zvec_collection_query_filter_ex',
@@ -164,7 +165,7 @@ try {
 echo "DONE\n";
 ?>
 --EXPECT--
-All 92 FFI symbols resolved successfully
+All 93 FFI symbols resolved successfully
 No FFI::cdef() inline string found in src/ZVec.php
 Header file zvec_ffi_php.h is used as source of truth
 Basic create/insert/optimize works

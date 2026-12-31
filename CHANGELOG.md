@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `queryById()` applies output fields, radius and query parameters on FP16 fields; `queryFp16()` accepts the same parameters as `query()` (#395)
 - `createIndex()` with quantization on a field that already has data and an unquantized HNSW, IVF, Vamana or DiskANN index no longer makes the collection impossible to reopen. The vector field methods of `ZVecSchema` create such an index by default. A collection that already fails to open is not repaired (#383)
 - Unknown metric and quantize values now throw `ZVecException` in all `ZVecIndexParams::for*()` factories and `ZVecSchema` vector methods. Before, an unknown metric silently became `IP` and an unknown quantize type silently turned quantization off. The C functions return an error status, and `zvec_index_params_create()` returns `NULL` (#300)
 - `fetch()` with an array of PKs now rejects unknown named arguments, for example `fetch(['doc1'], foo: 'bar')`, like the form with scalar PKs. Before, they were ignored or gave a misleading error (#310)
@@ -26,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The checksum step of the release workflow no longer triggers shellcheck SC2012 and SC2035; `checksums.sha256` keeps its format (#305)
 - Bug and security fixes now cover zvec 0.7 and newer; versions that bundle an older zvec are deprecated. Each supported zvec version has a `zvec-X.Y.x` branch, a fix starts on the lowest affected branch and is carried up, and releases can be tagged on these branches
 - The minor version of php-zvec now equals the bundled zvec minor version. The unpublished 0.8.0, which bundles zvec 0.9, is therefore renamed to 0.9.0; 0.8.x is reserved for zvec 0.8
 - `ZVecIndexParams::forVamana()` now builds in two passes by default, like zvec since 0.8.0: a better graph, but a slower build. Pass `twoPassBuild: false` for the old behavior (#370)

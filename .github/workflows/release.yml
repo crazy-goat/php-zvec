@@ -229,12 +229,14 @@ jobs:
       - name: Generate checksums.sha256
         run: |
           cd assets
-          count=$(ls *.tar.gz 2>/dev/null | wc -l)
-          if [ "$count" -eq 0 ]; then
+          shopt -s nullglob
+          files=(./*.tar.gz)
+          if [ "${#files[@]}" -eq 0 ]; then
             echo "ERROR: No release assets found to checksum"
             exit 1
           fi
-          sha256sum *.tar.gz > checksums.sha256
+          names=("${files[@]#./}")
+          sha256sum -- "${names[@]}" > checksums.sha256
           cat checksums.sha256
 
       - name: Upload checksums.sha256
