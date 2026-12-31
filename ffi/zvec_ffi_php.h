@@ -404,6 +404,13 @@ zvec_status_t zvec_collection_query_ex(zvec_collection_t coll, const char *field
                                        int query_param_type, int hnsw_ef, int ivf_nprobe,
                                        float radius, int is_linear, int is_using_refiner,
                                        zvec_query_result_t *result);
+zvec_status_t zvec_collection_query_fp16_ex(zvec_collection_t coll, const char *field_name,
+                                            const uint16_t *query_vector, uint32_t dim, int topk,
+                                            int include_vector, const char *filter,
+                                            const char **output_fields, int output_fields_count,
+                                            int query_param_type, int hnsw_ef, int ivf_nprobe,
+                                            float radius, int is_linear, int is_using_refiner,
+                                            zvec_query_result_t *result);
 zvec_status_t zvec_collection_query_fp64_ex(zvec_collection_t coll, const char *field_name,
                                             const double *query_vector, uint32_t dim, int topk,
                                             int include_vector, const char *filter,
