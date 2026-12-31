@@ -24,7 +24,9 @@ class ZVecRerankedDoc
 {
     private ZVecDoc $doc;
     private float $combinedScore;
+    /** @var array<string, int> */
     private array $sourceRanks;
+    /** @var array<string, float> */
     private array $sourceScores;
 
     /**

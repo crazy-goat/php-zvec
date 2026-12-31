@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- An unreadable FFI header, an unreadable downloaded asset and an embedding request that cannot be encoded as JSON now give a clear exception instead of a `TypeError` or a broken request (#249)
 - `queryById()` applies output fields, radius and query parameters on FP16 fields; `queryFp16()` accepts the same parameters as `query()` (#395)
 - The legacy extension reports the current version instead of `0.4.10`, and the help texts of `zvec-install` no longer name an old release (#252)
 - The compare links of old versions in this file point at the right repository, and the docs use the name `php-zvec` (#254)
@@ -31,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The checksum step of the release workflow no longer triggers shellcheck SC2012 and SC2035; `checksums.sha256` keeps its format (#305)
+- PHPStan checks `src/` and `bin/zvec-install` at level 8 instead of 2 (#249)
 - All tests are `.phpt` files; the 52 standalone PHP scripts in `tests/` were removed after their checks moved to `.phpt` (#255)
 - `ZVec::init()` documents `$jiebaDictDir` and `$ftsBruteForceByKeysRatio` (#261)
 - The radius documentation and tests cover IVF fields, which follow the same rules as Flat and HNSW (#374)
