@@ -42,8 +42,7 @@ In `CHANGELOG.md`:
 - Group entries under Added, Changed, Deprecated, Removed, Fixed, Security.
 - Update the compare links at the bottom, if the file has them.
 - Bump the version in files that carry it. `composer.json` does not need it. The
-  extension header `php-ext/php_zvec.h` (`PHP_ZVEC_VERSION`) does, but it is stale
-  today (see "Known gaps" below).
+  extension header `php-ext/php_zvec.h` (`PHP_ZVEC_VERSION`) does.
 - Keep the compare links at the bottom of `CHANGELOG.md` in step with the sections:
   `tests/test_docs_consistency.phpt` checks them.
 
@@ -70,8 +69,7 @@ It does not call a shared workflow, because it also builds binaries:
    `gh release create "$GITHUB_REF_NAME" --verify-tag --notes-file release-notes.md`.
    It fails when the section is missing or empty. Tags with a `-` (for example
    `v0.7.0-rc1`) become pre-releases.
-2. `release-ffi-linux` (glibc and musl, x86_64 and aarch64), `release-ffi-macos`
-   (darwin-aarch64) and `release-ext` (PHP 8.4 extension, Ubuntu 24.04 x86_64) build
+2. `release-ffi-linux` (glibc and musl, x86_64 and aarch64) and `release-ext` (PHP 8.4 extension, Ubuntu 24.04 x86_64) build
    and test, then upload `libzvec_ffi-<platform>.tar.gz` and
    `zvec-php<version>-ubuntu24-x86_64.tar.gz` with `gh release upload --clobber`.
 3. `checksums` downloads every `*.tar.gz` asset and uploads `checksums.sha256`.
@@ -86,7 +84,7 @@ gh release view vX.Y.Z
 gh release view vX.Y.Z --json assets --jq '.assets[].name'
 ```
 
-Expect six `libzvec_ffi-*` / `zvec-php*` archives plus `checksums.sha256`.
+Expect five `libzvec_ffi-*` / `zvec-php*` archives plus `checksums.sha256`.
 
 ## 6. Close the milestone
 
@@ -110,8 +108,3 @@ Make sure the next milestone `vX.Y.(Z+1)` (or the next minor) exists.
 - [ ] Annotated tag `vX.Y.Z` pushed
 - [ ] GitHub Release exists with the CHANGELOG notes and all platform assets plus `checksums.sha256`
 - [ ] Milestone closed, next milestone exists
-
-## Known gaps
-
-- `PHP_ZVEC_VERSION` in `php-ext/php_zvec.h` still says `0.4.10`; the extension
-  reports a wrong version until it is bumped together with the release.

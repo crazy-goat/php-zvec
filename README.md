@@ -53,12 +53,14 @@ in `lib/`: our small FFI adapter (`libzvec_ffi`, from this project's GitHub Rele
 and the official prebuilt zvec SDK library (`libzvec`, from
 [alibaba/zvec releases](https://github.com/alibaba/zvec/releases), pinned SHA-256).
 The version is auto-detected from Composer's `installed.json`. If omitted,
-specify it explicitly: `vendor/bin/zvec-install v0.7.0`.
+specify it explicitly: `vendor/bin/zvec-install v0.7.1`.
 
-Supported platforms (all pre-built):
+Supported platforms (pre-built):
 - **Linux x86_64 / aarch64 (glibc 2.28+)** — `libzvec_ffi-linux-{x86_64,aarch64}.tar.gz`
 - **Linux x86_64 / aarch64 (musl, e.g. Alpine)** — `libzvec_ffi-linux-musl-{x86_64,aarch64}.tar.gz`
-- **macOS arm64 (macOS 15+)** — `libzvec_ffi-darwin-aarch64.tar.gz`
+
+Releases from v0.7.1 on have no pre-built adapter for macOS. On macOS arm64 (macOS 15+),
+build it from source as shown below.
 
 ### Manual build (all platforms)
 
@@ -1132,7 +1134,7 @@ For production deployments, build the FFI adapter yourself with `./build_zvec.sh
 ## Known Limitations
 
 - **GroupByQuery**: The C++ API has this method but it returns all documents in a single group with empty group value. This is a known issue in upstream zvec (marked as "Coming Soon" in zvec docs).
-- **Platform**: Pre-built for Linux x86_64/aarch64 (glibc and musl) and macOS arm64 (macOS 15 or newer — the upstream SDK is built for 15.0). No macOS x86_64 build (upstream ships no SDK for it).
+- **Platform**: Pre-built for Linux x86_64/aarch64 (glibc and musl). macOS arm64 needs a build from source (macOS 15 or newer — the upstream SDK is built for 15.0). No macOS x86_64 support (upstream ships no SDK for it).
 - **alterColumn()**: Requires `nullable` to be explicitly specified when changing data type. Cannot rename AND change type in one call. Only scalar numeric types (INT32, INT64, UINT32, UINT64, FLOAT, DOUBLE) are supported for type changes.
 - **GroupByVectorQuery**: `setTopk()` throws ZVecException (use `setGroupTopk()`); the index-specific setters (`setHnswParams()`, `setIvfParams()`, etc.) mirror `ZVecVectorQuery`. Upstream group-by search rejects IVF, Vamana and DiskANN fields — on them `groupByVectorQuery()` throws even without query params. Flat, HNSW, HNSW-RaBitQ and IVF-RaBitQ fields work (RaBitQ on Linux x86_64 only).
 - **queryById()** and **`ZVecVectorQuery::fromId()`**: both fetch the source document's vector client-side and then run a normal query, because upstream has no native "query by document id" — the Python SDK does the same. So neither is a single round-trip to the C++ layer. The source document is normally the first result but is not removed from it. `fromId()` works with `query()`, `queryVector()`, `queryWithReranker()`, `queryMulti()` and `groupByQuery()`; FP16 fields need `queryById()`, which has a dedicated half-precision path.

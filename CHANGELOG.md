@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-31
+
 ### Added
 
 - CI probes the real legacy `zvec` extension loaded from the main `php.ini` on PHP 8.4 and PHP 8.6. `.github/scripts/probe-extension.sh` records PASS, FAIL or SKIP for each step: the `src/ZVec.php` guard (`ZVec` present, `ZVecIndexParams` absent), `bin/lint.sh`, and one `.phpt` (`tests/test_collection_options.phpt`). `bin/lint.sh` runs on PHP 8.4 and records SKIP on PHP 8.6, because PHP-CS-Fixer 3.95 supports only up to PHP 8.5 (#279).
@@ -18,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The legacy extension reports the current version instead of `0.4.10` (#252)
 - `queryById()` applies output fields, radius and query parameters on FP16 fields; `queryFp16()` accepts the same parameters as `query()` (#395)
 - `createIndex()` with quantization on a field that already has data and an unquantized HNSW, IVF, Vamana or DiskANN index no longer makes the collection impossible to reopen. The vector field methods of `ZVecSchema` create such an index by default. A collection that already fails to open is not repaired (#383)
 - Unknown metric and quantize values now throw `ZVecException` in all `ZVecIndexParams::for*()` factories and `ZVecSchema` vector methods. Before, an unknown metric silently became `IP` and an unknown quantize type silently turned quantization off. The C functions return an error status, and `zvec_index_params_create()` returns `NULL` (#300)
@@ -50,6 +53,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- Releases no longer contain the macOS FFI adapter (`libzvec_ffi-darwin-aarch64.tar.gz`), because the release workflow does not use macOS runners any more. On macOS, build it with `./build_zvec.sh`; `zvec-install` says so when a release has no file for the platform (#344)
 - Removed the macOS FFI build job (`ffi - darwin-aarch64`) from the build CI workflow because the `macos-15` runner stays queued and blocks `ci-ok`.
 
 ## [0.7.0] - 2026-12-16
@@ -1432,7 +1436,8 @@ change is internal to the FFI adapter (`ffi/zvec_ffi.*`) and the PHP extension
 
 ---
 
-[Unreleased]: https://github.com/crazy-goat/php-zvec/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/crazy-goat/php-zvec/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/crazy-goat/php-zvec/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/crazy-goat/php-zvec/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/crazy-goat/php-zvec/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/crazy-goat/php-zvec/compare/v0.4.10...v0.5.0

@@ -310,7 +310,11 @@ class Installer
                 return strtolower($parts[0]);
             }
         }
-        throw new RuntimeException("No checksum found for {$assetName} in release {$version}");
+        throw new RuntimeException(
+            "No checksum found for {$assetName} in release {$version}. "
+            . "The release has no pre-built library for your platform; build it from source, see https://github.com/"
+            . self::GITHUB_REPO
+        );
     }
 
     private static function extract(string $tarGz, string $destDir): void

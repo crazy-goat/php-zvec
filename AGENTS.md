@@ -604,7 +604,8 @@ and runner output.
 ### Platform Notes
 
 - Pre-built FFI adapters: `linux-x86_64`, `linux-aarch64` (manylinux_2_28, glibc 2.28+),
-  `linux-musl-x86_64`, `linux-musl-aarch64` (Alpine) and `darwin-aarch64`. No macOS x86_64.
+  `linux-musl-x86_64` and `linux-musl-aarch64` (Alpine). None for macOS: CI uses no macOS
+  runners, so macOS arm64 builds from source. No macOS x86_64 (upstream ships no SDK).
 - Release assets hold only `libzvec_ffi`; `zvec-install` downloads `libzvec` and
   `zvec_data/` from the upstream SDK release (SHA-256 pinned in `src/Installer.php`).
 - The FFI shared library is resolved from two locations (in order):
