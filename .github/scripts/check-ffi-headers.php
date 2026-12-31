@@ -41,11 +41,72 @@ function stripExternC(string $source): array
     return [$source, false];
 }
 
+/**
+ * Strip C/C++ block and line comments without truncating string or char literals
+ * that contain "//" or "/*".
+ */
+function stripComments(string $source): string
+{
+    $out = '';
+    $length = strlen($source);
+    $quote = null;
+
+    for ($i = 0; $i < $length; $i++) {
+        $char = $source[$i];
+        $next = $i + 1 < $length ? $source[$i + 1] : '';
+
+        if ($quote !== null) {
+            $out .= $char;
+            if ($char === '\\' && $next !== '') {
+                $out .= $next;
+                $i++;
+            } elseif ($char === $quote) {
+                $quote = null;
+            }
+            continue;
+        }
+
+        if ($char === '"' || $char === "'") {
+            $quote = $char;
+            $out .= $char;
+            continue;
+        }
+
+        if ($char === '/' && $next === '*') {
+            $i += 2;
+            while ($i < $length) {
+                if ($source[$i] === "\n") {
+                    $out .= "\n";
+                }
+                if ($source[$i] === '*' && $i + 1 < $length && $source[$i + 1] === '/') {
+                    $i++;
+                    break;
+                }
+                $i++;
+            }
+            continue;
+        }
+
+        if ($char === '/' && $next === '/') {
+            while ($i < $length && $source[$i] !== "\n") {
+                $i++;
+            }
+            if ($i < $length) {
+                $out .= "\n";
+            }
+            continue;
+        }
+
+        $out .= $char;
+    }
+
+    return $out;
+}
+
 function normalizeSource(string $source): string
 {
     $source = str_replace(["\r\n", "\r"], "\n", $source);
-    $source = (string) preg_replace('~/\*.*?\*/~s', '', $source);
-    $source = (string) preg_replace('~//[^\n]*~', '', $source);
+    $source = stripComments($source);
 
     $kept = [];
     $inDirective = false;
@@ -404,6 +465,13 @@ C;
         $canonical,
         mutate($php, 'typedef void *test_handle_t;', "typedef void *test_handle_t;\n#define TEST_ONLY_MACRO 1"),
         0,
+    );
+    $assert(
+        'comment markers inside string literals are preserved',
+        mutate($canonical, 'void test_free(test_handle_t handle);', "void test_free(test_handle_t handle);\nstatic const char *TEST_URL = \"https://example.com/*ok*/\";"),
+        mutate($php, 'void test_free(test_handle_t handle);', "void test_free(test_handle_t handle);\nstatic const char *TEST_URL = \"https://other.example/*ok*/\";"),
+        2,
+        'TEST_URL',
     );
 
     if ($failures !== []) {

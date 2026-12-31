@@ -1,8 +1,12 @@
 # Migration Guide
 
-Two guides live in this file, each covering one upgrade:
+Four guides live in this file, each covering one upgrade:
 
-- **[v0.6.0 → v0.7.0](#migration-guide-v060--v070)** (at the bottom) — new
+- **[v0.8.0 → v0.9.0](#migration-guide-v080--v090)** (at the bottom) — index
+  rebuilds and a stricter refiner in zvec 0.9.
+- **[v0.7.0 → v0.8.0](#migration-guide-v070--v080)** (above it) — changed
+  defaults and behavior of zvec 0.8.
+- **[v0.6.0 → v0.7.0](#migration-guide-v060--v070)** (in the middle) — new
   additive API, the prebuilt zvec SDK, and the test-suite invocation change.
 - **[v0.4.x → v0.5.0](#migration-guide-v04x--v050)** (below) — replacing the
   deprecated v0.4.x APIs with the modern ones.
@@ -647,8 +651,10 @@ glibc host with PHP 8.5.4: 16 passed, **172 skipped**, 1 failed, and the run
 still printed a green-looking summary.
 
 If your PHP has FFI compiled in, drop the `-d extension=ffi.so` flag. Either
-way, check that `Tests skipped` is `0` before trusting a run — a large skip
-count means FFI was not loaded, not that the code is fine.
+way, check that `Tests skipped` is `0` on Linux x86_64 (or `4` on
+non-Linux-x86_64 hosts, where the 4 RaBitQ tests skip by design) before
+trusting a run — a larger skip count means FFI was not loaded, not that the
+code is fine.
 
 ## Changed: zvec is now a prebuilt SDK
 
@@ -698,3 +704,88 @@ to use them.
 alias because it does not collide with extension globals, and it remains
 loadable in legacy mode.
 
+# Migration Guide: v0.7.0 → v0.8.0
+
+php-zvec 0.8 uses zvec 0.8.1. From this release on, the php-zvec minor version is
+the same as the zvec minor version.
+
+## Before you upgrade: collections that may need WAL recovery
+
+**Affected:** programs that open a collection with `readOnly: true` after a
+process that wrote to it crashed or was killed.
+
+zvec 0.8.1 does not recover the write-ahead log in read-only mode. Open the
+collection once in writable mode and close it, then open it read-only:
+
+```php
+ZVec::open($path)->close();
+$collection = ZVec::open($path, readOnly: true);
+```
+
+## Changed: radius on Flat fields with `METRIC_IP` or `METRIC_MIPSL2`
+
+**Affected:** queries with `setRadius()` on such fields.
+
+A Flat index now keeps results with a score `>= radius`, as the other index types
+do. Check the radius values you pass; see `ZVecVectorQuery::setRadius()`.
+
+## Changed: Jieba dictionary
+
+**Affected:** programs that set `jiebaDictDir` or read `ZVec::getJiebaDictDir()`.
+
+The default dictionary is now part of the native library, so no dictionary files
+are installed. zvec removed its global setting. `ZVec::init(jiebaDictDir: ...)`
+still works: php-zvec passes the value through `ZVEC_JIEBA_DICT_DIR`, unless that
+environment variable is already set. A dictionary
+set for one field has priority over it. Without a custom dictionary,
+`getJiebaDictDir()` returns `embedded`.
+
+## Changed: Vamana builds run two passes by default
+
+**Affected:** calls to `ZVecIndexParams::forVamana()` without `twoPassBuild`.
+
+The graph is better and the build is slower. Pass `twoPassBuild: false` to keep
+the old behavior. Existing indexes change only when they are rebuilt.
+
+## Fixed: INT8 with `METRIC_L2` on HNSW and Vamana
+
+**Affected:** collections where `createIndex()` added such an index after the data
+was inserted. zvec 0.7.0 returned wrong results for them.
+
+Rebuild the index with 0.8: call `dropIndex()`, then `createIndex()`.
+
+## New platforms
+
+- macOS x86_64: `./build_zvec.sh` works on macOS 15 or newer.
+- RaBitQ indexes work on ARM64 too.
+
+# Migration Guide: v0.8.0 → v0.9.0
+
+php-zvec 0.9 uses zvec 0.9.0.
+
+## Rebuild: full-text indexes with the `jieba` tokenizer
+
+**Affected:** fields indexed with `ZVecIndexParams::forFts('jieba', ...)` whose
+text contains spaces.
+
+zvec 0.8 indexed whitespace as a term, so an OR query with two words matched every
+document that contained a space. The upgrade fixes the matching at once, but the
+stored phrase positions and document lengths, which affect the score, change only
+in a new index. Call `dropIndex()`, then `createIndex()`.
+
+## Rebuild: INT8 and INT4 indexes with rotation
+
+**Affected:** indexes created with `setQuantizerEnableRotate(true)` that went
+through `optimize()` in an older version.
+
+`optimize()` could mix vectors encoded with different rotations, and searches then
+missed documents. zvec 0.9 no longer does this, but it does not repair damaged
+indexes. Back up the collection, then call `dropIndex()` and `createIndex()`.
+
+## Changed: the refiner needs a quantized index
+
+**Affected:** queries with `setUsingRefiner(true)` on a field without quantization.
+
+They throw `ZVecException` ("refinement is not supported for this HNSW index
+configuration"). The refiner corrects the scores of quantized vectors, so it is of
+no use on other fields. Remove the call.

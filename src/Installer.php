@@ -20,6 +20,7 @@ class Installer
         'zvec-sdk-linux-arm64.tar.gz' => '70c33edbf4226153506e937d578f1165a98b968ba6278a6aed4ab4523fd9c519',
         'zvec-sdk-linux-musl-amd64.tar.gz' => 'fe29ff3d4c7d6ee1a71408decfc07661bcfde8eaccc22f9126e4387c06529fdd',
         'zvec-sdk-linux-musl-arm64.tar.gz' => '8343032520068fded1117cb531716041adf1e40378e274a0db299b814b47f184',
+        'zvec-sdk-osx-amd64.tar.gz' => '7588311f544663babf14200bd95521e32474099d6d58ad88226c651d34a5d39f',
         'zvec-sdk-osx-arm64.tar.gz' => 'c2ebce22a65a4abe11b8e4003d746bfa88e4ba5f3f94b8f5675dea3c5e4482f8',
     ];
 
@@ -196,11 +197,12 @@ class Installer
             'linux-musl-x86_64' => 'zvec-sdk-linux-musl-amd64.tar.gz',
             'linux-musl-aarch64' => 'zvec-sdk-linux-musl-arm64.tar.gz',
             'darwin-aarch64' => 'zvec-sdk-osx-arm64.tar.gz',
+            'darwin-x86_64' => 'zvec-sdk-osx-amd64.tar.gz',
             default => null,
         };
     }
 
-    /** Platforms with an official prebuilt zvec SDK (macOS x86_64 has none). */
+    /** Platforms with an official prebuilt zvec SDK. */
     private static function platformKey(): ?string
     {
         $os = PHP_OS_FAMILY;
@@ -210,6 +212,7 @@ class Installer
             $os === 'Linux' && $arch === 'x86_64' => "{$libc}-x86_64",
             $os === 'Linux' && ($arch === 'aarch64' || $arch === 'arm64') => "{$libc}-aarch64",
             $os === 'Darwin' && $arch === 'arm64' => 'darwin-aarch64',
+            $os === 'Darwin' && $arch === 'x86_64' => 'darwin-x86_64',
             default => null,
         };
     }

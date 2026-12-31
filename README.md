@@ -59,8 +59,8 @@ Supported platforms (pre-built):
 - **Linux x86_64 / aarch64 (glibc 2.28+)** — `libzvec_ffi-linux-{x86_64,aarch64}.tar.gz`
 - **Linux x86_64 / aarch64 (musl, e.g. Alpine)** — `libzvec_ffi-linux-musl-{x86_64,aarch64}.tar.gz`
 
-Releases after v0.8.0 have no pre-built adapter for macOS. On macOS arm64 (macOS 15+),
-build it from source as shown below.
+Releases after v0.7.0 have no pre-built adapter for macOS. On macOS arm64 and x86_64
+(macOS 15+), build it from source as shown below.
 
 ### Manual build (all platforms)
 
@@ -93,7 +93,7 @@ php run-tests.php -n -d extension=ffi.so tests/
 > disabled. `-n` (no php.ini) handles the second, but it also strips any
 > conf.d ini that provides FFI — on such a machine the suite then reports every
 > test as SKIP. `-d extension=ffi.so` restores FFI afterwards. Check that
-> `Tests skipped` is `0`; a run with skips is a broken run, not a pass (#188).
+> `Tests skipped` is `0`; a larger skip count is a broken run, not a pass (#188).
 
 ### Alternative: Build the legacy native PHP extension
 
@@ -567,7 +567,7 @@ $params = ZVecIndexParams::forIvf(
 ): self
 
 // IVF-RaBitQ — IVF partitions storing RaBitQ-quantized vectors
-// Linux x86_64 with AVX2/AVX-512 only; FP32 vectors, dimension 64..4095,
+// x86_64 with AVX2/AVX-512, or ARM64; FP32 vectors, dimension 64..4095,
 // metric L2/IP/COSINE. Elsewhere createIndex() fails with NOT_SUPPORTED.
 $params = ZVecIndexParams::forIvfRabitq(
     int $metricType = METRIC_IP,
@@ -586,7 +586,7 @@ $params = ZVecIndexParams::forVamana(
     bool $useContiguousMemory = false,
     bool $useIdMap = false,
     int $quantizeType = QUANTIZE_UNDEFINED,
-    bool $twoPassBuild = false   // v0.7.0: second full-graph build pass (better graph, slower build)
+    bool $twoPassBuild = true    // second full-graph build pass (better graph, slower build); false before v0.8.0
 ): self
 
 // DiskANN — disk-based graph for billion-scale corpora
@@ -635,6 +635,16 @@ $params = ZVecIndexParams::forInvert(
 // improves recall; only effective with QUANTIZE_INT8 / QUANTIZE_INT4).
 $params = ZVecIndexParams::forHnsw(ZVecSchema::METRIC_IP, quantizeType: ZVec::QUANTIZE_INT8)
     ->setQuantizerEnableRotate(true);
+
+// Product quantization (HNSW and IVF, FP32 fields). Rotation turns it into OPQ.
+$params = ZVecIndexParams::forIvf(ZVecSchema::METRIC_L2, quantizeType: ZVec::QUANTIZE_PQ)
+    ->setPqParams(numChunks: 16, numBits: 4, fastScan: true)  // fastScan: IVF with 4 bits only
+    ->setQuantizerEnableRotate(true);
+
+// Storage of the vectors the refiner reads (HNSW and Vamana): FP32 (default),
+// FP16 or UINT8 (L2 only), optionally in one contiguous memory block.
+$params = ZVecIndexParams::forHnsw(ZVecSchema::METRIC_L2, quantizeType: ZVec::QUANTIZE_INT8)
+    ->setRefineStorage(ZVec::TYPE_VECTOR_FP16, useContiguousMemory: true);
 
 // Usage:
 $collection->createIndex('embedding', ZVecIndexParams::forHnsw(ZVecSchema::METRIC_IP, quantizeType: ZVec::QUANTIZE_FP16));
@@ -725,6 +735,7 @@ $query->setRadius(float $radius): self               // Range search radius
 $query->setSparseVector(array $indices, array $values): self  // Sparse query vector; needs no dense vector
 $query->setLinear(bool $linear): self                // Linear scan
 $query->setUsingRefiner(bool $refiner): self         // Two-stage refine
+$query->setRefinerScaleFactor(float $scaleFactor): self  // Refiner candidates = topk * factor; queryVector() and multiQuery() only
 $query->setTopk(int $topk): self
 $query->setIncludeVector(bool $include): self
 $query->setIncludeDocId(bool $include): self  // Also return internal numeric doc id
@@ -773,6 +784,7 @@ $query->setGroupTopk(int $topk): self
 $query->setRadius(float $radius): self
 $query->setLinear(bool $linear): self
 $query->setUsingRefiner(bool $refiner): self
+$query->setRefinerScaleFactor(float $scaleFactor): self
 $query->setIncludeVector(bool $include): self
 $query->setFilter(string $filter): self
 $query->setOutputFields(array $fields): self
@@ -788,8 +800,7 @@ $query->setVamanaPrefetch(int $prefetchOffset, int $prefetchLines): self  // Vam
 
 // Note: setTopk() throws ZVecException for group-by queries; use setGroupTopk() instead.
 // Upstream group-by search rejects IVF, Vamana and DiskANN fields even
-// without params; Flat, HNSW, HNSW-RaBitQ and IVF-RaBitQ fields work (RaBitQ
-// on Linux x86_64 only).
+// without params; Flat, HNSW, HNSW-RaBitQ and IVF-RaBitQ fields work.
 // setRadius() means the same per metric/index as on ZVecVectorQuery (see the
 // radius note above) — on METRIC_IP radius 100.0 keeps only inner
 // products >= 100.0.
@@ -943,7 +954,7 @@ $rerankedDoc->getSourceScores(): array       // ['fieldName' => score, ...]
 | `INDEX_TYPE_IVF` | 2 | Inverted File — partition-based, good for large-scale |
 | `INDEX_TYPE_FLAT` | 3 | Brute force exact search — no index structure |
 | `INDEX_TYPE_HNSW_RABITQ` | 4 | HNSW + RaBitQ quantization — memory-efficient |
-| `INDEX_TYPE_IVF_RABITQ` | 7 | IVF + RaBitQ quantization (Linux x86_64, AVX2/AVX-512) |
+| `INDEX_TYPE_IVF_RABITQ` | 7 | IVF + RaBitQ quantization (x86_64 with AVX2/AVX-512, or ARM64) |
 | `INDEX_TYPE_VAMANA` | 5 | Vamana — in-memory graph, the DiskANN family for 10K+ documents |
 | `INDEX_TYPE_DISKANN` | 6 | DiskANN — disk-based graph for billion-scale corpora |
 | `INDEX_TYPE_INVERT` | 10 | Keyword-based inverted index |
@@ -967,6 +978,14 @@ $rerankedDoc->getSourceScores(): array       // ['fieldName' => score, ...]
 | `QUANTIZE_INT8` | 2 | 8-bit integer (4x memory reduction) |
 | `QUANTIZE_INT4` | 3 | 4-bit integer (8x memory reduction) |
 | `QUANTIZE_RABITQ` | 4 | RaBitQ, implied by the HNSW-RaBitQ / IVF-RaBitQ index types; not valid with plain `forIvf()` |
+| `QUANTIZE_UNIFORM_UINT7` | 5 | Uniform 7-bit; HNSW and Vamana with L2 only |
+| `QUANTIZE_UNIFORM_UINT8` | 6 | Uniform 8-bit; HNSW and Vamana with L2 only |
+| `QUANTIZE_UNIFORM_UINT4` | 7 | Uniform 4-bit; HNSW and Vamana with L2 only |
+| `QUANTIZE_PQ` | 8 | Product quantization; HNSW and IVF, see `setPqParams()` |
+
+The uniform types use one scale for all dimensions, so recall can drop when
+dimensions have very different ranges. Check recall on your data, and consider
+`setUsingRefiner(true)`.
 
 ### Query Param Types
 
@@ -1152,9 +1171,9 @@ For production deployments, build the FFI adapter yourself with `./build_zvec.sh
 
 ## Known Limitations
 
-- **Platform**: Pre-built for Linux x86_64/aarch64 (glibc and musl). macOS arm64 needs a build from source (macOS 15 or newer — the upstream SDK is built for 15.0). No macOS x86_64 support (upstream ships no SDK for it).
+- **Platform**: Pre-built for Linux x86_64/aarch64 (glibc and musl). macOS arm64 and x86_64 need a build from source (macOS 15 or newer — the upstream SDK is built for 15.0). macOS builds are not tested in CI.
 - **alterColumn()**: Requires `nullable` to be explicitly specified when changing data type. Cannot rename AND change type in one call. Only scalar numeric types (INT32, INT64, UINT32, UINT64, FLOAT, DOUBLE) are supported for type changes.
-- **GroupByVectorQuery**: `setTopk()` throws ZVecException (use `setGroupTopk()`); the index-specific setters (`setHnswParams()`, `setIvfParams()`, etc.) mirror `ZVecVectorQuery`. Upstream group-by search rejects IVF, Vamana and DiskANN fields — on them `groupByVectorQuery()` throws even without query params. Flat, HNSW, HNSW-RaBitQ and IVF-RaBitQ fields work (RaBitQ on Linux x86_64 only).
+- **GroupByVectorQuery**: `setTopk()` throws ZVecException (use `setGroupTopk()`); the index-specific setters (`setHnswParams()`, `setIvfParams()`, etc.) mirror `ZVecVectorQuery`. Upstream group-by search rejects IVF, Vamana and DiskANN fields — on them `groupByVectorQuery()` throws even without query params. Flat, HNSW, HNSW-RaBitQ and IVF-RaBitQ fields work.
 - **queryById()** and **`ZVecVectorQuery::fromId()`**: both fetch the source document's vector client-side and then run a normal query, because upstream has no native "query by document id" — the Python SDK does the same. So neither is a single round-trip to the C++ layer. The source document is normally the first result but is not removed from it. `fromId()` works with `query()`, `queryVector()`, `queryWithReranker()`, `queryMulti()` and `groupByQuery()`; FP16 fields need `queryById()`, which has a dedicated half-precision path.
 
 ### Known Security Limitations

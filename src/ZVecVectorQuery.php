@@ -491,6 +491,10 @@ class ZVecVectorQuery implements ZVecQueryInterface
     }
 
     /**
+     * Re-check the best candidates with the original vectors.
+     *
+     * Only for quantized indexes: zvec 0.9 rejects the query on other fields.
+     *
      * @return self For method chaining
      * @throws ZVecException
      */
@@ -498,6 +502,29 @@ class ZVecVectorQuery implements ZVecQueryInterface
     {
         $this->isUsingRefiner = $refiner;
         self::ffi()->zvec_vector_query_set_using_refiner($this->handle, $refiner ? 1 : 0);
+        return $this;
+    }
+
+    /**
+     * Set how many candidates the refiner re-checks, as a multiple of top-k.
+     *
+     * A larger value improves recall and makes the query slower. 0 selects the
+     * default of the index type. Has an effect only with setUsingRefiner(true).
+     * The call order relative to set*Params() does not matter.
+     *
+     * Only queryVector() and multiQuery() use this value; query() and
+     * queryMulti() ignore it, as they do for prefetch settings.
+     *
+     * @param float $scaleFactor Finite value >= 0
+     * @return self For method chaining
+     * @throws ZVecException On a negative or non-finite value
+     */
+    public function setRefinerScaleFactor(float $scaleFactor): self
+    {
+        if (!is_finite($scaleFactor) || $scaleFactor < 0) {
+            throw new ZVecException("scaleFactor must be a finite number >= 0, got: " . var_export($scaleFactor, true));
+        }
+        self::ffi()->zvec_vector_query_set_refiner_scale_factor($this->handle, $scaleFactor);
         return $this;
     }
 

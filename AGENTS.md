@@ -59,7 +59,7 @@ our adapter (`ffi/zvec_ffi.cc`) against it.
 Default version is `v0.9.0`. The SDK lands in `sdk/`; the stamp
 `sdk/.zvec_sdk_version` skips the download when it already matches. Each
 version/asset needs a SHA-256 in `expected_sha256()` (or `ZVEC_SDK_SHA256`).
-Upstream ships SDKs for Linux x86_64/aarch64 (glibc and musl) and macOS arm64.
+Upstream ships SDKs for Linux x86_64/aarch64 (glibc and musl) and macOS arm64/x86_64.
 
 The glibc/musl choice must match the **PHP binary**, not the machine: a glibc
 host with `musl-tools` installed has `/lib/ld-musl-*.so.1` present, but a
@@ -160,10 +160,7 @@ php run-tests.php "${PHP_FFI_ARGS[@]}" tests/
 > `-d extension=ffi.so` unconditionally emits "Unable to load dynamic library
 > 'ffi.so'" and fails on hosts where FFI is compiled in. Sanity check before
 > trusting a full run:
-> `Tests skipped` must be `0` on Linux x86_64 (on non-Linux-x86_64 hosts,
-> the 4 RaBitQ tests skip by design: `test_hnsw_rabitq_index.phpt`,
-> `test_ivf_rabitq_index.phpt`, `test_vector_query_rabitq_params.phpt`, and
-> `test_groupby_query_params_rabitq.phpt`).
+> `Tests skipped` must be `0`.
 
 ### Run .phpt tests (standard PHP test format)
 
@@ -221,7 +218,7 @@ for f in tests/*.php; do php "${PHP_FFI_ARGS[@]}" "$f"; done
 # Build first if needed
 ./build_zvec.sh
 
-# Run all tests (phpt suite)
+# Run all tests (phpt suite); PHP_FFI_ARGS comes from the probe above
 php run-tests.php "${PHP_FFI_ARGS[@]}" tests/
 
 # Run legacy scripts
@@ -256,7 +253,7 @@ Before opening a pull request:
    fi
    php run-tests.php "${PHP_FFI_ARGS[@]}" tests/
    ```
-   Must report `Tests skipped: 0` on Linux x86_64 (or `4` on non-Linux-x86_64 hosts, where the 4 RaBitQ tests skip by design). A larger skip count means FFI was not loaded.
+   Must report `Tests skipped: 0`. A larger skip count means FFI was not loaded.
 
 3. **Run all tests**:
    ```bash
@@ -455,11 +452,18 @@ Setting up a fresh worktree: `bin/worktree.sh <issue>` runs `bin/worktree-setup.
 (`composer install`, then `./build_zvec.sh` for the FFI adapter the tests load). Nothing
 binds a host port, so worktrees do not collide.
 
-CI (`.github/workflows/build.yml`) runs on pull requests and pushes to `main`. `changes`
+CI (`.github/workflows/build.yml`) runs on pull requests and pushes to `main` and the `zvec-*` version branches. `changes`
 detects documentation-only changes and `docs` checks them fast. `lint`, the
 `ffi - <platform>` matrix and `ext - PHP 8.4/8.6` run only for code changes (README,
 CHANGELOG, MIGRATION and AGENTS count as code because `tests/test_docs_consistency.phpt`
 reads them). `ci-ok` aggregates everything and is the single required check.
+
+## Version branches
+
+Each supported zvec minor version has a `zvec-X.Y.x` branch; `main` bundles the newest one.
+Fix a bug or security issue first on the **lowest** supported branch that has it, then carry
+the fix up to every newer affected branch and `main`. Nothing older than zvec 0.7 gets fixes.
+The steps are in [docs/workflow.md](docs/workflow.md#fixes-for-several-zvec-versions).
 
 ## Release notes
 
@@ -649,7 +653,7 @@ and runner output.
 
 - Pre-built FFI adapters: `linux-x86_64`, `linux-aarch64` (manylinux_2_28, glibc 2.28+),
   `linux-musl-x86_64` and `linux-musl-aarch64` (Alpine). None for macOS: CI uses no macOS
-  runners, so macOS arm64 builds from source. No macOS x86_64 (upstream ships no SDK).
+  runners, so macOS arm64 and x86_64 build from source.
 - Release assets hold only `libzvec_ffi`; `zvec-install` downloads `libzvec`
   from the upstream SDK release (SHA-256 pinned in `src/Installer.php`; the jieba
   dictionary is embedded since zvec v0.9.0).
@@ -813,11 +817,9 @@ When implementing quantize type support:
 
 ### Semantic Versioning
 
-This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html):
-
-- **Patch release**: `1.2.3` → `1.2.4` - Bug fixes, small changes
-- **Minor release**: `1.2.3` → `1.3.0` - New features, backwards compatible
-- **Major release**: `1.2.3` → `2.0.0` - Breaking changes
+The minor version is the bundled zvec minor version (php-zvec `0.8.x` bundles zvec 0.8).
+Fixes and features for the same zvec version bump the patch number. Details:
+[docs/release-workflow.md](docs/release-workflow.md#2-choose-the-version).
 
 ### Release Command (`/release`)
 
@@ -828,7 +830,7 @@ the release steps; in short:
 1. **Check the release gate**: the milestone `vX.Y.Z` has no open issues and the
    default branch has a green `ci-ok`.
 2. **Choose the version** from the milestone title and the kind of changes (see
-   "Choose the version" there; before `1.0.0`, breaking changes bump the minor version).
+   "Choose the version" there).
 3. **Prepare `CHANGELOG.md` in a pull request** from a `chore/release-vX.Y.Z` branch:
    rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD`, add a fresh `## [Unreleased]`,
    and keep the compare links in step. Push the branch and open the PR as in
