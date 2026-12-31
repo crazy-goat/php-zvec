@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `fetch()` with an array of PKs now rejects unknown named arguments, for example `fetch(['doc1'], foo: 'bar')`, like the form with scalar PKs. Before, they were ignored or gave a misleading error (#310)
 - `bin/lint.sh` now isolates the scanned PHP ini files (conf.d and `PHP_INI_SCAN_DIR`) for PHP-CS-Fixer, PHPStan and Rector: it copies them to a private scan directory and removes only `extension`/`zend_extension` lines for `zvec`, so a legacy `zvec` enabled from conf.d or a scan directory no longer reaches the tools (#280). Other scanned extensions such as `Phar`, tokenizer and FFI stay available, and the script fails fast with a clear message if `zvec` is still loaded.
 - `php-ext/` now builds on PHP 8.6 and stays compatible with PHP 8.4: `zval_is_true` is replaced with `zend_is_true`, `XtOffsetOf` with `offsetof`, and the `std` object members with `object` (#279). CI builds the extension on PHP 8.4 and PHP 8.6.
 - The release workflow now passes `--repo "${{ github.repository }}"` to every `gh release` command, including the `checksums` job upload, which has no checkout and previously failed with "not a git repository" (#288).
