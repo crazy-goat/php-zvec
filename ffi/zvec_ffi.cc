@@ -1869,6 +1869,32 @@ zvec_status_t zvec_index_params_set_metric_type(zvec_index_params_t params, int 
     return ok_status();
 }
 
+// zvec keeps the field's current vector block as the raw vectors of a new
+// quantized index when the metric matches, and later reads that block as Flat.
+// If it is a graph or IVF block, the collection cannot be opened again (#383).
+// Returns the current index params when the field must go through Flat first.
+static IndexParams::Ptr index_to_flatten(Collection *c, const std::string &field_name,
+                                         const IndexParams::Ptr &wanted_params) {
+    auto wanted = std::dynamic_pointer_cast<VectorIndexParams>(wanted_params);
+    if (!wanted || wanted->quantize_type() == QuantizeType::UNDEFINED)
+        return nullptr;
+    auto schema = c->schema();
+    if (!schema.has_value())
+        return nullptr;
+    const FieldSchema *field = schema.value().get_field(field_name);
+    if (!field)
+        return nullptr;
+    auto current = std::dynamic_pointer_cast<VectorIndexParams>(field->index_params());
+    if (!current || current->type() == IndexType::FLAT ||
+        current->quantize_type() != QuantizeType::UNDEFINED ||
+        current->metric_type() != wanted->metric_type())
+        return nullptr;
+    // Let zvec reject invalid params while the current index is untouched.
+    FieldSchema candidate(*field);
+    candidate.set_index_params(wanted_params);
+    return candidate.validate().ok() ? current->clone() : nullptr;
+}
+
 zvec_status_t zvec_collection_create_index(zvec_collection_t coll, const char *field_name,
                                            zvec_index_params_t params, uint32_t concurrency) {
     auto *c = static_cast<Collection *>(coll);
@@ -1881,7 +1907,21 @@ zvec_status_t zvec_collection_create_index(zvec_collection_t coll, const char *f
     CreateIndexOptions opts;
     if (concurrency > 0)
         opts.concurrency_ = static_cast<int>(concurrency);
-    return MAKE_STATUS(c->create_index(field_name, index_params, opts));
+    auto previous = index_to_flatten(c, field_name, index_params);
+    if (!previous)
+        return MAKE_STATUS(c->create_index(field_name, index_params, opts));
+
+    auto metric = std::static_pointer_cast<VectorIndexParams>(previous)->metric_type();
+    auto status = c->create_index(field_name, std::make_shared<FlatIndexParams>(metric), opts);
+    if (!status.ok())
+        return MAKE_STATUS(status);
+    status = c->create_index(field_name, index_params, opts);
+    if (!status.ok()) {
+        // Report the original error even if restoring fails: the Flat index
+        // that is left then still answers queries.
+        (void)c->create_index(field_name, previous, opts);
+    }
+    return MAKE_STATUS(status);
 }
 
 zvec_status_t zvec_schema_add_field_string_with_index(zvec_schema_t schema, const char *name,
