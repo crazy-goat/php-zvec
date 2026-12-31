@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `zvec-install` picks the build for the libc that PHP uses. Before, it installed the musl build on glibc systems that also have musl, and the library failed to load (#406)
+
 ## [0.7.1] - 2026-12-31
 
 ### Added
