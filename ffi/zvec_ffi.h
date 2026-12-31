@@ -624,6 +624,10 @@ zvec_status_t zvec_index_params_set_fts(zvec_index_params_t params, const char *
 zvec_status_t zvec_index_params_set_quantize_type(zvec_index_params_t params, int quantize_type);
 zvec_status_t zvec_index_params_set_quantizer_enable_rotate(zvec_index_params_t params,
                                                             int enable_rotate);
+zvec_status_t zvec_index_params_set_pq(zvec_index_params_t params, int num_chunk, int num_bits,
+                                       int fast_scan, uint32_t opq_iter, uint32_t opq_pq_iter);
+zvec_status_t zvec_index_params_set_refine_storage(zvec_index_params_t params, uint32_t data_type,
+                                                   int use_contiguous_memory);
 zvec_status_t zvec_index_params_set_metric_type(zvec_index_params_t params, int metric_type);
 zvec_status_t zvec_collection_create_index(zvec_collection_t coll, const char *field_name,
                                            zvec_index_params_t params, uint32_t concurrency);
@@ -912,6 +916,7 @@ void zvec_vector_query_set_flat_mode(zvec_vector_query_t q);
 void zvec_vector_query_set_radius(zvec_vector_query_t q, float radius);
 void zvec_vector_query_set_is_linear(zvec_vector_query_t q, int is_linear);
 void zvec_vector_query_set_using_refiner(zvec_vector_query_t q, int refiner);
+void zvec_vector_query_set_refiner_scale_factor(zvec_vector_query_t q, float scale_factor);
 
 // Set query vector for fp32 (float)
 void zvec_vector_query_set_vector_fp32(zvec_vector_query_t q, const float *data, uint32_t dim);
@@ -940,6 +945,8 @@ void zvec_group_by_vector_query_set_output_fields(zvec_group_by_vector_query_t q
 void zvec_group_by_vector_query_set_radius(zvec_group_by_vector_query_t q, float radius);
 void zvec_group_by_vector_query_set_is_linear(zvec_group_by_vector_query_t q, int is_linear);
 void zvec_group_by_vector_query_set_using_refiner(zvec_group_by_vector_query_t q, int refiner);
+void zvec_group_by_vector_query_set_refiner_scale_factor(zvec_group_by_vector_query_t q,
+                                                         float scale_factor);
 void zvec_group_by_vector_query_set_hnsw_ef(zvec_group_by_vector_query_t q, int ef);
 void zvec_group_by_vector_query_set_hnsw_prefetch(zvec_group_by_vector_query_t q,
                                                   int prefetch_offset, int prefetch_lines);

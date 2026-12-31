@@ -637,6 +637,16 @@ $params = ZVecIndexParams::forInvert(
 $params = ZVecIndexParams::forHnsw(ZVecSchema::METRIC_IP, quantizeType: ZVec::QUANTIZE_INT8)
     ->setQuantizerEnableRotate(true);
 
+// Product quantization (HNSW and IVF, FP32 fields). Rotation turns it into OPQ.
+$params = ZVecIndexParams::forIvf(ZVecSchema::METRIC_L2, quantizeType: ZVec::QUANTIZE_PQ)
+    ->setPqParams(numChunks: 16, numBits: 4, fastScan: true)  // fastScan: IVF with 4 bits only
+    ->setQuantizerEnableRotate(true);
+
+// Storage of the vectors the refiner reads (HNSW and Vamana): FP32 (default),
+// FP16 or UINT8 (L2 only), optionally in one contiguous memory block.
+$params = ZVecIndexParams::forHnsw(ZVecSchema::METRIC_L2, quantizeType: ZVec::QUANTIZE_INT8)
+    ->setRefineStorage(ZVec::TYPE_VECTOR_FP16, useContiguousMemory: true);
+
 // Usage:
 $collection->createIndex('embedding', ZVecIndexParams::forHnsw(ZVecSchema::METRIC_IP, quantizeType: ZVec::QUANTIZE_FP16));
 ```
@@ -726,6 +736,7 @@ $query->setRadius(float $radius): self               // Range search radius
 $query->setSparseVector(array $indices, array $values): self  // Sparse query vector; needs no dense vector
 $query->setLinear(bool $linear): self                // Linear scan
 $query->setUsingRefiner(bool $refiner): self         // Two-stage refine
+$query->setRefinerScaleFactor(float $scaleFactor): self  // Refiner candidates = topk * factor; queryVector() and multiQuery() only
 $query->setTopk(int $topk): self
 $query->setIncludeVector(bool $include): self
 $query->setIncludeDocId(bool $include): self  // Also return internal numeric doc id
@@ -774,6 +785,7 @@ $query->setGroupTopk(int $topk): self
 $query->setRadius(float $radius): self
 $query->setLinear(bool $linear): self
 $query->setUsingRefiner(bool $refiner): self
+$query->setRefinerScaleFactor(float $scaleFactor): self
 $query->setIncludeVector(bool $include): self
 $query->setFilter(string $filter): self
 $query->setOutputFields(array $fields): self
@@ -968,6 +980,14 @@ $rerankedDoc->getSourceScores(): array       // ['fieldName' => score, ...]
 | `QUANTIZE_INT8` | 2 | 8-bit integer (4x memory reduction) |
 | `QUANTIZE_INT4` | 3 | 4-bit integer (8x memory reduction) |
 | `QUANTIZE_RABITQ` | 4 | RaBitQ, implied by the HNSW-RaBitQ / IVF-RaBitQ index types; not valid with plain `forIvf()` |
+| `QUANTIZE_UNIFORM_UINT7` | 5 | Uniform 7-bit; HNSW and Vamana with L2 only |
+| `QUANTIZE_UNIFORM_UINT8` | 6 | Uniform 8-bit; HNSW and Vamana with L2 only |
+| `QUANTIZE_UNIFORM_UINT4` | 7 | Uniform 4-bit; HNSW and Vamana with L2 only |
+| `QUANTIZE_PQ` | 8 | Product quantization; HNSW and IVF, see `setPqParams()` |
+
+The uniform types use one scale for all dimensions, so recall can drop when
+dimensions have very different ranges. Check recall on your data, and consider
+`setUsingRefiner(true)`.
 
 ### Query Param Types
 
