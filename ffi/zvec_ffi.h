@@ -581,9 +581,10 @@ zvec_status_t zvec_collection_create_ivf_index(zvec_collection_t coll, const cha
 zvec_status_t zvec_collection_drop_index(zvec_collection_t coll, const char *field_name);
 
 // Unified IndexParams API
-// zvec_index_params_create() returns NULL for an unknown index_type. Every
-// zvec_index_params_set_* function returns code 1 ("null handle") for a NULL
-// params handle; otherwise the setters only stage values for build().
+// zvec_index_params_create() returns NULL for an unknown index_type or
+// metric_type. Every zvec_index_params_set_* function returns code 1 for a NULL
+// params handle and for an unknown metric or quantize value (allowed: metric 1-4,
+// quantize 0-4); otherwise the setters only stage values for build().
 typedef void *zvec_index_params_t;
 
 zvec_index_params_t zvec_index_params_create(int index_type, int metric_type);

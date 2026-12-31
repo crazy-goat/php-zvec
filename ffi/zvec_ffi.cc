@@ -192,12 +192,11 @@ const char *zvec_get_io_backend_description(void) {
     return buf.c_str();
 }
 
+// PHP exposes METRIC_MIPSL2 = 4, which this adapter has always answered with IP.
 static MetricType to_metric_type(uint32_t v) {
     switch (v) {
         case 1:
             return MetricType::L2;
-        case 2:
-            return MetricType::IP;
         case 3:
             return MetricType::COSINE;
         default:
@@ -205,10 +204,10 @@ static MetricType to_metric_type(uint32_t v) {
     }
 }
 
+// PHP exposes QUANTIZE_RABITQ = 4. RaBitQ is an index type here, so the value
+// adds no quantization to the other index types.
 static QuantizeType to_quantize_type(uint32_t v) {
     switch (v) {
-        case 0:
-            return QuantizeType::UNDEFINED;
         case 1:
             return QuantizeType::FP16;
         case 2:
@@ -218,6 +217,32 @@ static QuantizeType to_quantize_type(uint32_t v) {
         default:
             return QuantizeType::UNDEFINED;
     }
+}
+
+// The converters above have no error value, so entry points call these checks
+// first: an unknown value must not build a different index (#300).
+static bool is_metric_type(uint32_t v) {
+    return v >= 1 && v <= 4;
+}
+
+static bool is_quantize_type(uint32_t v) {
+    return v <= 4;
+}
+
+static zvec_status_t check_metric_type(uint32_t v) {
+    if (is_metric_type(v))
+        return ok_status();
+    zvec_status_t st = {1, "unsupported metric type"};
+    SET_FFI_ERROR(st);
+    return st;
+}
+
+static zvec_status_t check_quantize_type(uint32_t v) {
+    if (is_quantize_type(v))
+        return ok_status();
+    zvec_status_t st = {1, "unsupported quantize type"};
+    SET_FFI_ERROR(st);
+    return st;
 }
 
 // --- Init ---
@@ -630,6 +655,8 @@ zvec_status_t zvec_schema_add_field_vector_fp32(zvec_schema_t schema, const char
         SET_FFI_ERROR(st);
         return st;
     }
+    if (zvec_status_t st = check_metric_type(metric_type); st.code != 0)
+        return st;
     auto *s = static_cast<CollectionSchema *>(schema);
     return MAKE_STATUS(s->add_field(std::make_shared<FieldSchema>(
         name, DataType::VECTOR_FP32, dimension, false,
@@ -643,6 +670,8 @@ zvec_status_t zvec_schema_add_field_vector_fp64(zvec_schema_t schema, const char
         SET_FFI_ERROR(st);
         return st;
     }
+    if (zvec_status_t st = check_metric_type(metric_type); st.code != 0)
+        return st;
     auto *s = static_cast<CollectionSchema *>(schema);
     return MAKE_STATUS(s->add_field(std::make_shared<FieldSchema>(
         name, DataType::VECTOR_FP64, dimension, false,
@@ -656,6 +685,8 @@ zvec_status_t zvec_schema_add_field_sparse_vector_fp32(zvec_schema_t schema, con
         SET_FFI_ERROR(st);
         return st;
     }
+    if (zvec_status_t st = check_metric_type(metric_type); st.code != 0)
+        return st;
     auto *s = static_cast<CollectionSchema *>(schema);
     return MAKE_STATUS(s->add_field(std::make_shared<FieldSchema>(
         name, DataType::SPARSE_VECTOR_FP32, 0, false,
@@ -669,6 +700,8 @@ zvec_status_t zvec_schema_add_field_vector_int8(zvec_schema_t schema, const char
         SET_FFI_ERROR(st);
         return st;
     }
+    if (zvec_status_t st = check_metric_type(metric_type); st.code != 0)
+        return st;
     auto *s = static_cast<CollectionSchema *>(schema);
     return MAKE_STATUS(s->add_field(std::make_shared<FieldSchema>(
         name, DataType::VECTOR_INT8, dimension, false,
@@ -682,6 +715,8 @@ zvec_status_t zvec_schema_add_field_vector_fp16(zvec_schema_t schema, const char
         SET_FFI_ERROR(st);
         return st;
     }
+    if (zvec_status_t st = check_metric_type(metric_type); st.code != 0)
+        return st;
     auto *s = static_cast<CollectionSchema *>(schema);
     return MAKE_STATUS(s->add_field(std::make_shared<FieldSchema>(
         name, DataType::VECTOR_FP16, dimension, false,
@@ -695,6 +730,8 @@ zvec_status_t zvec_schema_add_field_vector_int4(zvec_schema_t schema, const char
         SET_FFI_ERROR(st);
         return st;
     }
+    if (zvec_status_t st = check_metric_type(metric_type); st.code != 0)
+        return st;
     auto *s = static_cast<CollectionSchema *>(schema);
     return MAKE_STATUS(s->add_field(std::make_shared<FieldSchema>(
         name, DataType::VECTOR_INT4, dimension, false,
@@ -708,6 +745,8 @@ zvec_status_t zvec_schema_add_field_vector_int16(zvec_schema_t schema, const cha
         SET_FFI_ERROR(st);
         return st;
     }
+    if (zvec_status_t st = check_metric_type(metric_type); st.code != 0)
+        return st;
     auto *s = static_cast<CollectionSchema *>(schema);
     return MAKE_STATUS(s->add_field(std::make_shared<FieldSchema>(
         name, DataType::VECTOR_INT16, dimension, false,
@@ -721,6 +760,8 @@ zvec_status_t zvec_schema_add_field_vector_binary32(zvec_schema_t schema, const 
         SET_FFI_ERROR(st);
         return st;
     }
+    if (zvec_status_t st = check_metric_type(metric_type); st.code != 0)
+        return st;
     auto *s = static_cast<CollectionSchema *>(schema);
     return MAKE_STATUS(s->add_field(std::make_shared<FieldSchema>(
         name, DataType::VECTOR_BINARY32, dimension, false,
@@ -734,6 +775,8 @@ zvec_status_t zvec_schema_add_field_vector_binary64(zvec_schema_t schema, const 
         SET_FFI_ERROR(st);
         return st;
     }
+    if (zvec_status_t st = check_metric_type(metric_type); st.code != 0)
+        return st;
     auto *s = static_cast<CollectionSchema *>(schema);
     return MAKE_STATUS(s->add_field(std::make_shared<FieldSchema>(
         name, DataType::VECTOR_BINARY64, dimension, false,
@@ -747,6 +790,8 @@ zvec_status_t zvec_schema_add_field_sparse_vector_fp16(zvec_schema_t schema, con
         SET_FFI_ERROR(st);
         return st;
     }
+    if (zvec_status_t st = check_metric_type(metric_type); st.code != 0)
+        return st;
     auto *s = static_cast<CollectionSchema *>(schema);
     return MAKE_STATUS(s->add_field(std::make_shared<FieldSchema>(
         name, DataType::SPARSE_VECTOR_FP16, 0, false,
@@ -1269,6 +1314,10 @@ zvec_status_t zvec_collection_create_invert_index(zvec_collection_t coll, const 
 zvec_status_t zvec_collection_create_hnsw_index(zvec_collection_t coll, const char *field_name,
                                                 uint32_t metric_type, int m, int ef_construction,
                                                 uint32_t quantize_type, uint32_t concurrency) {
+    if (zvec_status_t st = check_metric_type(metric_type); st.code != 0)
+        return st;
+    if (zvec_status_t st = check_quantize_type(quantize_type); st.code != 0)
+        return st;
     auto *c = static_cast<Collection *>(coll);
     auto params = std::make_shared<HnswIndexParams>(to_metric_type(metric_type), m, ef_construction,
                                                     to_quantize_type(quantize_type));
@@ -1283,6 +1332,8 @@ zvec_status_t zvec_collection_create_hnsw_rabitq_index(zvec_collection_t coll,
                                                        int total_bits, int num_clusters, int m,
                                                        int ef_construction, int sample_count,
                                                        uint32_t concurrency) {
+    if (zvec_status_t st = check_metric_type(metric_type); st.code != 0)
+        return st;
     auto *c = static_cast<Collection *>(coll);
     auto params = std::make_shared<HnswRabitqIndexParams>(
         to_metric_type(metric_type), total_bits, num_clusters, m, ef_construction, sample_count);
@@ -1295,6 +1346,10 @@ zvec_status_t zvec_collection_create_hnsw_rabitq_index(zvec_collection_t coll,
 zvec_status_t zvec_collection_create_flat_index(zvec_collection_t coll, const char *field_name,
                                                 uint32_t metric_type, uint32_t quantize_type,
                                                 uint32_t concurrency) {
+    if (zvec_status_t st = check_metric_type(metric_type); st.code != 0)
+        return st;
+    if (zvec_status_t st = check_quantize_type(quantize_type); st.code != 0)
+        return st;
     auto *c = static_cast<Collection *>(coll);
     auto params = std::make_shared<FlatIndexParams>(to_metric_type(metric_type),
                                                     to_quantize_type(quantize_type));
@@ -1308,6 +1363,10 @@ zvec_status_t zvec_collection_create_ivf_index(zvec_collection_t coll, const cha
                                                uint32_t metric_type, int n_list, int n_iters,
                                                int use_soar, uint32_t quantize_type,
                                                uint32_t concurrency) {
+    if (zvec_status_t st = check_metric_type(metric_type); st.code != 0)
+        return st;
+    if (zvec_status_t st = check_quantize_type(quantize_type); st.code != 0)
+        return st;
     auto *c = static_cast<Collection *>(coll);
     auto params = std::make_shared<IVFIndexParams>(to_metric_type(metric_type), n_list, n_iters,
                                                    (bool)use_soar, to_quantize_type(quantize_type));
@@ -1491,7 +1550,7 @@ static int from_index_type(IndexType t) {
 
 zvec_index_params_t zvec_index_params_create(int index_type, int metric_type) {
     IndexType type = to_index_type(index_type);
-    if (type == IndexType::UNDEFINED) {
+    if (type == IndexType::UNDEFINED || !is_metric_type(metric_type)) {
         return nullptr;
     }
     auto *holder = new IndexParamsHolder(type, to_metric_type(metric_type));
@@ -1511,6 +1570,8 @@ zvec_status_t zvec_index_params_set_hnsw(zvec_index_params_t params, int m, int 
         SET_FFI_ERROR(st);
         return st;
     }
+    if (zvec_status_t st = check_quantize_type(quantize_type); st.code != 0)
+        return st;
     auto *h = static_cast<IndexParamsHolder *>(params);
     h->hnsw_m_ = m;
     h->hnsw_ef_construction_ = ef_construction;
@@ -1525,6 +1586,8 @@ zvec_status_t zvec_index_params_set_flat(zvec_index_params_t params, int quantiz
         SET_FFI_ERROR(st);
         return st;
     }
+    if (zvec_status_t st = check_quantize_type(quantize_type); st.code != 0)
+        return st;
     auto *h = static_cast<IndexParamsHolder *>(params);
     h->quantize_type_ = to_quantize_type(quantize_type);
     return ok_status();
@@ -1537,6 +1600,8 @@ zvec_status_t zvec_index_params_set_ivf(zvec_index_params_t params, int n_list, 
         SET_FFI_ERROR(st);
         return st;
     }
+    if (zvec_status_t st = check_quantize_type(quantize_type); st.code != 0)
+        return st;
     auto *h = static_cast<IndexParamsHolder *>(params);
     h->ivf_n_list_ = n_list;
     h->ivf_n_iters_ = n_iters;
@@ -1585,6 +1650,8 @@ zvec_status_t zvec_index_params_set_vamana(zvec_index_params_t params, int max_d
         SET_FFI_ERROR(st);
         return st;
     }
+    if (zvec_status_t st = check_quantize_type(quantize_type); st.code != 0)
+        return st;
     auto *h = static_cast<IndexParamsHolder *>(params);
     h->vamana_max_degree_ = max_degree;
     h->vamana_search_list_size_ = search_list_size;
@@ -1664,6 +1731,8 @@ zvec_status_t zvec_index_params_set_quantize_type(zvec_index_params_t params, in
         SET_FFI_ERROR(st);
         return st;
     }
+    if (zvec_status_t st = check_quantize_type(quantize_type); st.code != 0)
+        return st;
     auto *h = static_cast<IndexParamsHolder *>(params);
     h->quantize_type_ = to_quantize_type(quantize_type);
     return ok_status();
@@ -1687,6 +1756,8 @@ zvec_status_t zvec_index_params_set_metric_type(zvec_index_params_t params, int 
         SET_FFI_ERROR(st);
         return st;
     }
+    if (zvec_status_t st = check_metric_type(metric_type); st.code != 0)
+        return st;
     auto *h = static_cast<IndexParamsHolder *>(params);
     h->metric_type_ = to_metric_type(metric_type);
     return ok_status();
