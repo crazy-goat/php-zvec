@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `createIndex()` with quantization on a field that already has data and an unquantized HNSW, IVF, Vamana or DiskANN index no longer makes the collection impossible to reopen. The vector field methods of `ZVecSchema` create such an index by default. A collection that already fails to open is not repaired (#383)
 - Unknown metric and quantize values now throw `ZVecException` in all `ZVecIndexParams::for*()` factories and `ZVecSchema` vector methods. Before, an unknown metric silently became `IP` and an unknown quantize type silently turned quantization off. The C functions return an error status, and `zvec_index_params_create()` returns `NULL` (#300)
 - `fetch()` with an array of PKs now rejects unknown named arguments, for example `fetch(['doc1'], foo: 'bar')`, like the form with scalar PKs. Before, they were ignored or gave a misleading error (#310)
 - `bin/lint.sh` now isolates the scanned PHP ini files (conf.d and `PHP_INI_SCAN_DIR`) for PHP-CS-Fixer, PHPStan and Rector: it copies them to a private scan directory and removes only `extension`/`zend_extension` lines for `zvec`, so a legacy `zvec` enabled from conf.d or a scan directory no longer reaches the tools (#280). Other scanned extensions such as `Phar`, tokenizer and FFI stay available, and the script fails fast with a clear message if `zvec` is still loaded.
@@ -28,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- README warns that zvec 0.7.0 returns wrong results for HNSW and Vamana with INT8 and L2 when the index is created after inserting (#384)
 - `bin/lint.sh` no longer falls back to `/tmp` when `TMPDIR` is unset: the generated PHP analysis ini goes to `$TMPDIR`, or to `~/tmp` created on demand, and the exit trap still removes it (#283). `bin/pick-issue.sh:353` keeps the shared `${TMPDIR:-/tmp}` idiom unchanged because it is a verbatim copy of `standard/pick-issue.sh` in `crazy-goat/.github` (#283).
 - Shared the ensure-params switch between `VectorQueryHolder` and `GroupByVectorQueryHolder` in `ffi/zvec_ffi.cc`; the group-by query path now calls the shared `ensure_query_params_for_field()` helper, so index-type params are built in one place with no behaviour change (#267).
 - Corrected the documented group-by index limitation: upstream rejects IVF, Vamana and DiskANN fields, not RaBitQ fields. A Linux x86_64 probe shows HNSW-RaBitQ and IVF-RaBitQ index fields return groups for plain and parametrised queries; pinned by `tests/test_groupby_query_params_rabitq.phpt` (#265).

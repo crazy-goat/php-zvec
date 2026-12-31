@@ -942,6 +942,11 @@ $rerankedDoc->getSourceScores(): array       // ['fieldName' => score, ...]
 | `QUANTIZE_INT4` | 3 | 4-bit integer (8x memory reduction) |
 | `QUANTIZE_RABITQ` | 4 | RaBitQ, implied by the HNSW-RaBitQ / IVF-RaBitQ index types; not valid with plain `forIvf()` |
 
+> **Known problem in zvec 0.7.0:** HNSW and Vamana with `QUANTIZE_INT8` and
+> `METRIC_L2` return wrong results when `createIndex()` runs after the data was
+> inserted. Create the index before inserting, use another quantization or
+> metric, or upgrade to php-zvec 0.8 or later (#384).
+
 ### Query Param Types
 
 Returned by the `set*Params()` / full-text-search methods on `ZVecVectorQuery`
