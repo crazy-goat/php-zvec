@@ -168,14 +168,17 @@ contracts. The header groups state which one applies.
 Never call `zvec::GlobalConfig::Instance()` inline in the adapter.
 libzvec owns the one instantiation; an inline copy in our module gets a
 second init guard, resets config values, and double-destroys the object
-at exit. The adapter resolves the instance inside libzvec
-(`global_config_ptr()` in `ffi/zvec_ffi.cc`, duplicated in
-`php-ext/zvec_collection.cc`). On v0.9.0 macOS the `Instance()` function is
-exported and `dlsym` calls it. Linux v0.9.0 hides `Instance()` and exports
-only the `GNU_UNIQUE` object symbol, so the adapter reads the guard symbol
-from `libzvec.so`'s ELF `.symtab`, acquires it with
-`__cxa_guard_acquire()`, placement-news `GlobalConfig` into the exported
-object, registers its destructor with `std::atexit`, and releases the guard.
+at exit. `zvec_php::global_config()` in `ffi/zvec_global_config.h`, shared
+with `php-ext/zvec_collection.cc`, resolves the instance inside libzvec.
+With the v0.9.0 SDK macOS and Linux aarch64 (glibc and musl) export
+`Instance()`, and `dlsym` finds it. Linux x86_64 hides it and exports only the
+object (`GNU_UNIQUE` on glibc, `GLOBAL` on musl). There the header reads the
+guard symbol from `libzvec.so`'s ELF `.symtab`, checks that it is an 8-byte
+object in a writable section, acquires it with `__cxa_guard_acquire()`,
+constructs `GlobalConfig` in the exported object, releases the guard and
+registers the destructor with `std::atexit`. If the constructor throws, the
+guard is aborted. `libzvec.so` must therefore not be stripped: without
+`.symtab`, `init()` fails with an error instead of guessing an address.
 The official C API (`zvec_initialize()`, `zvec_config_data_*`) does not
 replace this: v0.9.0 ships it in a separate self-contained
 `libzvec_c_api.so` that embeds its own hidden `GlobalConfig` copy, so

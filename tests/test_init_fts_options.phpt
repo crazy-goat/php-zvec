@@ -2,6 +2,7 @@
 ZVec::init(): jiebaDictDir and ftsBruteForceByKeysRatio options, with getters
 --SKIPIF--
 <?php
+if (extension_loaded('zvec')) die('skip Native zvec extension loaded (use FFI)');
 if (!extension_loaded('ffi')) die('skip FFI extension not available');
 if (getenv('ZVEC_JIEBA_DICT_DIR') !== false) die('skip ZVEC_JIEBA_DICT_DIR overrides the init option');
 ?>

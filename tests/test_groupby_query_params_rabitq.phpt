@@ -8,6 +8,7 @@ selected" on stderr from a C++ static initialiser. CAPTURE_STDIO STDOUT keeps
 that chatter out of the compared output; it cannot be silenced from PHP.
 --SKIPIF--
 <?php
+if (extension_loaded('zvec')) die('skip Native zvec extension loaded (use FFI)');
 if (!extension_loaded('ffi') && !extension_loaded('FFI')) die('skip FFI extension not available');
 ?>
 --FILE--

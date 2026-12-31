@@ -46,8 +46,8 @@ In `CHANGELOG.md`:
 - Group entries under Added, Changed, Deprecated, Removed, Fixed, Security.
 - Update the compare links at the bottom, if the file has them.
 - Bump the version in files that carry it. `composer.json` does not need it. The
-  extension header `php-ext/php_zvec.h` (`PHP_ZVEC_VERSION`) does, but it is stale
-  today (see "Known gaps" below).
+  extension header `php-ext/php_zvec.h` (`PHP_ZVEC_VERSION`) does:
+  `tests/test_docs_consistency.phpt` checks that it matches the newest section.
 - Keep the compare links at the bottom of `CHANGELOG.md` in step with the sections:
   `tests/test_docs_consistency.phpt` checks them.
 
@@ -116,8 +116,3 @@ Make sure the next milestone `vX.Y.(Z+1)` (or the next minor) exists.
 - [ ] Annotated tag `vX.Y.Z` pushed
 - [ ] GitHub Release exists with the CHANGELOG notes and all platform assets plus `checksums.sha256`
 - [ ] Milestone closed, next milestone exists
-
-## Known gaps
-
-- `PHP_ZVEC_VERSION` in `php-ext/php_zvec.h` still says `0.4.10`; the extension
-  reports a wrong version until it is bumped together with the release.

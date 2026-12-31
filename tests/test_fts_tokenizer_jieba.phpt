@@ -2,6 +2,7 @@
 FTS tokenizer "jieba": embedded dictionary, cut modes, user dictionary, and errors
 --SKIPIF--
 <?php
+if (extension_loaded('zvec')) die('skip Native zvec extension loaded (use FFI)');
 if (!extension_loaded('ffi')) die('skip FFI extension not available');
 if (getenv('ZVEC_JIEBA_DICT_DIR') !== false) die('skip ZVEC_JIEBA_DICT_DIR overrides the embedded dictionary');
 ?>

@@ -78,6 +78,7 @@ class QwenDenseEmbedding extends ApiEmbeddingFunction implements DenseEmbeddingF
         return 'https://dashscope.aliyuncs.com/api/v1';
     }
 
+    /** @return list<string> */
     protected function getHeaders(): array
     {
         return [

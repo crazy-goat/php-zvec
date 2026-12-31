@@ -1,0 +1,9 @@
+# The Zend macros expand to code that these checks report on almost every line:
+# bit operations on signed values, integer to pointer casts, reserved arginfo names
+# and pointer arithmetic from Bucket.val that the analyzer takes for an overflow.
+InheritParentConfig: true
+Checks: >
+  -bugprone-signed-bitwise,
+  -bugprone-reserved-identifier,
+  -performance-no-int-to-ptr,
+  -clang-analyzer-security.ArrayBound

@@ -12,6 +12,7 @@ use Rector\Php81\Rector\Property\ReadOnlyPropertyRector;
 return RectorConfig::configure()
     ->withPaths([
         __DIR__ . '/src',
+        __DIR__ . '/bin/zvec-install',
     ])
     ->withSkip([
         // Public properties and constructor signatures are part of the package API;

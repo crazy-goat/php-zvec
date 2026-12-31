@@ -101,6 +101,17 @@ if ($prev !== null && !str_contains($newestLink, "v$prev...v$newest")) {
 }
 
 
+// Links must point at this repository (#254).
+$foreignLinks = array_filter($linked, static fn(string $url): bool => !str_starts_with($url, 'https://github.com/crazy-goat/php-zvec/'));
+echo 'compare links to another repository: ' . ($foreignLinks === [] ? 'none' : implode(',', $foreignLinks)) . "\n";
+$failures += count($foreignLinks);
+
+// The legacy extension reports the version of the newest section (#252).
+preg_match('/PHP_ZVEC_VERSION "([^"]+)"/', file_get_contents("$root/php-ext/php_zvec.h"), $extVersion);
+$extMatches = ($extVersion[1] ?? '') === ($sections[1][0] ?? null);
+echo 'extension version matches the changelog: ' . ($extMatches ? 'yes' : 'NO') . "\n";
+$failures += $extMatches ? 0 : 1;
+
 echo "conflict markers: " . ($markers === 0 ? "none" : "$markers found") . "\n";
 
 // 2. Every milestone v0.6.0 public API entry is documented in README exactly once
@@ -212,6 +223,8 @@ compare link without a section: none
 linked sections in descending order: yes
 unreleased link: points at v0.9.0
 newest section link spans: v0.7.0...v0.9.0
+compare links to another repository: none
+extension version matches the changelog: yes
 conflict markers: none
 ZVecIndexParams::forDiskAnn   1
 ZVecIndexParams::forFts       1

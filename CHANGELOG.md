@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- README and tests cover the FTS token filter `code`, which finds parts of identifiers such as `getHTTP_response` (#373)
 - Source builds on macOS x86_64: `fetch_zvec_sdk.sh` and `vendor/bin/zvec-install` know the zvec SDK for this platform. CI does not test it (#371)
 - `MIGRATION.md` describes the upgrades from v0.7.0 to v0.8.0 and from v0.8.0 to v0.9.0 (#365)
 - `QUANTIZE_UNIFORM_UINT4`, `QUANTIZE_UNIFORM_UINT7` and `QUANTIZE_UNIFORM_UINT8` for HNSW and Vamana with the L2 metric (#366)
@@ -18,7 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- An unreadable FFI header, an unreadable downloaded asset and an embedding request that cannot be encoded as JSON now give a clear exception instead of a `TypeError` or a broken request (#249)
 - `queryById()` applies output fields, radius and query parameters on FP16 fields; `queryFp16()` accepts the same parameters as `query()` (#395)
+- The legacy extension reports the current version instead of `0.4.10`, and the help texts of `zvec-install` no longer name an old release (#252)
+- The compare links of old versions in this file point at the right repository, and the docs use the name `php-zvec` (#254)
 - `createIndex()` with quantization on a field that already has data and an unquantized HNSW, IVF, Vamana or DiskANN index no longer makes the collection impossible to reopen. The vector field methods of `ZVecSchema` create such an index by default. A collection that already fails to open is not repaired (#383)
 - Unknown metric and quantize values now throw `ZVecException` in all `ZVecIndexParams::for*()` factories and `ZVecSchema` vector methods. Before, an unknown metric silently became `IP` and an unknown quantize type silently turned quantization off. The C functions return an error status, and `zvec_index_params_create()` returns `NULL` (#300)
 - `fetch()` with an array of PKs now rejects unknown named arguments, for example `fetch(['doc1'], foo: 'bar')`, like the form with scalar PKs. Before, they were ignored or gave a misleading error (#310)
@@ -27,6 +31,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `bin/lint.sh` and CI run clang-tidy on `ffi/` and `php-ext/` (#250)
+- The FFI adapter and the legacy extension share one header for reaching the `GlobalConfig` inside libzvec. On Linux x86_64 it now also checks the type, size and section of the init guard, and the docs say that `libzvec.so` must not be stripped (#337)
+- The checksum step of the release workflow no longer triggers shellcheck SC2012 and SC2035; `checksums.sha256` keeps its format (#305)
+- PHPStan checks `src/` and `bin/zvec-install` at level 8 instead of 2 (#249)
+- All tests are `.phpt` files; the 52 standalone PHP scripts in `tests/` were removed after their checks moved to `.phpt` (#255)
+- `ZVec::init()` documents `$jiebaDictDir` and `$ftsBruteForceByKeysRatio` (#261)
+- The radius documentation and tests cover IVF fields, which follow the same rules as Flat and HNSW (#374)
+- CMake warns when a Linux build, for example one with an old `CMakeCache.txt`, does not link libstdc++ statically (#298)
+- `bin/lint.sh` checks `bin/zvec-install` with PHP-CS-Fixer, PHPStan and Rector (#251), and on a PHP version that PHP-CS-Fixer does not support yet it prints a warning instead of failing (#315)
+- FFI-only tests skip when the legacy extension is loaded and FFI is compiled into PHP (#320). `test_collection_create` works for root (#317), and `bug_0057` checks the exact refiner error (#303)
+- The extension probe in CI runs `bin/lint.sh` with `zvec` enabled from an extra scan directory (#333)
 - Bug and security fixes now cover zvec 0.7 and newer; versions that bundle an older zvec are deprecated. Each supported zvec version has a `zvec-X.Y.x` branch, a fix starts on the lowest affected branch and is carried up, and releases can be tagged on these branches
 - The minor version of php-zvec now equals the bundled zvec minor version. The unpublished 0.8.0, which bundles zvec 0.9, is therefore renamed to 0.9.0; 0.8.x is reserved for zvec 0.8
 - `ZVecIndexParams::forVamana()` now builds in two passes by default, like zvec since 0.8.0: a better graph, but a slower build. Pass `twoPassBuild: false` for the old behavior (#370)
@@ -34,6 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `AGENTS.md` now explains that `Tests skipped: 0` applies on Linux x86_64; on non-Linux-x86_64 hosts the 4 RaBitQ tests skip by design (#312)
 - The manual PHPRC snippet in `AGENTS.md` now mirrors the `extension_dir` quote/newline guard in `bin/lint.sh` (#327)
 - The valgrind check script and `fetch_zvec_sdk.sh` no longer fall back to `/tmp` for scratch files when `TMPDIR` is unset. They use `$TMPDIR`, then `$HOME/tmp`, then the repo-local `tmp/`, like `bin/lint.sh` (#331)
+- The test commands in `AGENTS.md` work when FFI is compiled into PHP and when it is a shared extension (#307)
 
 ### Fixed
 
@@ -1484,30 +1500,30 @@ change is internal to the FFI adapter (`ffi/zvec_ffi.*`) and the PHP extension
 [0.6.0]: https://github.com/crazy-goat/php-zvec/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/crazy-goat/php-zvec/compare/v0.4.10...v0.5.0
 [0.4.11]: https://github.com/crazy-goat/php-zvec/compare/v0.4.10...v0.4.11
-[0.4.10]: https://github.com/alibaba/zvec-php/compare/v0.4.9...v0.4.10
-[0.4.9]: https://github.com/alibaba/zvec-php/compare/v0.4.8...v0.4.9
-[0.4.8]: https://github.com/alibaba/zvec-php/compare/v0.4.7...v0.4.8
-[0.3.22]: https://github.com/alibaba/zvec-php/releases/tag/v0.3.22
-[0.3.21]: https://github.com/alibaba/zvec-php/releases/tag/v0.3.21
-[0.3.20]: https://github.com/alibaba/zvec-php/releases/tag/v0.3.20
-[0.3.19]: https://github.com/alibaba/zvec-php/releases/tag/v0.3.19
-[0.3.18]: https://github.com/alibaba/zvec-php/releases/tag/v0.3.18
-[0.3.17]: https://github.com/alibaba/zvec-php/releases/tag/v0.3.17
-[0.3.15]: https://github.com/alibaba/zvec-php/releases/tag/v0.3.15
-[0.3.14]: https://github.com/alibaba/zvec-php/releases/tag/v0.3.14
-[0.3.13]: https://github.com/alibaba/zvec-php/releases/tag/v0.3.13
-[0.3.12]: https://github.com/alibaba/zvec-php/releases/tag/v0.3.12
-[0.3.11]: https://github.com/alibaba/zvec-php/releases/tag/v0.3.11
-[0.3.10]: https://github.com/alibaba/zvec-php/releases/tag/v0.3.10
-[0.3.9]: https://github.com/alibaba/zvec-php/releases/tag/v0.3.9
-[0.3.8]: https://github.com/alibaba/zvec-php/releases/tag/v0.3.8
-[0.3.7]: https://github.com/alibaba/zvec-php/releases/tag/v0.3.7
-[0.3.6]: https://github.com/alibaba/zvec-php/releases/tag/v0.3.6
-[0.3.5]: https://github.com/alibaba/zvec-php/releases/tag/v0.3.5
-[0.3.4]: https://github.com/alibaba/zvec-php/releases/tag/v0.3.4
-[0.3.3]: https://github.com/alibaba/zvec-php/releases/tag/v0.3.3
-[0.3.2]: https://github.com/alibaba/zvec-php/releases/tag/v0.3.2
-[0.3.1]: https://github.com/alibaba/zvec-php/releases/tag/v0.3.1
-[0.3.0]: https://github.com/alibaba/zvec-php/releases/tag/v0.3.0
-[0.2.0]: https://github.com/alibaba/zvec-php/releases/tag/v0.2.0
-[0.1.0]: https://github.com/alibaba/zvec-php/releases/tag/v0.1.0
+[0.4.10]: https://github.com/crazy-goat/php-zvec/compare/v0.4.9...v0.4.10
+[0.4.9]: https://github.com/crazy-goat/php-zvec/compare/v0.4.8...v0.4.9
+[0.4.8]: https://github.com/crazy-goat/php-zvec/compare/v0.4.7...v0.4.8
+[0.3.22]: https://github.com/crazy-goat/php-zvec/releases/tag/v0.3.22
+[0.3.21]: https://github.com/crazy-goat/php-zvec/releases/tag/v0.3.21
+[0.3.20]: https://github.com/crazy-goat/php-zvec/releases/tag/v0.3.20
+[0.3.19]: https://github.com/crazy-goat/php-zvec/releases/tag/v0.3.19
+[0.3.18]: https://github.com/crazy-goat/php-zvec/releases/tag/v0.3.18
+[0.3.17]: https://github.com/crazy-goat/php-zvec/releases/tag/v0.3.17
+[0.3.15]: https://github.com/crazy-goat/php-zvec/releases/tag/v0.3.15
+[0.3.14]: https://github.com/crazy-goat/php-zvec/releases/tag/v0.3.14
+[0.3.13]: https://github.com/crazy-goat/php-zvec/releases/tag/v0.3.13
+[0.3.12]: https://github.com/crazy-goat/php-zvec/releases/tag/v0.3.12
+[0.3.11]: https://github.com/crazy-goat/php-zvec/releases/tag/v0.3.11
+[0.3.10]: https://github.com/crazy-goat/php-zvec/releases/tag/v0.3.10
+[0.3.9]: https://github.com/crazy-goat/php-zvec/releases/tag/v0.3.9
+[0.3.8]: https://github.com/crazy-goat/php-zvec/releases/tag/v0.3.8
+[0.3.7]: https://github.com/crazy-goat/php-zvec/releases/tag/v0.3.7
+[0.3.6]: https://github.com/crazy-goat/php-zvec/releases/tag/v0.3.6
+[0.3.5]: https://github.com/crazy-goat/php-zvec/releases/tag/v0.3.5
+[0.3.4]: https://github.com/crazy-goat/php-zvec/releases/tag/v0.3.4
+[0.3.3]: https://github.com/crazy-goat/php-zvec/releases/tag/v0.3.3
+[0.3.2]: https://github.com/crazy-goat/php-zvec/releases/tag/v0.3.2
+[0.3.1]: https://github.com/crazy-goat/php-zvec/releases/tag/v0.3.1
+[0.3.0]: https://github.com/crazy-goat/php-zvec/releases/tag/v0.3.0
+[0.2.0]: https://github.com/crazy-goat/php-zvec/releases/tag/v0.2.0
+[0.1.0]: https://github.com/crazy-goat/php-zvec/releases/tag/v0.1.0

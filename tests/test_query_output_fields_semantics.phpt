@@ -1,7 +1,10 @@
 --TEST--
 Query output_fields optional semantics (zvec v0.6.0): nullopt = all fields, empty array = all fields
 --SKIPIF--
-<?php if (!extension_loaded('ffi')) die('skip FFI extension not available'); ?>
+<?php
+if (extension_loaded('zvec')) die('skip Native zvec extension loaded (use FFI)');
+if (!extension_loaded('ffi')) die('skip FFI extension not available');
+?>
 --FILE--
 <?php
 /**

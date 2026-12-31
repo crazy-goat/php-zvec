@@ -23,7 +23,7 @@ interface ZVecReRanker
     /**
      * Rerank results from one or more vector queries.
      *
-     * @param array $queryResults Results from each vector field query.
+     * @param array<string, ZVecDoc[]> $queryResults Results from each vector field query.
      *        Format: [fieldName => ZVecDoc[]] where each ZVecDoc[] is ordered by relevance.
      *        For single-vector queries, this will be [fieldName => ZVecDoc[]].
      *        For multi-vector queries, this will have multiple field entries.
