@@ -92,6 +92,33 @@ class ZVec
         return self::$ffi;
     }
 
+    /**
+     * Rejects values that are not one of the ZVecSchema::METRIC_* constants.
+     * Checked in PHP as well, because FFI cuts a larger int to 32 bits.
+     *
+     * @internal
+     * @throws ZVecException
+     */
+    public static function checkMetricType(int $metricType): void
+    {
+        if ($metricType < ZVecSchema::METRIC_L2 || $metricType > ZVecSchema::METRIC_MIPSL2) {
+            throw new ZVecException("Unsupported metric type: {$metricType}, use one of the ZVecSchema::METRIC_* constants");
+        }
+    }
+
+    /**
+     * Rejects values that are not one of the QUANTIZE_* constants.
+     *
+     * @internal
+     * @throws ZVecException
+     */
+    public static function checkQuantizeType(int $quantizeType): void
+    {
+        if ($quantizeType < self::QUANTIZE_UNDEFINED || $quantizeType > self::QUANTIZE_RABITQ) {
+            throw new ZVecException("Unsupported quantize type: {$quantizeType}, use one of the ZVec::QUANTIZE_* constants");
+        }
+    }
+
     public static function checkStatus(FFI\CData $status): void
     {
         if ($status->code !== 0) {
