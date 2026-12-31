@@ -11,7 +11,7 @@ ZVec::init(logType: ZVec::LOG_CONSOLE, logLevel: ZVec::LOG_ERROR);
 $metric = ZVecSchema::METRIC_L2;
 // 2^32 + 1 becomes 1 when it is cut to 32 bits, so it must be rejected before the FFI call.
 $badMetrics = [0, -1, 5, 99, 4294967297];
-$badQuantize = [-1, 5, 99, 4294967297];
+$badQuantize = [-1, 9, 99, 4294967297];
 
 $metricForms = [
     'forHnsw' => fn(int $v) => ZVecIndexParams::forHnsw($v),
@@ -64,7 +64,7 @@ $check = static function (string $kind, array $forms, array $bad, array $good): 
     }
 };
 $check('metric', $metricForms, $badMetrics, [1, 2, 3, 4]);
-$check('quantize', $quantizeForms, $badQuantize, [0, 1, 2, 3, 4]);
+$check('quantize', $quantizeForms, $badQuantize, range(0, 8));
 
 // The C API reports the same errors to callers that skip the PHP checks.
 $ffi = ZVec::ffi();

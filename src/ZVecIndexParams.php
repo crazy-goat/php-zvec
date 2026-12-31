@@ -147,8 +147,8 @@ class ZVecIndexParams
      * Create IVF-RaBitQ index params.
      *
      * An IVF partitioned index storing RaBitQ-quantized vectors. Upstream
-     * supports RaBitQ on Linux x86_64 with AVX2+FMA or AVX-512 only; on any
-     * other platform ZVec::createIndex() fails with NOT_SUPPORTED. The vector
+     * supports RaBitQ on x86_64 with AVX2+FMA or AVX-512 and on ARM64; on any
+     * other CPU ZVec::createIndex() fails with NOT_SUPPORTED. The vector
      * field must be FP32 with dimension 64–4095 and metric L2, IP or COSINE.
      *
      * @param int $metricType One of the METRIC_* constants
@@ -183,10 +183,11 @@ class ZVecIndexParams
      * @param int $metricType One of the METRIC_* constants
      * @param int $quantizeType One of the QUANTIZE_* constants
      * @param bool $twoPassBuild Run a second full-graph Vamana construction
-     *        pass for better graph quality at the cost of build time
+     *        pass for better graph quality at the cost of build time. The
+     *        default follows zvec, which changed it to true in v0.8.0
      * @throws ZVecException On FFI error
      */
-    public static function forVamana(int $metricType, int $maxDegree = 64, int $searchListSize = 100, float $alpha = 1.2, bool $saturateGraph = false, bool $useContiguousMemory = false, bool $useIdMap = false, int $quantizeType = ZVec::QUANTIZE_UNDEFINED, bool $twoPassBuild = false): self
+    public static function forVamana(int $metricType, int $maxDegree = 64, int $searchListSize = 100, float $alpha = 1.2, bool $saturateGraph = false, bool $useContiguousMemory = false, bool $useIdMap = false, int $quantizeType = ZVec::QUANTIZE_UNDEFINED, bool $twoPassBuild = true): self
     {
         ZVec::checkQuantizeType($quantizeType);
         if ($maxDegree <= 0) {
@@ -198,9 +199,7 @@ class ZVecIndexParams
         $ffi = self::ffi();
         $handle = self::createHandle(ZVec::INDEX_TYPE_VAMANA, $metricType);
         ZVec::checkStatus($ffi->zvec_index_params_set_vamana($handle, $maxDegree, $searchListSize, $alpha, $saturateGraph ? 1 : 0, $useContiguousMemory ? 1 : 0, $useIdMap ? 1 : 0, $quantizeType));
-        if ($twoPassBuild) {
-            ZVec::checkStatus($ffi->zvec_index_params_set_vamana_two_pass_build($handle, 1));
-        }
+        ZVec::checkStatus($ffi->zvec_index_params_set_vamana_two_pass_build($handle, $twoPassBuild ? 1 : 0));
         return new self($handle);
     }
 
@@ -214,7 +213,7 @@ class ZVecIndexParams
      * @param int $metricType One of the METRIC_* constants
      * @param int $maxDegree    Maximum out-degree of the graph
      * @param int $listSize     Search list size used at build time
-     * @param int $pqChunkNum   PQ chunks for on-disk compression, 0 disables PQ
+     * @param int $pqChunkNum   PQ chunks for on-disk compression, 0 lets zvec choose
      * @param int $quantizeType Vector quantization type
      *
      * @throws ZVecException On FFI error
@@ -291,9 +290,10 @@ class ZVecIndexParams
     }
 
     /**
-     * Enable/disable random rotation before INT8/INT4 quantization.
+     * Enable/disable rotation before quantization.
      *
-     * Only effective with QUANTIZE_INT8 or QUANTIZE_INT4 quantize types.
+     * Effective with QUANTIZE_INT8 and QUANTIZE_INT4 (random rotation) and with
+     * QUANTIZE_PQ (learned rotation, OPQ; see setPqParams()).
      * When enabled, vectors are randomly rotated before quantization to
      * reduce quantization error (improves recall for quantized indexes).
      *
@@ -303,6 +303,63 @@ class ZVecIndexParams
     public function setQuantizerEnableRotate(bool $enableRotate): self
     {
         ZVec::checkStatus(self::ffi()->zvec_index_params_set_quantizer_enable_rotate($this->handle, $enableRotate ? 1 : 0));
+        return $this;
+    }
+
+    /**
+     * Configure product quantization for QUANTIZE_PQ.
+     *
+     * zvec supports PQ on HNSW and IVF indexes of FP32 fields. Limits that
+     * depend on the field, such as $numChunks <= dimension, are checked by
+     * ZVec::createIndex().
+     *
+     * @param int $numChunks Sub-vectors per vector; with 4 bits the dimension
+     *        must be divisible by it
+     * @param int $numBits Bits per sub-vector code, 4 or 8
+     * @param bool $fastScan Fast scan; only for IVF with 4 bits
+     * @param int $opqIterations OPQ training rounds, used with
+     *        setQuantizerEnableRotate(true)
+     * @param int $opqPqIterations PQ training rounds inside each OPQ round
+     * @return self For method chaining
+     * @throws ZVecException On an invalid value
+     */
+    public function setPqParams(int $numChunks = 8, int $numBits = 8, bool $fastScan = false, int $opqIterations = 5, int $opqPqIterations = 4): self
+    {
+        if ($numBits !== 4 && $numBits !== 8) {
+            throw new ZVecException("numBits must be 4 or 8, got: {$numBits}");
+        }
+        if ($fastScan && $numBits !== 4) {
+            throw new ZVecException('fastScan requires numBits: 4');
+        }
+        foreach (['numChunks' => $numChunks, 'opqIterations' => $opqIterations, 'opqPqIterations' => $opqPqIterations] as $name => $value) {
+            // The upper bound keeps the value from wrapping in a C int.
+            if ($value <= 0 || $value > 0x7FFFFFFF) {
+                throw new ZVecException("{$name} must be a positive 32-bit integer, got: {$value}");
+            }
+        }
+        ZVec::checkStatus(self::ffi()->zvec_index_params_set_pq($this->handle, $numChunks, $numBits, $fastScan ? 1 : 0, $opqIterations, $opqPqIterations));
+        return $this;
+    }
+
+    /**
+     * Choose how HNSW and Vamana store the vectors that the refiner reads.
+     *
+     * Only quantized indexes keep these separate vectors; see
+     * ZVecVectorQuery::setUsingRefiner().
+     *
+     * @param int $dataType ZVec::TYPE_VECTOR_FP32, TYPE_VECTOR_FP16 (half the
+     *        memory) or TYPE_VECTOR_UINT8 (L2 metric only)
+     * @param bool $useContiguousMemory Keep them in one memory block: faster
+     *        queries, higher peak memory use
+     * @return self For method chaining
+     * @throws ZVecException On another index type or data type
+     */
+    public function setRefineStorage(int $dataType = ZVec::TYPE_VECTOR_FP32, bool $useContiguousMemory = false): self
+    {
+        if (!in_array($dataType, [ZVec::TYPE_VECTOR_FP32, ZVec::TYPE_VECTOR_FP16, ZVec::TYPE_VECTOR_UINT8], true)) {
+            throw new ZVecException("Unsupported refine storage type: {$dataType}, use TYPE_VECTOR_FP32, TYPE_VECTOR_FP16 or TYPE_VECTOR_UINT8");
+        }
+        ZVec::checkStatus(self::ffi()->zvec_index_params_set_refine_storage($this->handle, $dataType, $useContiguousMemory ? 1 : 0));
         return $this;
     }
 

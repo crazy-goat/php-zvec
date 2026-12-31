@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Source builds on macOS x86_64: `fetch_zvec_sdk.sh` and `vendor/bin/zvec-install` know the zvec SDK for this platform. CI does not test it (#371)
+- `MIGRATION.md` describes the upgrades from v0.7.0 to v0.8.0 and from v0.8.0 to v0.9.0 (#365)
+- `QUANTIZE_UNIFORM_UINT4`, `QUANTIZE_UNIFORM_UINT7` and `QUANTIZE_UNIFORM_UINT8` for HNSW and Vamana with the L2 metric (#366)
+- `QUANTIZE_PQ` for HNSW and IVF, with `ZVecIndexParams::setPqParams()`; `setQuantizerEnableRotate(true)` turns it into OPQ (#367)
+- `setRefinerScaleFactor()` on `ZVecVectorQuery` and `ZVecGroupByVectorQuery` sets how many candidates the refiner checks (#368)
+- `ZVecIndexParams::setRefineStorage()` selects FP32, FP16 or UINT8 storage and contiguous memory for the refiner's vectors in HNSW and Vamana (#369)
+
 ### Fixed
 
 - `createIndex()` with quantization on a field that already has data and an unquantized HNSW, IVF, Vamana or DiskANN index no longer makes the collection impossible to reopen. The vector field methods of `ZVecSchema` create such an index by default. A collection that already fails to open is not repaired (#383)
@@ -19,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Bug and security fixes now cover zvec 0.7 and newer; versions that bundle an older zvec are deprecated. Each supported zvec version has a `zvec-X.Y.x` branch, a fix starts on the lowest affected branch and is carried up, and releases can be tagged on these branches
 - The minor version of php-zvec now equals the bundled zvec minor version. The unpublished 0.8.0, which bundles zvec 0.9, is therefore renamed to 0.9.0; 0.8.x is reserved for zvec 0.8
+- `ZVecIndexParams::forVamana()` now builds in two passes by default, like zvec since 0.8.0: a better graph, but a slower build. Pass `twoPassBuild: false` for the old behavior (#370)
+- The four RaBitQ tests now run on ARM64 too, because zvec 0.8.1 supports it. `Tests skipped` must be `0` on every platform (#372)
 - `AGENTS.md` now explains that `Tests skipped: 0` applies on Linux x86_64; on non-Linux-x86_64 hosts the 4 RaBitQ tests skip by design (#312)
 - The manual PHPRC snippet in `AGENTS.md` now mirrors the `extension_dir` quote/newline guard in `bin/lint.sh` (#327)
 - The valgrind check script and `fetch_zvec_sdk.sh` no longer fall back to `/tmp` for scratch files when `TMPDIR` is unset. They use `$TMPDIR`, then `$HOME/tmp`, then the repo-local `tmp/`, like `bin/lint.sh` (#331)

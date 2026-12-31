@@ -114,7 +114,7 @@ class ZVec
      */
     public static function checkQuantizeType(int $quantizeType): void
     {
-        if ($quantizeType < self::QUANTIZE_UNDEFINED || $quantizeType > self::QUANTIZE_RABITQ) {
+        if ($quantizeType < self::QUANTIZE_UNDEFINED || $quantizeType > self::QUANTIZE_PQ) {
             throw new ZVecException("Unsupported quantize type: {$quantizeType}, use one of the ZVec::QUANTIZE_* constants");
         }
     }
@@ -1084,8 +1084,8 @@ class ZVec
      * Index type: IVF partitioned index with RaBitQ quantization.
      *
      * Requires FP32 vectors, dimension 64–4095, metric L2/IP/COSINE, and a CPU
-     * with AVX2+FMA or AVX-512. Upstream supports RaBitQ on Linux x86_64 only;
-     * on any other platform createIndex() fails with NOT_SUPPORTED.
+     * with AVX2+FMA or AVX-512. ARM64 works since zvec v0.8.1;
+     * on any other CPU createIndex() fails with NOT_SUPPORTED.
      *
      * Value: 7 — matches zvec::IndexType::IVF_RABITQ
      *
@@ -1568,6 +1568,17 @@ class ZVec
     public const TYPE_VECTOR_INT16 = 27;
 
     /**
+     * Vector storage type: UINT8.
+     *
+     * Not a field type: only a storage type for the refiner's vectors.
+     *
+     * Value: 28 — matches zvec::DataType::VECTOR_UINT8
+     *
+     * @see ZVecIndexParams::setRefineStorage()
+     */
+    public const TYPE_VECTOR_UINT8 = 28;
+
+    /**
      * Vector type: 32-bit binary vector.
      *
      * Binary vector with 32-bit packing.
@@ -1774,6 +1785,57 @@ class ZVec
     public const QUANTIZE_RABITQ = 4;
 
     /**
+     * Quantize type: uniform UINT7 (one scale for all dimensions).
+     *
+     * Only for HNSW and Vamana with METRIC_L2. Recall depends on the data; it
+     * drops when dimensions have very different ranges.
+     *
+     * Value: 5 — matches zvec::QuantizeType::UNIFORM_UINT7
+     *
+     * @see ZVecIndexParams::forHnsw()
+     * @see ZVecIndexParams::forVamana()
+     */
+    public const QUANTIZE_UNIFORM_UINT7 = 5;
+
+    /**
+     * Quantize type: uniform UINT8 (one scale for all dimensions).
+     *
+     * Only for HNSW and Vamana with METRIC_L2. Recall depends on the data; it
+     * drops when dimensions have very different ranges.
+     *
+     * Value: 6 — matches zvec::QuantizeType::UNIFORM_UINT8
+     *
+     * @see ZVecIndexParams::forHnsw()
+     * @see ZVecIndexParams::forVamana()
+     */
+    public const QUANTIZE_UNIFORM_UINT8 = 6;
+
+    /**
+     * Quantize type: uniform UINT4 (one scale for all dimensions).
+     *
+     * Only for HNSW and Vamana with METRIC_L2. Recall depends on the data; it
+     * drops when dimensions have very different ranges.
+     *
+     * Value: 7 — matches zvec::QuantizeType::UNIFORM_UINT4
+     *
+     * @see ZVecIndexParams::forHnsw()
+     * @see ZVecIndexParams::forVamana()
+     */
+    public const QUANTIZE_UNIFORM_UINT4 = 7;
+
+    /**
+     * Quantize type: product quantization, optionally with a learned rotation (OPQ).
+     *
+     * Only for HNSW and IVF on FP32 fields with METRIC_L2, METRIC_IP or
+     * METRIC_COSINE.
+     *
+     * Value: 8 — matches zvec::QuantizeType::PQ
+     *
+     * @see ZVecIndexParams::setPqParams()
+     */
+    public const QUANTIZE_PQ = 8;
+
+    /**
      * Initialize the zvec library.
      *
      * Must be called once before any other ZVec operation.
@@ -1934,7 +1996,7 @@ class ZVec
     /**
      * Effective jieba dictionary directory used by the jieba FTS tokenizer.
      *
-     * zvec v0.9.0 embeds the default dictionary. Lookup order is per-field
+     * zvec embeds the default dictionary since v0.8.0. Lookup order is per-field
      * extraParams jieba_dict_dir, then the ZVEC_JIEBA_DICT_DIR environment
      * variable (ZVec::init(jiebaDictDir:) sets it when unset), then the
      * embedded default. Returns the configured directory or "embedded".

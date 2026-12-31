@@ -215,6 +215,14 @@ static QuantizeType to_quantize_type(uint32_t v) {
             return QuantizeType::INT8;
         case 3:
             return QuantizeType::INT4;
+        case 5:
+            return QuantizeType::UNIFORM_UINT7;
+        case 6:
+            return QuantizeType::UNIFORM_UINT8;
+        case 7:
+            return QuantizeType::UNIFORM_UINT4;
+        case 8:
+            return QuantizeType::PQ;
         default:
             return QuantizeType::UNDEFINED;
     }
@@ -227,7 +235,7 @@ static bool is_metric_type(uint32_t v) {
 }
 
 static bool is_quantize_type(uint32_t v) {
-    return v <= 4;
+    return v <= 8;
 }
 
 static zvec_status_t check_metric_type(uint32_t v) {
@@ -1510,7 +1518,10 @@ struct IndexParamsHolder {
     int rabitq_sample_count_;
     int ivf_rabitq_nlist_;
     bool hnsw_use_contiguous_memory_;
-    bool quantizer_enable_rotate_;
+    // Rotation, PQ and OPQ settings share one object, so no setter resets another.
+    QuantizerParam quantizer_param_;
+    bool refine_contiguous_memory_ = false;
+    DataType refine_data_type_ = DataType::VECTOR_FP32;
     int vamana_max_degree_;
     int vamana_search_list_size_;
     float vamana_alpha_;
@@ -1530,10 +1541,10 @@ struct IndexParamsHolder {
           hnsw_m_(50), hnsw_ef_construction_(500), ivf_n_list_(1024), ivf_n_iters_(10),
           ivf_use_soar_(false), invert_enable_range_(true), invert_enable_wildcard_(false),
           rabitq_total_bits_(7), rabitq_num_clusters_(16), rabitq_sample_count_(0),
-          ivf_rabitq_nlist_(1024), hnsw_use_contiguous_memory_(false),
-          quantizer_enable_rotate_(false), vamana_max_degree_(64), vamana_search_list_size_(100),
-          vamana_alpha_(1.2f), vamana_saturate_graph_(false), vamana_use_contiguous_memory_(false),
-          vamana_use_id_map_(false), vamana_two_pass_build_(false),
+          ivf_rabitq_nlist_(1024), hnsw_use_contiguous_memory_(false), vamana_max_degree_(64),
+          vamana_search_list_size_(100), vamana_alpha_(1.2f), vamana_saturate_graph_(false),
+          vamana_use_contiguous_memory_(false), vamana_use_id_map_(false),
+          vamana_two_pass_build_(true),
           // Upstream DiskAnnIndexParams defaults: max_degree 100, list_size 50, pq_chunk_num 0.
           diskann_max_degree_(100), diskann_list_size_(50), diskann_pq_chunk_num_(0),
           fts_tokenizer_name_("standard"), fts_filters_({"lowercase"}), fts_extra_params_() {
@@ -1543,9 +1554,10 @@ struct IndexParamsHolder {
         IndexParams::Ptr params;
         switch (type_) {
             case IndexType::HNSW:
-                params =
-                    std::make_shared<HnswIndexParams>(metric_type_, hnsw_m_, hnsw_ef_construction_,
-                                                      quantize_type_, hnsw_use_contiguous_memory_);
+                params = std::make_shared<HnswIndexParams>(
+                    metric_type_, hnsw_m_, hnsw_ef_construction_, quantize_type_,
+                    hnsw_use_contiguous_memory_, quantizer_param_, refine_contiguous_memory_,
+                    refine_data_type_);
                 break;
             case IndexType::HNSW_RABITQ:
                 params = std::make_shared<HnswRabitqIndexParams>(
@@ -1570,12 +1582,11 @@ struct IndexParamsHolder {
                     metric_type_, ivf_rabitq_nlist_, rabitq_total_bits_, rabitq_sample_count_);
                 break;
             case IndexType::VAMANA:
-                // Pass an empty QuantizerParam; the rotate branch below still
-                // overwrites it when setQuantizerEnableRotate() was used.
                 params = std::make_shared<VamanaIndexParams>(
                     metric_type_, vamana_max_degree_, vamana_search_list_size_, vamana_alpha_,
                     vamana_saturate_graph_, vamana_use_contiguous_memory_, vamana_use_id_map_,
-                    quantize_type_, QuantizerParam{}, vamana_two_pass_build_);
+                    quantize_type_, quantizer_param_, vamana_two_pass_build_,
+                    refine_contiguous_memory_, refine_data_type_);
                 break;
             case IndexType::DISKANN:
                 params = std::make_shared<DiskAnnIndexParams>(
@@ -1589,13 +1600,10 @@ struct IndexParamsHolder {
             default:
                 return nullptr;
         }
-        if (quantizer_enable_rotate_) {
-            // Rotation applies only to vector index types; non-vector types (INVERT)
-            // silently skip it (upstream C API rejects with INVALID_ARGUMENT instead).
-            auto *vector_params = dynamic_cast<VectorIndexParams *>(params.get());
-            if (vector_params) {
-                vector_params->set_quantizer_param(QuantizerParam(true));
-            }
+        // Rotation and PQ settings apply only to vector index types; non-vector types
+        // (INVERT) silently skip them (upstream C API rejects with INVALID_ARGUMENT instead).
+        if (auto *vector_params = dynamic_cast<VectorIndexParams *>(params.get())) {
+            vector_params->set_quantizer_param(quantizer_param_);
         }
         return params;
     }
@@ -1852,7 +1860,48 @@ zvec_status_t zvec_index_params_set_quantizer_enable_rotate(zvec_index_params_t 
         return st;
     }
     auto *h = static_cast<IndexParamsHolder *>(params);
-    h->quantizer_enable_rotate_ = (bool)enable_rotate;
+    h->quantizer_param_.set_enable_rotate((bool)enable_rotate);
+    return ok_status();
+}
+
+zvec_status_t zvec_index_params_set_pq(zvec_index_params_t params, int num_chunk, int num_bits,
+                                       int fast_scan, uint32_t opq_iter, uint32_t opq_pq_iter) {
+    if (!params) {
+        zvec_status_t st = {1, "null handle"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
+    auto &quantizer = static_cast<IndexParamsHolder *>(params)->quantizer_param_;
+    quantizer.set_num_chunk(num_chunk);
+    quantizer.set_num_bits(num_bits);
+    quantizer.set_fast_scan((bool)fast_scan);
+    quantizer.set_opq_iter(opq_iter);
+    quantizer.set_opq_pq_iter(opq_pq_iter);
+    return ok_status();
+}
+
+zvec_status_t zvec_index_params_set_refine_storage(zvec_index_params_t params, uint32_t data_type,
+                                                   int use_contiguous_memory) {
+    if (!params) {
+        zvec_status_t st = {1, "null handle"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
+    auto *h = static_cast<IndexParamsHolder *>(params);
+    if (h->type_ != IndexType::HNSW && h->type_ != IndexType::VAMANA) {
+        zvec_status_t st = {1, "refine storage applies only to HNSW and Vamana"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
+    const auto type = static_cast<DataType>(data_type);
+    if (type != DataType::VECTOR_FP32 && type != DataType::VECTOR_FP16 &&
+        type != DataType::VECTOR_UINT8) {
+        zvec_status_t st = {1, "refine storage must be VECTOR_FP32, VECTOR_FP16 or VECTOR_UINT8"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
+    h->refine_data_type_ = type;
+    h->refine_contiguous_memory_ = (bool)use_contiguous_memory;
     return ok_status();
 }
 
@@ -3056,6 +3105,8 @@ struct VectorQueryHolder {
     float radius_ = 0.0f;
     bool is_linear_ = false;
     bool is_using_refiner_ = false;
+    // Unset keeps the upstream default, which differs between index types.
+    std::optional<float> scale_factor_;
     // HNSW prefetch, stored so it survives the query_params_ replacement that
     // every set*Params() call performs.
     uint32_t prefetch_offset_ = core_interface::kDefaultHnswPrefetchOffset;
@@ -3067,6 +3118,8 @@ struct GroupByVectorQueryHolder {
     float radius_ = 0.0f;
     bool is_linear_ = false;
     bool is_using_refiner_ = false;
+    // Unset keeps the upstream default, which differs between index types.
+    std::optional<float> scale_factor_;
     // HNSW/Vamana prefetch, stored so it survives the query_params_ replacement
     // that every set*Params() call performs, as in VectorQueryHolder.
     uint32_t prefetch_offset_ = core_interface::kDefaultHnswPrefetchOffset;
@@ -3084,6 +3137,8 @@ template <typename Holder> static void merge_stored_query_settings(const Holder 
     params->set_radius(holder->radius_);
     params->set_is_linear(holder->is_linear_);
     params->set_is_using_refiner(holder->is_using_refiner_);
+    if (holder->scale_factor_)
+        params->set_scale_factor(*holder->scale_factor_);
     // Prefetch exists on HnswQueryParams and VamanaQueryParams; re-apply so it is
     // not lost when a set*Params() call rebuilt query_params_ after
     // setHnswPrefetch() / setVamanaPrefetch(). Both share the stored fields, so the
@@ -3295,6 +3350,16 @@ void zvec_vector_query_set_using_refiner(zvec_vector_query_t q, int refiner) {
     }
 }
 
+void zvec_vector_query_set_refiner_scale_factor(zvec_vector_query_t q, float scale_factor) {
+    if (!q)
+        return;
+    auto *holder = static_cast<VectorQueryHolder *>(q);
+    holder->scale_factor_ = scale_factor;
+    if (holder->query.target_.query_params_) {
+        holder->query.target_.query_params_->set_scale_factor(scale_factor);
+    }
+}
+
 void zvec_vector_query_set_vector_fp32(zvec_vector_query_t q, const float *data, uint32_t dim) {
     if (!q)
         return;
@@ -3418,6 +3483,17 @@ void zvec_group_by_vector_query_set_using_refiner(zvec_group_by_vector_query_t q
     }
 }
 
+void zvec_group_by_vector_query_set_refiner_scale_factor(zvec_group_by_vector_query_t q,
+                                                         float scale_factor) {
+    if (!q)
+        return;
+    auto *holder = static_cast<GroupByVectorQueryHolder *>(q);
+    holder->scale_factor_ = scale_factor;
+    if (holder->query.target_.query_params_) {
+        holder->query.target_.query_params_->set_scale_factor(scale_factor);
+    }
+}
+
 void zvec_group_by_vector_query_set_hnsw_ef(zvec_group_by_vector_query_t q, int ef) {
     if (!q)
         return;
@@ -3513,14 +3589,15 @@ static void fill_doc_list(const DocPtrList &doc_list, zvec_query_result_t *resul
 // refiner were set. Shared by SearchQuery (VectorQueryHolder) and
 // GroupByVectorQuery (GroupByVectorQueryHolder).
 template <typename Query, typename Holder>
-static void ensure_query_params_for_field(Collection *c, Query &query, const Holder *holder) {
+static void create_query_params_for_field(Collection *c, Query &query, const Holder *holder) {
     auto &target = query.target_;
     // If query_params_ already set (via setHnswParams, setIvfParams, etc.), keep it
     if (target.query_params_)
         return;
 
     // If radius, is_linear, or is_using_refiner has non-default value, create params
-    if (holder->radius_ == 0.0f && !holder->is_linear_ && !holder->is_using_refiner_)
+    if (holder->radius_ == 0.0f && !holder->is_linear_ && !holder->is_using_refiner_ &&
+        !holder->scale_factor_)
         return;
 
     // Try to determine the field's index type from schema
@@ -3576,6 +3653,13 @@ static void ensure_query_params_for_field(Collection *c, Query &query, const Hol
             // case. Each new index type needs its own branch here.
             return;
     }
+}
+
+template <typename Query, typename Holder>
+static void ensure_query_params_for_field(Collection *c, Query &query, const Holder *holder) {
+    create_query_params_for_field(c, query, holder);
+    if (holder->scale_factor_ && query.target_.query_params_)
+        query.target_.query_params_->set_scale_factor(*holder->scale_factor_);
 }
 
 zvec_status_t zvec_collection_query_vector(zvec_collection_t coll, const zvec_vector_query_t q,
@@ -4018,8 +4102,8 @@ zvec_status_t zvec_collection_query_multi(zvec_collection_t coll, const zvec_mul
         // A sub-query that only set radius/linear/refiner has no params yet;
         // build the right ones for its field's index type, or upstream rejects
         // the whole query with a params-type mismatch.
-        if (!sub.target_.query_params_ &&
-            (holder.radius_ != 0.0f || holder.is_linear_ || holder.is_using_refiner_)) {
+        if (!sub.target_.query_params_ && (holder.radius_ != 0.0f || holder.is_linear_ ||
+                                           holder.is_using_refiner_ || holder.scale_factor_)) {
             SearchQuery as_search;
             as_search.target_ = sub.target_;
             ensure_query_params_for_field(static_cast<Collection *>(coll), as_search, &holder);
@@ -4029,6 +4113,8 @@ zvec_status_t zvec_collection_query_multi(zvec_collection_t coll, const zvec_mul
             sub.target_.query_params_->set_radius(holder.radius_);
             sub.target_.query_params_->set_is_linear(holder.is_linear_);
             sub.target_.query_params_->set_is_using_refiner(holder.is_using_refiner_);
+            if (holder.scale_factor_)
+                sub.target_.query_params_->set_scale_factor(*holder.scale_factor_);
         }
         sub.num_candidates_ = num_candidates;
         q.queries.push_back(std::move(sub));

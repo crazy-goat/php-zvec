@@ -59,7 +59,7 @@ our adapter (`ffi/zvec_ffi.cc`) against it.
 Default version is `v0.9.0`. The SDK lands in `sdk/`; the stamp
 `sdk/.zvec_sdk_version` skips the download when it already matches. Each
 version/asset needs a SHA-256 in `expected_sha256()` (or `ZVEC_SDK_SHA256`).
-Upstream ships SDKs for Linux x86_64/aarch64 (glibc and musl) and macOS arm64.
+Upstream ships SDKs for Linux x86_64/aarch64 (glibc and musl) and macOS arm64/x86_64.
 
 The glibc/musl choice must match the **PHP binary**, not the machine: a glibc
 host with `musl-tools` installed has `/lib/ld-musl-*.so.1` present, but a
@@ -151,10 +151,7 @@ php run-tests.php -n -d extension=ffi.so tests/
 > `-d extension=ffi.so` re-enables FFI after `-n` has stripped the ini, so both
 > goals hold. If your PHP has FFI compiled in, drop the `-d` flag and use
 > `php run-tests.php -n tests/`. Sanity check before trusting a full run:
-> `Tests skipped` must be `0` on Linux x86_64 (on non-Linux-x86_64 hosts,
-> the 4 RaBitQ tests skip by design: `test_hnsw_rabitq_index.phpt`,
-> `test_ivf_rabitq_index.phpt`, `test_vector_query_rabitq_params.phpt`, and
-> `test_groupby_query_params_rabitq.phpt`).
+> `Tests skipped` must be `0`.
 
 ### Run .phpt tests (standard PHP test format)
 
@@ -237,7 +234,7 @@ Before opening a pull request:
    ```bash
    php run-tests.php -n -d extension=ffi.so tests/
    ```
-   Must report `Tests skipped: 0` on Linux x86_64 (or `4` on non-Linux-x86_64 hosts, where the 4 RaBitQ tests skip by design). A larger skip count means FFI was not loaded.
+   Must report `Tests skipped: 0`. A larger skip count means FFI was not loaded.
 
 3. **Run all tests**:
    ```bash
@@ -637,7 +634,7 @@ and runner output.
 
 - Pre-built FFI adapters: `linux-x86_64`, `linux-aarch64` (manylinux_2_28, glibc 2.28+),
   `linux-musl-x86_64` and `linux-musl-aarch64` (Alpine). None for macOS: CI uses no macOS
-  runners, so macOS arm64 builds from source. No macOS x86_64 (upstream ships no SDK).
+  runners, so macOS arm64 and x86_64 build from source.
 - Release assets hold only `libzvec_ffi`; `zvec-install` downloads `libzvec`
   from the upstream SDK release (SHA-256 pinned in `src/Installer.php`; the jieba
   dictionary is embedded since zvec v0.9.0).

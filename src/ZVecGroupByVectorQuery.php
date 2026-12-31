@@ -171,7 +171,7 @@ class ZVecGroupByVectorQuery implements ZVecQueryInterface
      * compares the radius against an internal distance, so its meaning
      * depends on the field's metric and index type (Flat and HNSW
      * fields). Group-by supports Flat, HNSW, HNSW-RaBitQ and IVF-RaBitQ
-     * fields (RaBitQ on Linux x86_64 only). On a METRIC_IP or
+     * fields. On a METRIC_IP or
      * METRIC_MIPSL2 field a radius of 100.0 keeps only documents with
      * inner product >= 100.0 — for a unit-norm query vector and
      * unit-norm documents no document qualifies, so no groups are
@@ -206,6 +206,10 @@ class ZVecGroupByVectorQuery implements ZVecQueryInterface
     }
 
     /**
+     * Re-check the best candidates with the original vectors.
+     *
+     * Only for quantized indexes: zvec 0.9 rejects the query on other fields.
+     *
      * @return self For method chaining
      * @throws ZVecException
      */
@@ -213,6 +217,26 @@ class ZVecGroupByVectorQuery implements ZVecQueryInterface
     {
         $this->isUsingRefiner = $refiner;
         self::ffi()->zvec_group_by_vector_query_set_using_refiner($this->handle, $refiner ? 1 : 0);
+        return $this;
+    }
+
+    /**
+     * Set how many candidates the refiner re-checks, as a multiple of top-k.
+     *
+     * A larger value improves recall and makes the query slower. 0 selects the
+     * default of the index type. Has an effect only with setUsingRefiner(true).
+     * The call order relative to set*Params() does not matter.
+     *
+     * @param float $scaleFactor Finite value >= 0
+     * @return self For method chaining
+     * @throws ZVecException On a negative or non-finite value
+     */
+    public function setRefinerScaleFactor(float $scaleFactor): self
+    {
+        if (!is_finite($scaleFactor) || $scaleFactor < 0) {
+            throw new ZVecException("scaleFactor must be a finite number >= 0, got: " . var_export($scaleFactor, true));
+        }
+        self::ffi()->zvec_group_by_vector_query_set_refiner_scale_factor($this->handle, $scaleFactor);
         return $this;
     }
 
