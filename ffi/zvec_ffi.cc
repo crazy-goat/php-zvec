@@ -4222,6 +4222,56 @@ zvec_status_t zvec_collection_query_ex(zvec_collection_t coll, const char *field
     return ok_status();
 }
 
+zvec_status_t zvec_collection_query_fp16_ex(zvec_collection_t coll, const char *field_name,
+                                            const uint16_t *query_vector, uint32_t dim, int topk,
+                                            int include_vector, const char *filter,
+                                            const char **output_fields, int output_fields_count,
+                                            int query_param_type, int hnsw_ef, int ivf_nprobe,
+                                            float radius, int is_linear, int is_using_refiner,
+                                            zvec_query_result_t *result) {
+    if (!coll) {
+        zvec_status_t st = {1, "null handle"};
+        SET_FFI_ERROR(st);
+        return st;
+    }
+    auto *c = static_cast<Collection *>(coll);
+
+    auto validation_status = validate_query_param_type(c, field_name, query_param_type);
+    if (validation_status.code != 0) {
+        result->docs = nullptr;
+        result->count = 0;
+        return validation_status;
+    }
+
+    std::vector<ailego::Float16> fp16_vec;
+    fp16_vec.reserve(dim);
+    for (uint32_t i = 0; i < dim; i++) {
+        fp16_vec.push_back(ailego::FloatHelper::ToFP32(query_vector[i]));
+    }
+
+    SearchQuery query;
+    query.topk_ = topk;
+    query.target_.field_name_ = field_name;
+    query.include_vector_ = (bool)include_vector;
+    query.target_.set_vector(std::string(reinterpret_cast<const char *>(fp16_vec.data()),
+                                         dim * sizeof(ailego::Float16)));
+    if (filter && filter[0] != '\0') {
+        query.filter_ = filter;
+    }
+    apply_output_fields(query, output_fields, output_fields_count);
+    apply_query_params(query, query_param_type, hnsw_ef, ivf_nprobe, radius, is_linear,
+                       is_using_refiner);
+
+    auto res = c->query(query);
+    if (!res.has_value()) {
+        result->docs = nullptr;
+        result->count = 0;
+        return MAKE_STATUS(res.error());
+    }
+    fill_doc_list(res.value(), result);
+    return ok_status();
+}
+
 zvec_status_t zvec_collection_query_fp64_ex(zvec_collection_t coll, const char *field_name,
                                             const double *query_vector, uint32_t dim, int topk,
                                             int include_vector, const char *filter,

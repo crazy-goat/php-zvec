@@ -2434,6 +2434,83 @@ class ZVec
     }
 
     /**
+     * Execute FP16 vector query via FFI.
+     *
+     * @param int[] $queryVector
+     * @param string[]|null $outputFields
+     * @return ZVecDoc[]
+     */
+    private function executeQueryFp16(
+        string $fieldName,
+        array $queryVector,
+        int $topk,
+        bool $includeVector,
+        ?string $filter,
+        ?array $outputFields,
+        int $queryParamType,
+        int $hnswEf,
+        int $ivfNprobe,
+        float $radius,
+        bool $isLinear,
+        bool $isUsingRefiner,
+    ): array {
+        $ffi = self::ffi();
+        $dim = count($queryVector);
+        $vecData = $ffi->new("uint16_t[$dim]");
+        foreach ($queryVector as $i => $v) {
+            $vecData[$i] = $v;
+        }
+
+        $result = $ffi->new('zvec_query_result_t');
+
+        $ofCStrings = [];
+        try {
+            $ofArr = null;
+            $ofCount = -1;
+            if ($outputFields !== null || $queryParamType !== self::QUERY_PARAM_NONE) {
+                if ($outputFields !== null) {
+                    [$ofArr, $ofCount, $ofCStrings] = self::toCStringArray($ffi, $outputFields);
+                }
+
+                $status = $ffi->zvec_collection_query_fp16_ex(
+                    $this->handle,
+                    $fieldName,
+                    $vecData,
+                    $dim,
+                    $topk,
+                    $includeVector ? 1 : 0,
+                    $filter ?? '',
+                    $ofArr,
+                    $ofCount,
+                    $queryParamType,
+                    $hnswEf,
+                    $ivfNprobe,
+                    $radius,
+                    $isLinear ? 1 : 0,
+                    $isUsingRefiner ? 1 : 0,
+                    FFI::addr($result)
+                );
+            } else {
+                $status = $ffi->zvec_collection_query_fp16(
+                    $this->handle,
+                    $fieldName,
+                    $vecData,
+                    $dim,
+                    $topk,
+                    $includeVector ? 1 : 0,
+                    $filter ?? '',
+                    FFI::addr($result)
+                );
+            }
+            self::checkStatus($status);
+        } finally {
+            self::freeCStringArray($ofCStrings);
+        }
+
+        return self::parseQueryResult($result);
+    }
+
+    /**
      * @param string|ZVecVectorQuery $fieldName Vector field name, or a
      *        pre-built query object whose vector and settings are used
      *        instead of $queryVector and the matching parameters
@@ -2556,7 +2633,10 @@ class ZVec
     }
 
     /**
-     * @param int[] $queryVector
+     * @param int[] $queryVector Half-precision bit patterns, for example 0x3C00 for 1.0
+     * @param string[]|null $outputFields Fields to include in results
+     * @param int $queryParamType Query parameter type (QUERY_PARAM_NONE, QUERY_PARAM_HNSW, etc.)
+     * @param float $radius Range threshold for the metric and index. Values <= 0 disable filtering. See ZVecVectorQuery::setRadius().
      * @return ZVecDoc[]
      * @throws ZVecException On FFI error
      */
@@ -2565,7 +2645,14 @@ class ZVec
         array $queryVector,
         int $topk = 10,
         bool $includeVector = false,
-        ?string $filter = null
+        ?string $filter = null,
+        ?array $outputFields = null,
+        int $queryParamType = self::QUERY_PARAM_NONE,
+        int $hnswEf = 200,
+        int $ivfNprobe = 10,
+        float $radius = 0.0,
+        bool $isLinear = false,
+        bool $isUsingRefiner = false
     ): array {
         $this->checkClosed();
         if ($topk <= 0) {
@@ -2575,27 +2662,20 @@ class ZVec
             throw new ZVecException('Field name must not be empty');
         }
 
-        $ffi = self::ffi();
-        $dim = count($queryVector);
-        $vecData = $ffi->new("uint16_t[$dim]");
-        foreach ($queryVector as $i => $v) {
-            $vecData[$i] = $v;
-        }
-
-        $result = $ffi->new('zvec_query_result_t');
-        $status = $ffi->zvec_collection_query_fp16(
-            $this->handle,
+        return $this->executeQueryFp16(
             $fieldName,
-            $vecData,
-            $dim,
+            $queryVector,
             $topk,
-            $includeVector ? 1 : 0,
-            $filter ?? '',
-            FFI::addr($result)
+            $includeVector,
+            $filter,
+            $outputFields,
+            $queryParamType,
+            $hnswEf,
+            $ivfNprobe,
+            $radius,
+            $isLinear,
+            $isUsingRefiner
         );
-        self::checkStatus($status);
-
-        return self::parseQueryResult($result);
     }
 
     /**
@@ -3168,7 +3248,14 @@ class ZVec
                 $vector,
                 $topk,
                 $includeVector,
-                $filter
+                $filter,
+                $outputFields,
+                $queryParamType,
+                $hnswEf,
+                $ivfNprobe,
+                $radius,
+                $isLinear,
+                $isUsingRefiner
             );
         }
         return $this->query(
