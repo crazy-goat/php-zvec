@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Bug and security fixes now cover zvec 0.7 and newer; versions that bundle an older zvec are deprecated. Each supported zvec version has a `zvec-X.Y.x` branch, a fix starts on the lowest affected branch and is carried up, and releases can be tagged on these branches
+- The minor version of php-zvec now equals the bundled zvec minor version. The unpublished 0.8.0, which bundles zvec 0.9, is therefore renamed to 0.9.0; 0.8.x is reserved for zvec 0.8
 - `AGENTS.md` now explains that `Tests skipped: 0` applies on Linux x86_64; on non-Linux-x86_64 hosts the 4 RaBitQ tests skip by design (#312)
 - The manual PHPRC snippet in `AGENTS.md` now mirrors the `extension_dir` quote/newline guard in `bin/lint.sh` (#327)
 - The valgrind check script and `fetch_zvec_sdk.sh` no longer fall back to `/tmp` for scratch files when `TMPDIR` is unset. They use `$TMPDIR`, then `$HOME/tmp`, then the repo-local `tmp/`, like `bin/lint.sh` (#331)
@@ -26,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Releases no longer contain the macOS FFI adapter (`libzvec_ffi-darwin-aarch64.tar.gz`), because the release workflow does not use macOS runners any more. On macOS, build it with `./build_zvec.sh`; `zvec-install` says so when a release has no file for the platform (#344)
 
-## [0.8.0] - 2026-12-19
+## [0.9.0] - 2026-12-19
 
 ### Added
 
@@ -1461,8 +1463,8 @@ change is internal to the FFI adapter (`ffi/zvec_ffi.*`) and the PHP extension
 
 ---
 
-[Unreleased]: https://github.com/crazy-goat/php-zvec/compare/v0.8.0...HEAD
-[0.8.0]: https://github.com/crazy-goat/php-zvec/compare/v0.7.0...v0.8.0
+[Unreleased]: https://github.com/crazy-goat/php-zvec/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/crazy-goat/php-zvec/compare/v0.7.0...v0.9.0
 [0.7.0]: https://github.com/crazy-goat/php-zvec/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/crazy-goat/php-zvec/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/crazy-goat/php-zvec/compare/v0.4.10...v0.5.0

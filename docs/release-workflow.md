@@ -16,18 +16,22 @@ gh api repos/{owner}/{repo}/milestones --jq '.[] | select(.title=="vX.Y.Z") | {t
 
 - Open issues that will not make it: move them to the next milestone
   (`gh issue edit <N> --milestone vX.Y.(Z+1)`).
-- The default branch must have a green `ci-ok`.
+- The branch you release from must have a green `ci-ok`.
 
 ## 2. Choose the version
 
+The minor version is the zvec version: php-zvec `0.8.x` bundles zvec 0.8, `0.9.x` bundles
+zvec 0.9. The branch `zvec-X.Y.x` and the milestones `vX.Y.Z` use the same number.
+
 | Change | Bump |
 |---|---|
-| Bug fixes only | patch (`1.2.3` → `1.2.4`) |
-| New, backward compatible features | minor (`1.2.3` → `1.3.0`) |
-| Breaking changes | major (`1.2.3` → `2.0.0`) |
+| Fixes, new features and zvec patch releases for the same zvec minor version | patch (`0.9.1` → `0.9.2`) |
+| New zvec minor version | the same minor version (zvec 0.10 → `0.10.0`) |
 
-Before `1.0.0`, breaking changes bump the minor version. The milestone title
-already holds the planned version. Change the milestone title if the plan changed.
+The patch number is our own: php-zvec `0.8.0` can bundle zvec 0.8.1. Do not break the
+public API in a patch release. The milestone title already holds the planned version.
+
+php-zvec 0.5.0 and older do not follow this rule (they bundle zvec 0.4.0 or older).
 
 ## 3. Prepare the CHANGELOG (pull request)
 
@@ -51,7 +55,8 @@ Open a PR titled `chore: release vX.Y.Z`, wait for `ci-ok`, squash merge.
 
 ## 4. Tag
 
-Tag the merge commit on the default branch with an **annotated** tag:
+Tag the merge commit on the default branch with an **annotated** tag (for a patch release
+of an older zvec version, on its `zvec-X.Y.x` branch):
 
 ```bash
 git switch <default-branch> && git pull --ff-only
@@ -64,12 +69,14 @@ git push origin vX.Y.Z
 Pushing the tag starts `.github/workflows/release.yml` (workflow `Release PHP Extension`).
 It does not call a shared workflow, because it also builds binaries:
 
-1. `create-release` checks that the tag commit is on `main`, extracts the matching
+1. `create-release` checks that the tag commit is on `main` or on the `zvec-X.Y.x` branch
+   of the bundled zvec version, extracts the matching
    `## [X.Y.Z]` section from `CHANGELOG.md` with `awk` (truncated below 120000
    characters; GitHub rejects 125000), and runs
    `gh release create "$GITHUB_REF_NAME" --verify-tag --notes-file release-notes.md`.
    It fails when the section is missing or empty. Tags with a `-` (for example
-   `v0.7.0-rc1`) become pre-releases.
+   `v0.7.0-rc1`) become pre-releases. A tag that is not the highest version is not marked
+   as "Latest".
 2. `release-ffi-linux` (glibc and musl, x86_64 and aarch64) and `release-ext` (PHP 8.4 extension, Ubuntu 24.04 x86_64) build
    and test, then upload `libzvec_ffi-<platform>.tar.gz` and
    `zvec-php<version>-ubuntu24-x86_64.tar.gz` with `gh release upload --clobber`.
