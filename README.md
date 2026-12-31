@@ -59,7 +59,7 @@ Supported platforms (pre-built):
 - **Linux x86_64 / aarch64 (glibc 2.28+)** — `libzvec_ffi-linux-{x86_64,aarch64}.tar.gz`
 - **Linux x86_64 / aarch64 (musl, e.g. Alpine)** — `libzvec_ffi-linux-musl-{x86_64,aarch64}.tar.gz`
 
-Releases after v0.8.0 have no pre-built adapter for macOS. On macOS arm64 (macOS 15+),
+Releases after v0.7.0 have no pre-built adapter for macOS. On macOS arm64 (macOS 15+),
 build it from source as shown below.
 
 ### Manual build (all platforms)
@@ -93,7 +93,8 @@ php run-tests.php -n -d extension=ffi.so tests/
 > disabled. `-n` (no php.ini) handles the second, but it also strips any
 > conf.d ini that provides FFI — on such a machine the suite then reports every
 > test as SKIP. `-d extension=ffi.so` restores FFI afterwards. Check that
-> `Tests skipped` is `0`; a run with skips is a broken run, not a pass (#188).
+> `Tests skipped` is `0` on Linux x86_64 (on non-Linux-x86_64 hosts, the 4
+> RaBitQ tests skip by design); a larger skip count is a broken run, not a pass (#188).
 
 ### Alternative: Build the legacy native PHP extension
 
@@ -1002,7 +1003,8 @@ php run-tests.php -n -d extension=ffi.so tests/
 > **Note:** `-n` disables php.ini, which avoids a legacy pre-installed `zvec`
 > extension shadowing the FFI classes (#188) but can also take FFI with it. If
 > your PHP has FFI compiled in, plain `-n` is enough; otherwise add
-> `-d extension=ffi.so`. Either way `Tests skipped` must be `0`.
+> `-d extension=ffi.so`. Either way `Tests skipped` must be `0` on Linux x86_64
+> (or `4` on non-Linux-x86_64 hosts, where the 4 RaBitQ tests skip by design).
 
 ### Integration tests
 ```bash

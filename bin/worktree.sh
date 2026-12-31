@@ -1,22 +1,27 @@
 #!/usr/bin/env bash
 # Create an isolated worktree for one issue and prepare its environment.
 #
-# Usage: bin/worktree.sh [--dir <path>] <issue-number> [type]
+# Usage: bin/worktree.sh [--dir <path>] [--base <branch>] <issue-number> [type]
 #   type:  feat|fix|docs|refactor|test|chore (default: derived from the type:* label)
 #   --dir: exact path of the new worktree (see "Worktree location" below)
+#   --base: start from this branch of origin, for example zvec-0.7.x (default: the
+#          default branch); its name is added to the new branch name
 #
 # Creates a worktree (location: see below) on branch <type>/issue-<N>-<slug>, empty
 # findings.md and review.md (both gitignored), a unique COMPOSE_PROJECT_NAME and
 # free host ports in .env.worktree, then runs the optional bin/worktree-setup.sh.
 set -euo pipefail
 
-usage="usage: bin/worktree.sh [--dir <path>] <issue-number> [type]"
+usage="usage: bin/worktree.sh [--dir <path>] [--base <branch>] <issue-number> [type]"
 dir=""
+base=""
 args=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --dir) dir="${2:?$usage}"; shift 2 ;;
     --dir=*) dir="${1#--dir=}"; [[ -n "$dir" ]] || { echo "$usage" >&2; exit 1; }; shift ;;
+    --base) base="${2:?$usage}"; shift 2 ;;
+    --base=*) base="${1#--base=}"; [[ -n "$base" ]] || { echo "$usage" >&2; exit 1; }; shift ;;
     -h|--help) echo "$usage"; exit 0 ;;
     -*) echo "unknown option: $1" >&2; echo "$usage" >&2; exit 1 ;;
     *) args+=("$1"); shift ;;
@@ -53,6 +58,8 @@ fi
 
 slug="$(tr '[:upper:]' '[:lower:]' <<<"$title" | tr -cs 'a-z0-9' '-' | sed 's/^-//; s/-$//' | cut -c1-40 | sed 's/-$//')"
 branch="$type/issue-$issue-$slug"
+if [[ -n "$base" && "$base" != "$default" ]]; then branch="$branch-$base"; fi
+base="${base:-$default}"
 # Worktree location, first match wins:
 #   1. --dir <path>                      exactly <path>
 #   2. WORKTREES_DIR=<dir>               <dir>/<repo>/issue-<N>
@@ -71,8 +78,8 @@ fi
 # A relative path is relative to the current directory, not to the main checkout.
 case "$dir" in /*) ;; *) dir="$PWD/$dir" ;; esac
 
-git -C "$root" fetch origin "$default"
-git -C "$root" worktree add -b "$branch" "$dir" "origin/$default"
+git -C "$root" fetch origin "$base"
+git -C "$root" worktree add -b "$branch" "$dir" "origin/$base"
 
 cd "$dir"
 for f in findings.md review.md; do
