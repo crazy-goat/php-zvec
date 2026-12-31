@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `fetch()` with an array of PKs now rejects unknown named arguments, for example `fetch(['doc1'], foo: 'bar')`, like the form with scalar PKs. Before, they were ignored or gave a misleading error (#310)
 - The `ZVecVectorQuery` README example no longer passes that object to `groupByVectorQuery()`, which type-hints `ZVecGroupByVectorQuery` and raised a `TypeError` when copied (#266)
 - `.github/scripts/probe-extension.sh` no longer records `phpt=PASS` when the selected test is skipped, for example because the extension did not load. The step now needs the PASS line of that test (#318)
 
