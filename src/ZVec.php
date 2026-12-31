@@ -114,7 +114,7 @@ class ZVec
      */
     public static function checkQuantizeType(int $quantizeType): void
     {
-        if ($quantizeType < self::QUANTIZE_UNDEFINED || $quantizeType > self::QUANTIZE_RABITQ) {
+        if ($quantizeType < self::QUANTIZE_UNDEFINED || $quantizeType > self::QUANTIZE_PQ) {
             throw new ZVecException("Unsupported quantize type: {$quantizeType}, use one of the ZVec::QUANTIZE_* constants");
         }
     }
@@ -1568,6 +1568,17 @@ class ZVec
     public const TYPE_VECTOR_INT16 = 27;
 
     /**
+     * Vector storage type: UINT8.
+     *
+     * Not a field type: only a storage type for the refiner's vectors.
+     *
+     * Value: 28 — matches zvec::DataType::VECTOR_UINT8
+     *
+     * @see ZVecIndexParams::setRefineStorage()
+     */
+    public const TYPE_VECTOR_UINT8 = 28;
+
+    /**
      * Vector type: 32-bit binary vector.
      *
      * Binary vector with 32-bit packing.
@@ -1772,6 +1783,57 @@ class ZVec
      * @see ZVecIndexParams::forHnswRabitq()
      */
     public const QUANTIZE_RABITQ = 4;
+
+    /**
+     * Quantize type: uniform UINT7 (one scale for all dimensions).
+     *
+     * Only for HNSW and Vamana with METRIC_L2. Recall depends on the data; it
+     * drops when dimensions have very different ranges.
+     *
+     * Value: 5 — matches zvec::QuantizeType::UNIFORM_UINT7
+     *
+     * @see ZVecIndexParams::forHnsw()
+     * @see ZVecIndexParams::forVamana()
+     */
+    public const QUANTIZE_UNIFORM_UINT7 = 5;
+
+    /**
+     * Quantize type: uniform UINT8 (one scale for all dimensions).
+     *
+     * Only for HNSW and Vamana with METRIC_L2. Recall depends on the data; it
+     * drops when dimensions have very different ranges.
+     *
+     * Value: 6 — matches zvec::QuantizeType::UNIFORM_UINT8
+     *
+     * @see ZVecIndexParams::forHnsw()
+     * @see ZVecIndexParams::forVamana()
+     */
+    public const QUANTIZE_UNIFORM_UINT8 = 6;
+
+    /**
+     * Quantize type: uniform UINT4 (one scale for all dimensions).
+     *
+     * Only for HNSW and Vamana with METRIC_L2. Recall depends on the data; it
+     * drops when dimensions have very different ranges.
+     *
+     * Value: 7 — matches zvec::QuantizeType::UNIFORM_UINT4
+     *
+     * @see ZVecIndexParams::forHnsw()
+     * @see ZVecIndexParams::forVamana()
+     */
+    public const QUANTIZE_UNIFORM_UINT4 = 7;
+
+    /**
+     * Quantize type: product quantization, optionally with a learned rotation (OPQ).
+     *
+     * Only for HNSW and IVF on FP32 fields with METRIC_L2, METRIC_IP or
+     * METRIC_COSINE.
+     *
+     * Value: 8 — matches zvec::QuantizeType::PQ
+     *
+     * @see ZVecIndexParams::setPqParams()
+     */
+    public const QUANTIZE_PQ = 8;
 
     /**
      * Initialize the zvec library.
